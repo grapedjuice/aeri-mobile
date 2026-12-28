@@ -1,5 +1,9 @@
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Properties
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 plugins {
     alias(libs.plugins.android.application)
@@ -59,6 +63,7 @@ val lyricsKey: Pair<String, String> = run {
 
 // Only the release workflow sets this (see the signing below): it made this build.
 val releaseWorkflow = !System.getenv("REQUIRE_RELEASE_KEY").isNullOrEmpty()
+val discordAppId: Long = providers.environmentVariable("DISCORD_APP_ID").orNull?.trim()?.takeIf { it.isNotEmpty() }?.toLongOrNull() ?: 0L
 
 /** Puts the license texts of what is in the app into the APK, from the repository's own files. */
 abstract class LicenseAssets : DefaultTask() {
@@ -130,6 +135,7 @@ android {
         buildConfigField("String", "LYRICS_KEY_MASKED", "\"${lyricsKey.first}\"")
         buildConfigField("String", "LYRICS_KEY_PAD", "\"${lyricsKey.second}\"")
         buildConfigField("boolean", "RELEASE_WORKFLOW", "$releaseWorkflow")
+        buildConfigField("long", "DISCORD_APP_ID", "${discordAppId}L")
     }
 
     signingConfigs {
@@ -231,4 +237,139 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     // The empty activity the tests draw in: debug builds only.
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+tasks.register("packageDiscordComponent") {
+    group = "build"
+    description = "Builds the downloadable Discord Rich Presence component zips from DISCORD_SDK_DIR."
+    val sdkDirectoryProvider = androidComponents.sdkComponents.sdkDirectory
+    val ndkVersionValue = android.ndkVersion
+    val compileSdkValue = android.compileSdk ?: 37
+    doLast {
+        val sdkDirPath = System.getenv("DISCORD_SDK_DIR")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: error("Set DISCORD_SDK_DIR to the unzipped Discord Social SDK directory")
+        val sdkDir = file(sdkDirPath)
+        val aar = sdkDir.resolve("lib/release/discord_partner_sdk.aar")
+        check(aar.isFile) { "Missing $aar" }
+        val androidSdk = sdkDirectoryProvider.get().asFile
+        val ndkDir = androidSdk.resolve("ndk/$ndkVersionValue")
+        val toolchain = ndkDir.resolve("build/cmake/android.toolchain.cmake")
+        val isWin = System.getProperty("os.name").lowercase().contains("win")
+        val cmakeName = if (isWin) "bin/cmake.exe" else "bin/cmake"
+        val d8Name = if (isWin) "d8.bat" else "d8"
+        val javacBin = if (isWin) "javac.exe" else "javac"
+        val cmakeBin = androidSdk.resolve("cmake").listFiles()?.filter { it.isDirectory }
+            ?.sortedByDescending { it.name }?.firstOrNull()?.resolve(cmakeName)?.takeIf { it.canExecute() }
+            ?: file(if (isWin) "cmake.exe" else "cmake")
+        val d8 = androidSdk.resolve("build-tools").listFiles()?.filter { it.isDirectory }
+            ?.sortedByDescending { it.name }?.firstOrNull()?.resolve(d8Name)?.takeIf { it.canExecute() }
+            ?: error("$d8Name not found in $androidSdk/build-tools")
+        val androidJar = androidSdk.resolve("platforms/android-$compileSdkValue/android.jar")
+            .takeIf { it.isFile }
+            ?: androidSdk.resolve("platforms").listFiles()?.filter { it.isDirectory }
+                ?.sortedByDescending { it.name }?.firstOrNull()?.resolve("android.jar")
+            ?: error("android.jar not found in $androidSdk/platforms")
+        val outDir = layout.buildDirectory.dir("outputs/discord").get().asFile
+        val workDir = layout.buildDirectory.dir("tmp/discord-component").get().asFile
+        workDir.deleteRecursively()
+        workDir.mkdirs()
+        outDir.mkdirs()
+
+        val jars = mutableListOf<String>()
+        ZipFile(aar).use { zip ->
+            for (jarName in listOf("libs/discord_partner_sdk.jar", "libs/libwebrtc.jar")) {
+                val entry = zip.getEntry(jarName) ?: continue
+                val dest = workDir.resolve(jarName.substringAfterLast('/'))
+                zip.getInputStream(entry).use { input -> dest.outputStream().use { input.copyTo(it) } }
+                jars += dest.absolutePath
+            }
+        }
+        check(jars.isNotEmpty()) { "No SDK jars found in $aar" }
+        val bridgeSrcDir = workDir.resolve("bridge-src/com/discord/socialsdk").apply { mkdirs() }
+        val bridgeClsDir = workDir.resolve("bridge-cls").apply { mkdirs() }
+        bridgeSrcDir.resolve("DiscordJniBridge.java").writeText(
+            """
+            package com.discord.socialsdk;
+            import android.app.Activity;
+            public final class DiscordJniBridge {
+                static {
+                    DiscordSocialSdkInit.getEngineActivity();
+                    System.loadLibrary("discord_jni");
+                }
+                public static void setEngineActivity(Activity activity) {
+                    DiscordSocialSdkInit.setEngineActivity(activity);
+                }
+                public static native boolean nativeInit(long applicationId);
+                public static native void nativeSetActivity(
+                    byte[] title, byte[] artist, byte[] album, byte[] appName,
+                    byte[] largeImageUrl, byte[] smallImageUrl, byte[] detailsUrl, byte[] stateUrl, byte[] largeUrl,
+                    byte[] buttonLabel, byte[] buttonUrl, byte[] button2Label, byte[] button2Url,
+                    long startTimestampMs, long endTimestampMs, int statusDisplayType, boolean isPlaying
+                );
+                public static native void nativeClearActivity();
+                public static native void nativeRunCallbacks();
+                public static native void nativeDispose();
+            }
+            """.trimIndent() + "\n"
+        )
+        ProcessBuilder(
+            javacBin, "--release", "11",
+            "-cp", (listOf(androidJar.absolutePath) + jars).joinToString(File.pathSeparator),
+            "-d", bridgeClsDir.absolutePath,
+            bridgeSrcDir.resolve("DiscordJniBridge.java").absolutePath,
+        ).inheritIO().start().waitFor().also { check(it == 0) { "javac failed ($it)" } }
+        val bridgeJar = workDir.resolve("discord_jni_bridge.jar")
+        ZipOutputStream(bridgeJar.outputStream()).use { zos ->
+            bridgeClsDir.walkTopDown().filter { it.isFile }.forEach { f ->
+                val rel = f.relativeTo(bridgeClsDir).invariantSeparatorsPath
+                zos.putNextEntry(ZipEntry(rel))
+                f.inputStream().use { it.copyTo(zos) }
+                zos.closeEntry()
+            }
+        }
+        val dexOut = workDir.resolve("dex")
+        dexOut.mkdirs()
+        ProcessBuilder(
+            listOf(d8.absolutePath, "--release", "--min-api", "26", "--lib", androidJar.absolutePath, "--output", dexOut.absolutePath) + jars + bridgeJar.absolutePath,
+        ).inheritIO().start().waitFor().also { check(it == 0) { "d8 failed ($it)" } }
+        val dexFile = dexOut.resolve("classes.dex")
+
+        for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")) {
+            val buildDir = workDir.resolve("cmake-$abi")
+            ProcessBuilder(
+                cmakeBin.absolutePath,
+                "-S", file("src/main/cpp").absolutePath,
+                "-B", buildDir.absolutePath,
+                "-DCMAKE_TOOLCHAIN_FILE=${toolchain.absolutePath}",
+                "-DANDROID_ABI=$abi",
+                "-DANDROID_PLATFORM=android-26",
+                "-DCMAKE_BUILD_TYPE=Release",
+                "-DDISCORD_SDK_DIR=${sdkDir.absolutePath}",
+            ).inheritIO().start().waitFor().also { check(it == 0) { "cmake configure failed ($it)" } }
+            ProcessBuilder(cmakeBin.absolutePath, "--build", buildDir.absolutePath, "--config", "Release")
+                .inheritIO().start().waitFor().also { check(it == 0) { "cmake build failed ($it)" } }
+            val jniSo = buildDir.resolve("libdiscord_jni.so")
+            val sdkSo = workDir.resolve("libdiscord_partner_sdk-$abi.so")
+            ZipFile(aar).use { zip ->
+                val entry = zip.getEntry("jni/$abi/libdiscord_partner_sdk.so")
+                    ?: error("jni/$abi/libdiscord_partner_sdk.so not found in $aar")
+                zip.getInputStream(entry).use { input -> sdkSo.outputStream().use { input.copyTo(it) } }
+            }
+            val zipFile = outDir.resolve("discord-rpc-$abi.zip")
+            ZipOutputStream(zipFile.outputStream()).use { zos ->
+                listOf(
+                    "libdiscord_partner_sdk.so" to sdkSo,
+                    "libdiscord_jni.so" to jniSo,
+                    "classes.dex" to dexFile,
+                ).forEach { (name, f) ->
+                    zos.putNextEntry(ZipEntry(name).apply { time = 0L })
+                    f.inputStream().use { it.copyTo(zos) }
+                    zos.closeEntry()
+                }
+            }
+            val sha = MessageDigest.getInstance("SHA-256")
+                .digest(zipFile.readBytes()).joinToString("") { "%02x".format(it) }
+            outDir.resolve("discord-rpc-$abi.zip.sha256").writeText("$sha  ${zipFile.name}\n")
+        }
+    }
 }

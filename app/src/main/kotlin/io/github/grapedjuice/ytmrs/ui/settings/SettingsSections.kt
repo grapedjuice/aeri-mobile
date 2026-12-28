@@ -96,6 +96,7 @@ internal val sections: List<SettingsSection> = listOf(
     jamSection,
     computerSection,
     connectionsSection,
+    discordSection,
 
     updatesSection,
     aboutSection,

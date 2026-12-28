@@ -134,6 +134,7 @@ jobs:
           YTM_LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           YTM_LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
           LYRICS_PROXY_KEY: ${{ secrets.LYRICS_PROXY_KEY_ANDROID_STABLE }}
+          DISCORD_APP_ID: ${{ secrets.DISCORD_APP_ID }}
         run: |
           if [ -z "${YTM_LASTFM_API_KEY//[[:space:]]/}" ] || [ -z "${YTM_LASTFM_API_SECRET//[[:space:]]/}" ]; then
             echo "::warning::The repository secret LASTFM_API_KEY or LASTFM_API_SECRET is not set: Last.fm is off in this build"

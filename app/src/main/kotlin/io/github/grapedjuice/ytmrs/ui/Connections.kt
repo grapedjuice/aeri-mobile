@@ -8,6 +8,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.core.net.toUri
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.discord.DiscordRpcService
+import io.github.grapedjuice.ytmrs.discord.DiscordRpcState
 import io.github.grapedjuice.ytmrs.innertube.scrobble.ScrobbleApiError
 import io.github.grapedjuice.ytmrs.innertube.scrobble.ScrobbleError
 import io.github.grapedjuice.ytmrs.player.ScrobbleState
@@ -44,6 +46,8 @@ internal fun openInBrowser(context: Context, url: String): Boolean = try {
 class ConnectionsModel(context: Context, private val scrobbler: Scrobbler) {
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val discord = DiscordRpcService.get(app)
+    val discordState: StateFlow<DiscordRpcState> get() = discord.state
     val state: StateFlow<ScrobbleState> get() = scrobbler.state
 
     /** Waiting for the person to allow the app on the Last.fm page. */
@@ -124,6 +128,10 @@ class ConnectionsModel(context: Context, private val scrobbler: Scrobbler) {
 
     fun disconnectListenBrainz() {
         scope.launch { scrobbler.disconnectListenBrainz() }
+    }
+
+    fun setDiscordEnabled(enabled: Boolean) {
+        discord.setEnabled(enabled)
     }
 
     /** [text] with the service it is about before it, unless it names it itself. */

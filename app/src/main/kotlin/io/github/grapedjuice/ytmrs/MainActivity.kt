@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        io.github.grapedjuice.ytmrs.discord.DiscordSocialSdk.rememberActivity(this)
         lifecycle.addObserver(FastScreen(this))
         player = PlayerController(this)
         val model = AppModel.get(this)

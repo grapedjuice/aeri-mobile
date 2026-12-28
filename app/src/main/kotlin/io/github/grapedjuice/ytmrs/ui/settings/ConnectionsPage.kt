@@ -60,6 +60,7 @@ private fun ConnectionsPage(model: AppModel) {
     val lastFmError by c.lastFmError.collectAsState()
     val busy by c.listenBrainzBusy.collectAsState()
     val lbError by c.listenBrainzError.collectAsState()
+    val discordState by c.discordState.collectAsState()
     Column {
         Group(stringResource(R.string.lastfm)) {
             val user = state.lastFmUser

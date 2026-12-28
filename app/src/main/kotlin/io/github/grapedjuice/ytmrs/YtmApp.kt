@@ -20,8 +20,10 @@ import coil3.size.Size
 import coil3.toBitmap
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import io.github.grapedjuice.ytmrs.discord.DiscordRpcService
 import io.github.grapedjuice.ytmrs.innertube.scrobble.LastFm
 import io.github.grapedjuice.ytmrs.player.Backups
+import io.github.grapedjuice.ytmrs.player.PlayingNowStore
 import io.github.grapedjuice.ytmrs.player.SafeSettings
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.Likes
@@ -40,7 +42,12 @@ class YtmApp : Application(), SingletonImageLoader.Factory {
         Backups.finishRestore(this)
         YtmServices.artworkLoader = { context, direct -> CoverBitmapLoader(context, direct) }
         YtmServices.libraryOf = { context -> Likes.get(context) }
-        YtmServices.onPlayingNow = { context -> Widgets.refresh(context) }
+        YtmServices.onPlayingNow = { context ->
+            Widgets.refresh(context)
+            if (BuildConfig.DISCORD_APP_ID != 0L) {
+                DiscordRpcService.get(context).updateFromPlayingNow(PlayingNowStore.get(context).now.value)
+            }
+        }
         YtmServices.build = YtmServices.Build(
             BuildConfig.VERSION_NAME,
             LastFm.unmask(BuildConfig.LASTFM_MASKED.hexToByteArray(), BuildConfig.LASTFM_PAD.hexToByteArray()),

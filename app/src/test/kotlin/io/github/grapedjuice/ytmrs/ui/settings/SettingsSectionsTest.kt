@@ -27,7 +27,7 @@ class SettingsSectionsTest {
                 R.string.nav_library to listOf(R.string.import_playlists, R.string.set_storage, R.string.sources, R.string.set_history, R.string.grp_backup),
                 R.string.grp_content to listOf(R.string.home_sections, R.string.set_hidden, R.string.set_content),
                 R.string.grp_look to listOf(R.string.set_theme, R.string.set_motion),
-                R.string.grp_connect to listOf(R.string.nav_listen_together, R.string.link_page, R.string.set_connections),
+                R.string.grp_connect to listOf(R.string.nav_listen_together, R.string.link_page, R.string.set_connections, R.string.discord),
                 R.string.grp_app to listOf(R.string.grp_updates, R.string.set_about),
             ),
             list,

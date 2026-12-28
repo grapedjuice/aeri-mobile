@@ -8,6 +8,10 @@
         android:name="android.hardware.microphone"
         android:required="false" />
 
+    <queries>
+        <package android:name="com.discord" />
+    </queries>
+
     <application
         android:name=".YtmApp"
         android:allowBackup="false"
