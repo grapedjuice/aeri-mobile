@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- ImpliedQuantity: these words stand under a number that is drawn on its own. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="stats">Estadísticas de escucha</string>
     <string name="stats_detail">Tu tiempo, canciones más escuchadas y hábitos</string>
     <string name="stats_week">Semana</string>
@@ -19,22 +20,22 @@
     <string name="stats_more_year">%1$d%% más que el año anterior</string>
     <string name="stats_less_year">%1$d%% menos que el año anterior</string>
     <!-- Under a large number -->
-    <plurals name="stats_plays">
+    <plurals name="stats_plays" tools:ignore="ImpliedQuantity">
         <item quantity="one">Reproducción</item>
         <item quantity="many">Reproducciones</item>
         <item quantity="other">Reproducciones</item>
     </plurals>
-    <plurals name="stats_songs">
+    <plurals name="stats_songs" tools:ignore="ImpliedQuantity">
         <item quantity="one">Canción</item>
         <item quantity="many">Canciones</item>
         <item quantity="other">Canciones</item>
     </plurals>
-    <plurals name="stats_artists">
+    <plurals name="stats_artists" tools:ignore="ImpliedQuantity">
         <item quantity="one">Artista</item>
         <item quantity="many">Artistas</item>
         <item quantity="other">Artistas</item>
     </plurals>
-    <plurals name="stats_streak">
+    <plurals name="stats_streak" tools:ignore="ImpliedQuantity">
         <item quantity="one">Día seguido</item>
         <item quantity="many">Días seguidos</item>
         <item quantity="other">Días seguidos</item>
@@ -92,7 +93,7 @@
     <string name="recap_title">Tu %1$d</string>
     <string name="recap_open">Tu resumen de %1$d</string>
     <string name="recap_open_detail">El año en canciones, artistas y álbumes</string>
-    <plurals name="recap_minutes">
+    <plurals name="recap_minutes" tools:ignore="ImpliedQuantity">
         <item quantity="one">minuto de música</item>
         <item quantity="many">minutos de música</item>
         <item quantity="other">minutos de música</item>

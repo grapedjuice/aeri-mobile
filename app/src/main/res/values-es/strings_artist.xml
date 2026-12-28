@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- ImpliedQuantity: these words stand under a number that is drawn on its own. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="artist_latest">Último lanzamiento</string>
     <string name="artist_and_you">Tú y este artista</string>
-    <plurals name="artist_plays">
+    <plurals name="artist_plays" tools:ignore="ImpliedQuantity">
         <item quantity="one">reproducción</item>
         <item quantity="many">reproducciones</item>
         <item quantity="other">reproducciones</item>
