@@ -4,9 +4,9 @@
     <string name="update_wifi_only">Descargar solo con Wi-Fi</string>
     <string name="update_wifi_only_detail">Las descargas automáticas esperan al Wi-Fi. Actualizar ahora usa cualquier conexión.</string>
     <string name="update_channel">Canal de actualizaciones</string>
-    <string name="update_channel_detail">Nocturna recibe cada nueva versión alfa. Estable aún no está disponible.</string>
+    <string name="update_channel_detail">Nightly recibe cada nueva compilación alfa. Estable aún no está disponible.</string>
     <string name="update_channel_stable">Estable</string>
-    <string name="update_channel_nightly">Nocturna</string>
+    <string name="update_channel_nightly">Nightly</string>
     <!-- A newer version as a row's title, with one of the lines below under it. -->
     <string name="update_name">Aeri %1$s</string>
     <string name="update_out">Hay una versión nueva.</string>
@@ -32,7 +32,7 @@
     <string name="update_problem_offline">La descarga se detuvo. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="update_problem_download">La descarga no terminó. Inténtalo de nuevo.</string>
     <string name="update_problem_gone">Esta versión ya no está en GitHub.</string>
-    <string name="update_problem_elsewhere">La descarga salió de GitHub, así que se detuvo.</string>
+    <string name="update_problem_elsewhere">La descarga redirigió fuera de GitHub, así que se detuvo.</string>
     <string name="update_problem_space">No hay suficiente espacio libre para esta actualización.</string>
     <string name="update_problem_no_checksum">Esta versión no tiene suma de comprobación, así que la app no puede verificarla y no la instalará.</string>
     <string name="update_problem_checksum">La descarga no coincide con la suma de comprobación de la versión, así que no se instalará. Inténtalo de nuevo.</string>

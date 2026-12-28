@@ -7,7 +7,7 @@
     <string name="sources_row_off">Todas desactivadas</string>
     <!-- Sources a backup brought back without their address. In the first, %1$s is their names. -->
     <string name="sources_row_waiting">Hace falta la dirección: %1$s</string>
-    <string name="sources_waiting">Hace falta la dirección</string>
+    <string name="sources_waiting">Falta la dirección</string>
     <string name="sources_waiting_note">Tu copia de seguridad dejó fuera estas direcciones, porque pueden contener una clave privada. Escribe una de nuevo y esa fuente vuelve con sus ajustes.</string>
     <string name="sources_address_of">Dirección de %1$s</string>
     <string name="sources_remove_name">Quitar %1$s</string>
@@ -23,7 +23,7 @@
     <string name="sources_add_note">La dirección se guarda cifrada en este teléfono, con una clave del Android Keystore.</string>
     <string name="sources_checking">Comprobando…</string>
     <string name="sources_confirm">¿Añadir esta fuente?</string>
-    <string name="sources_confirm_body">%1$s (%2$s) recibirá el título y el artista de las canciones que reproduzcas y de las siguientes, y de las que descargues si activas Descargar desde fuentes, y puede ver tu dirección IP. Aeri no proporciona ni comprueba fuentes. Añade solo las que te fíes y tengas derecho a usar.</string>
+    <string name="sources_confirm_body">Se enviarán a %1$s (%2$s) el título y el artista de las canciones que reproduces y de las siguientes, y de las que descargas si activas Descargar desde las fuentes, y podrá ver tu dirección IP. Aeri no proporciona ni comprueba fuentes. Añade solo las de confianza y que tengas derecho a usar.</string>
     <string name="sources_confirm_do">Añadir fuente</string>
     <string name="sources_added">Se añadió %1$s (%2$s).</string>
     <string name="sources_removed">Se quitó %1$s</string>

@@ -14,7 +14,7 @@
     <string name="comments_reply">Responder</string>
     <!-- Writing one. -->
     <string name="comments_add">Añade un comentario…</string>
-    <string name="comments_add_reply">Añade una respuesta…</string>
+    <string name="comments_add_reply">Responder…</string>
     <string name="comments_replying_to">Respondiendo a %s</string>
     <string name="comments_reply_cancel">Cancelar respuesta</string>
     <string name="comments_send">Enviar comentario</string>
@@ -30,7 +30,7 @@
     <string name="comments_unsure">YouTube no respondió. Comprueba si se publicó antes de enviarlo de nuevo.</string>
     <string name="comments_like">Me gusta</string>
     <string name="comments_like_failed">No se pudo cambiar ese «Me gusta».</string>
-    <string name="comments_sign_in_like">Inicia sesión para dar «Me gusta» a los comentarios</string>
+    <string name="comments_sign_in_like">Inicia sesión para dar «Me gusta» a comentarios</string>
     <plurals name="n_replies">
         <item quantity="one">%s respuesta</item>
         <item quantity="many">%s respuestas</item>

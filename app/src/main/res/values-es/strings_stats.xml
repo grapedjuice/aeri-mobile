@@ -6,7 +6,7 @@
     <string name="stats_month">Mes</string>
     <string name="stats_year">Año</string>
     <string name="stats_all">Todo el tiempo</string>
-    <string name="stats_empty">Reproduce música y aquí aparecerán tus estadísticas.</string>
+    <string name="stats_empty">Reproduce algo de música y tus estadísticas aparecerán aquí.</string>
     <string name="stats_none_now">Nada reproducido en este periodo</string>
     <string name="stats_under_minute">Menos de un minuto</string>
     <string name="stats_hours">%1$s h</string>
@@ -65,7 +65,7 @@
     <string name="ins_love_hate">No lo tienes claro</string>
     <string name="ins_love_hate_body">%1$s: omitida %2$d veces, reproducida %3$d veces</string>
     <string name="ins_finish">Hasta el final</string>
-    <string name="ins_finish_body">Terminas el %2$d%% de las canciones que empiezas de %1$s</string>
+    <string name="ins_finish_body">Terminas el %2$d%% de las canciones de %1$s que empiezas</string>
     <string name="ins_weekends">Fines de semana</string>
     <string name="ins_weekends_body">%1$s veces más música que un día entre semana</string>
     <string name="ins_weekdays">Entre semana</string>
@@ -77,7 +77,7 @@
     <string name="ins_late">Hasta tarde</string>
     <string name="ins_late_body">Música después de medianoche en %1$d noches, una vez a las %2$s</string>
     <string name="ins_night">De noche</string>
-    <string name="ins_night_body">El %2$d%% de tus %1$s reproducciones son de noche</string>
+    <string name="ins_night_body">El %2$d%% de tus reproducciones de %1$s son nocturnas</string>
     <string name="ins_new">Nuevo para ti</string>
     <string name="ins_new_body">El %1$d%% de tu tiempo fue a canciones que no habías reproducido antes</string>
     <plurals name="ins_new_artists">
@@ -99,7 +99,7 @@
     </plurals>
     <string name="recap_top_artist">Artista del año</string>
     <string name="recap_top_song">Canción del año</string>
-    <string name="recap_save">Guardar como lista de reproducción</string>
+    <string name="recap_save">Guardar como lista</string>
     <string name="recap_playlist">Tus mejores canciones %1$d</string>
     <string name="recap_not_yet">Aún no hay suficiente para un resumen de %1$d.</string>
 </resources>

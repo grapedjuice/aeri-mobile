@@ -2,7 +2,7 @@
 <resources>
     <!-- Settings > Equalizer, and Settings > Speed and effects -->
     <string name="set_sound">Sonido</string>
-    <string name="set_speed_detail">Velocidad, transposición, reverberación</string>
+    <string name="set_speed_detail">Velocidad, tono, reverberación</string>
     <string name="reverb">Reverberación</string>
     <string name="reverb_detail">Las canciones suenan como si se tocaran en una habitación o una sala. Solo tú lo oyes: las descargas no lo incluyen.</string>
     <string name="less_reverb">Menos reverberación</string>
@@ -35,7 +35,7 @@
     <string name="headphones_unreachable_line">Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="headphones_count">%1$s auriculares. Busca los tuyos.</string>
     <string name="headphones_none">No hay auriculares con ese nombre.</string>
-    <string name="connected_now">Conectados ahora</string>
+    <string name="connected_now">Conectado ahora</string>
     <string name="measured_by">Medido por %1$s</string>
     <string name="headphones_fetching">Obteniendo su curva…</string>
     <string name="headphones_no_curve">No se pudo obtener la curva de este</string>
@@ -48,7 +48,7 @@
     <string name="save_preset_detail">Guarda las bandas tal como están ahora con un nombre</string>
     <string name="preset_name">Nombre del preajuste</string>
     <string name="preset_saved">Guardado %1$s</string>
-    <string name="rename_preset">Cambiar nombre del preajuste</string>
+    <string name="rename_preset">Renombrar preajuste</string>
     <string name="preset_name_taken">Otro preajuste ya tiene ese nombre</string>
     <string name="preset_more">Opciones para %1$s</string>
     <string name="copy_as_text">Copiar como texto</string>
@@ -90,7 +90,7 @@
     <string name="sound_plain">Plano</string>
 
     <!-- One-tap sounds, on the speed sheet -->
-    <string name="slowed_reverb">Ralentizada + reverberación</string>
+    <string name="slowed_reverb">Ralentizada + reverb</string>
     <string name="sped_up">Acelerada</string>
     <string name="night">Noche</string>
     <string name="night_detail">Las partes fuertes se bajan y hay menos graves, para escuchar sin despertar a nadie</string>
@@ -100,14 +100,14 @@
     <string name="output_speaker">Altavoz del teléfono</string>
     <string name="output_wired">Auriculares con cable</string>
     <string name="keep_for_output">Mantener para esta salida</string>
-    <string name="keep_for_output_detail">%1$s: la música se reproduce siempre con este ecualizador</string>
+    <string name="keep_for_output_detail">%1$s: la música ahí siempre suena con este ecualizador</string>
     <string name="keep_for_output_song">%1$s: todas las canciones menos esta, que tiene su propio ecualizador</string>
     <string name="equalizer_off">Ecualizador desactivado</string>
     <string name="output_forgotten">Se olvidó el ecualizador de %1$s</string>
 
     <!-- The sleep timer's sheet: how it ends -->
     <string name="sleep_finish">Terminar la canción</string>
-    <string name="sleep_finish_detail">Cuando se acaban los minutos, la canción sigue hasta el final</string>
-    <string name="sleep_fade">Fundido</string>
+    <string name="sleep_finish_detail">Cuando se acaben los minutos, la canción sigue hasta el final</string>
+    <string name="sleep_fade">Fundido de salida</string>
     <string name="sleep_fade_detail">La música baja de volumen durante los últimos 20 segundos</string>
 </resources>

@@ -22,7 +22,7 @@
     <string name="set_history_detail">Lo que has reproducido y tus estadísticas de escucha</string>
     <string name="listening_history">Historial de escucha</string>
     <string name="keep_history">Guardar historial de escucha</string>
-    <string name="keep_history_detail">Anota lo que reproduces y cuánto escuchas, para tu historial y tus estadísticas, y lo que abres y buscas. Se queda en este teléfono hasta que lo compartes con un ordenador mediante Aeri Link. Desactivado, no se anota nada nuevo y no llega nada de un ordenador.</string>
+    <string name="keep_history_detail">Anota lo que reproduces y cuánto escuchas, para tu historial y estadísticas, y lo que abres y buscas. Se queda en este teléfono hasta que lo compartas con un ordenador a través de Aeri Link. Si está desactivado, no se anota nada nuevo ni llega nada de un ordenador.</string>
     <string name="history_data">Reproducciones guardadas</string>
     <plurals name="plays_count">
         <item quantity="one">%1$s reproducción</item>

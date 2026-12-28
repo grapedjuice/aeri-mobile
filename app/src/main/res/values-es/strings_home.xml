@@ -6,22 +6,22 @@
     <!-- Beside "Quick pick": the part of the day it is. -->
     <string name="for_morning">Para esta mañana</string>
     <string name="for_afternoon">Para esta tarde</string>
-    <string name="for_evening">Para esta noche</string>
-    <string name="for_night">Para la noche</string>
+    <string name="for_evening">Para esta tarde-noche</string>
+    <string name="for_night">Para esta noche</string>
     <string name="artists_you_follow">Artistas que sigues</string>
     <!-- Rows the app makes from the listening history. -->
     <string name="forgotten_favorites">Favoritos olvidados</string>
     <string name="forgotten_favorites_detail">Canciones que reproducías mucho, pero no en el último mes.</string>
-    <string name="forgotten_favorites_none">Las canciones que solías reproducir mucho aparecen aquí cuando pasas un mes sin reproducirlas.</string>
+    <string name="forgotten_favorites_none">Las canciones que solías escuchar mucho aparecen aquí cuando llevas un mes sin escucharlas.</string>
     <string name="from_your_artists">Más de artistas que reproduces</string>
     <!-- The first three songs of the charts. -->
-    <string name="top_songs_week">Canciones destacadas esta semana</string>
+    <string name="top_songs_week">Éxitos de la semana</string>
     <!-- Pinning to the speed dial. -->
-    <string name="pin_dial">Fijar en marcado rápido</string>
-    <string name="unpin_dial">Desfijar del marcado rápido</string>
-    <string name="toast_pinned">%s está en tu marcado rápido</string>
-    <string name="toast_unpinned">%s ya no está en tu marcado rápido</string>
-    <string name="toast_dial_full">Tu marcado rápido está lleno. Desfija algo primero.</string>
+    <string name="pin_dial">Fijar en marcación rápida</string>
+    <string name="unpin_dial">Quitar de marcación rápida</string>
+    <string name="toast_pinned">%s está en tu marcación rápida</string>
+    <string name="toast_unpinned">%s ya no está en tu marcación rápida</string>
+    <string name="toast_dial_full">Tu marcación rápida está llena. Quita algo primero.</string>
     <!-- What pulling Home down does, as an action for a screen reader. -->
     <string name="home_refresh">Actualizar Inicio</string>
 

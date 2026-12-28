@@ -14,7 +14,7 @@
     <string name="between_off_detail">Las canciones suenan tal como se hicieron.</string>
     <string name="between_fade">Fundido</string>
     <string name="between_fade_detail">El final de cada canción baja de volumen y el inicio de la siguiente sube. Los álbumes reproducidos en orden continúan tal cual.</string>
-    <string name="between_crossfade">Crossfade</string>
+    <string name="between_crossfade">Fundido cruzado</string>
     <string name="between_crossfade_detail">El final de cada canción se mezcla con el inicio de la siguiente. Los álbumes reproducidos en orden continúan tal cual. Desactivado mientras usas Escuchar juntos.</string>
     <string name="fade_length">Duración</string>
     <string name="fade_secs">%1$d s</string>
@@ -22,15 +22,15 @@
     <string name="fade_style_detail">Suave empieza y termina con más delicadeza.</string>
     <string name="fade_linear">Lineal</string>
     <string name="fade_smooth">Suave</string>
-    <string name="crossfade_skips">Crossfade al saltar</string>
-    <string name="crossfade_skips_detail">También hace fundido con la canción siguiente cuando avanzas. Retroceder o elegir una canción sigue cambiando al instante.</string>
+    <string name="crossfade_skips">Fundido cruzado al saltar</string>
+    <string name="crossfade_skips_detail">También hace un fundido hacia la siguiente canción al saltar adelante. Retroceder o elegir una canción sigue cambiando de inmediato.</string>
     <string name="gapless">Reproducción sin pausas</string>
     <string name="gapless_detail">Reproduce canciones consecutivas sin pausa entre ellas, para álbumes y directos que se encadenan.</string>
 
     <!-- Settings > Playback: parts of music videos that are not music -->
     <string name="grp_music_videos">Videoclips</string>
     <string name="skip_parts">Omitir partes que no son música</string>
-    <string name="skip_parts_detail">Salta charlas, gags y patrocinios en videoclips, según los marca la comunidad de SponsorBlock. Las canciones de álbum no tienen.</string>
+    <string name="skip_parts_detail">Se salta las partes habladas, los sketches y las pausas de patrocinadores en los videoclips, según los marca la comunidad de SponsorBlock. Las canciones de álbum no tienen.</string>
     <string name="toast_part_skipped">Se omitió una parte que no es música</string>
 
     <!-- Settings > Playback: headphones coming and going -->

@@ -21,7 +21,7 @@
     <string name="lyrics_file_not_text">Ese archivo no es texto, así que no se puede leer como letra</string>
     <string name="lyrics_file_empty">Ese archivo no contiene letra</string>
     <string name="lyrics_no_file_picker">Este teléfono no tiene ninguna app para elegir un archivo</string>
-    <string name="lyrics_offset_reset">Restablecer sincronización</string>
+    <string name="lyrics_offset_reset">Restablecer tiempos</string>
     <plurals name="lyrics_lines">
         <item quantity="one">%1$d línea</item>
         <item quantity="many">%1$d líneas</item>

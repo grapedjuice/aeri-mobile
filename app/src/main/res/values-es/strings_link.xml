@@ -19,19 +19,19 @@
     <!-- In Now Playing, the mini player and Up next while a computer's player is shown. -->
     <string name="playing_on">Reproduciendo en</string>
     <string name="playing_on_name">Reproduciendo en %1$s</string>
-    <string name="link_nothing_on">Nada sonando en %1$s</string>
+    <string name="link_nothing_on">No se reproduce nada en %1$s</string>
     <string name="link_reconnecting">Reconectando con %1$s…</string>
     <string name="link_coming_up">A continuación</string>
 
     <string name="link_unreachable">No se pudo conectar con %1$s. Puede estar apagado, en otra red o bloqueado por su cortafuegos.</string>
     <!-- After link_unreachable: a VPN is on, and the addresses that were tried. -->
-    <string name="link_vpn">Puede que la VPN de este teléfono esté en medio.</string>
+    <string name="link_vpn">Puede que la VPN de este teléfono esté interfiriendo.</string>
     <string name="link_tried">Se probó %1$s.</string>
-    <string name="link_unpaired">%1$s ya no conoce este teléfono. ¿Emparejar de nuevo?</string>
+    <string name="link_unpaired">%1$s ya no reconoce este teléfono. ¿Emparejar de nuevo?</string>
     <string name="link_not_there">No se pudo reproducir en %1$s. Sigue sonando aquí.</string>
     <string name="link_not_here">No se pudo reproducir aquí. Sigue sonando en %1$s.</string>
     <string name="link_not_played">No se pudo reproducir eso en %1$s.</string>
-    <string name="link_in_jam">%1$s está en un jam.</string>
+    <string name="link_in_jam">%1$s está en una sesión.</string>
     <string name="link_lost">Se perdió la conexión con %1$s. De vuelta a este teléfono.</string>
     <!-- Audio sources that came from a computer: how many, and its name. -->
     <plurals name="link_sources_added">
@@ -64,7 +64,7 @@
     <string name="link_share_sources_off">Está desactivado hasta que lo actives, aquí y en %1$s, porque cualquiera que tenga una dirección puede usar esa fuente.</string>
     <string name="link_share_sources_there">Actívalo también en Aeri en %1$s.</string>
     <string name="link_share_plays">Compartir mi historial de escucha con %1$s</string>
-    <string name="link_share_plays_detail">Envía las reproducciones de tu historial a %1$s y recibe las suyas, por la conexión cifrada.</string>
+    <string name="link_share_plays_detail">Envía las reproducciones de tu historial a %1$s y recibe las suyas por la conexión cifrada.</string>
     <string name="link_share_plays_off">Está desactivado hasta que lo actives, aquí y en %1$s, porque un historial unido con otro es difícil de separar de nuevo.</string>
     <string name="link_share_plays_there">Actívalo también en Aeri en %1$s.</string>
     <string name="link_share_plays_keep_off">Guardar historial de escucha está desactivado, así que aquí no se anota nada y no llega nada.</string>
@@ -89,12 +89,12 @@
     <string name="link_address">O escribe su dirección</string>
     <string name="link_address_wrong">Esa no es una dirección. Tiene este aspecto: 192.168.1.20.</string>
     <string name="link_pair_with">Emparejar con %1$s</string>
-    <string name="link_type_code">Escribe el código que muestra %1$s. Para obtenerlo, elige Mostrar código allí, en Ajustes › Conexiones.</string>
-    <string name="link_type_code_there">Escribe el código que muestra el ordenador. Para obtenerlo, elige Mostrar código allí, en Ajustes › Conexiones.</string>
+    <string name="link_type_code">Escribe el código que muestra %1$s. Para obtener uno, elige Mostrar código ahí, en Ajustes › Conexiones.</string>
+    <string name="link_type_code_there">Escribe el código que muestra el ordenador. Para obtener uno, elige Mostrar código ahí, en Ajustes › Conexiones.</string>
     <string name="link_code">Código</string>
     <string name="link_paired">Emparejado con %1$s.</string>
     <string name="link_wrong_code">Ese no es el código.</string>
-    <string name="link_no_code">%1$s no muestra ningún código, o ha caducado. Elige Mostrar código allí.</string>
+    <string name="link_no_code">%1$s no muestra ningún código o ya ha caducado. Elige Mostrar código ahí.</string>
     <string name="link_tries">Demasiados intentos. Obtén un código nuevo en %1$s.</string>
     <string name="link_busy">%1$s tiene demasiadas conexiones ahora. Inténtalo de nuevo en un momento.</string>
     <string name="link_not_saved">No se pudo guardar en este teléfono. Inténtalo de nuevo.</string>

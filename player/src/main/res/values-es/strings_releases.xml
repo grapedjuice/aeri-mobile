@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The notification about new releases from the artists the listener follows. -->
-    <string name="releases_channel">Nuevos estrenos</string>
-    <string name="release_from">Estreno de %1$s</string>
+    <string name="releases_channel">Nuevos lanzamientos</string>
+    <string name="release_from">Novedades de %1$s</string>
     <!-- One line of several: the artist, then the title. -->
     <string name="release_line">%1$s: %2$s</string>
     <plurals name="releases_new">
-        <item quantity="one">%d estreno nuevo</item>
-        <item quantity="many">%d estrenos nuevos</item>
-        <item quantity="other">%d estrenos nuevos</item>
+        <item quantity="one">%d lanzamiento nuevo</item>
+        <item quantity="many">%d lanzamientos nuevos</item>
+        <item quantity="other">%d lanzamientos nuevos</item>
     </plurals>
     <plurals name="releases_more">
         <item quantity="one">Y %d más</item>

@@ -15,7 +15,7 @@
     <string name="nav_search">Buscar</string>
     <string name="nav_library">Biblioteca</string>
 
-    <string name="speed_dial">Acceso rápido</string>
+    <string name="speed_dial">Marcación rápida</string>
     <string name="shuffle_all">Reproducir todo en aleatorio</string>
 
     <string name="search_title">Buscar</string>
@@ -28,12 +28,12 @@
     <string name="songs">Canciones</string>
     <string name="albums">Álbumes</string>
     <string name="artists">Artistas</string>
-    <string name="playlists">Listas de reproducción</string>
+    <string name="playlists">Listas</string>
     <string name="videos">Vídeos</string>
     <string name="kind_song">Canción</string>
     <string name="kind_artist">Artista</string>
     <string name="kind_album">Álbum</string>
-    <string name="kind_playlist">Lista de reproducción</string>
+    <string name="kind_playlist">Lista</string>
     <string name="kind_video">Vídeo</string>
     <string name="kind_single">Sencillo</string>
     <string name="kind_ep">EP</string>
@@ -49,7 +49,7 @@
     <string name="dislike">No me gusta</string>
     <string name="more_options">Más opciones</string>
     <string name="playing_from">Reproduciendo desde</string>
-    <string name="playing_from_playlist">Reproduciendo desde la lista de reproducción</string>
+    <string name="playing_from_playlist">Reproduciendo desde la lista</string>
     <string name="playing_from_album">Reproduciendo desde el álbum</string>
     <string name="playing_from_radio">Reproduciendo desde la radio</string>
     <string name="playing_from_artist">Reproduciendo desde el artista</string>
@@ -74,7 +74,7 @@
     <string name="sleep_timer">Temporizador</string>
     <!-- For screen readers, on the player's menu button. -->
     <string name="sleep_timer_on">Temporizador activado</string>
-    <string name="sleep_end_short">Final de la canción</string>
+    <string name="sleep_end_short">Fin de la canción</string>
     <string name="sleep_min_short">%1$d min</string>
     <plurals name="sleep_minutes">
         <item quantity="one">%1$d minuto</item>
@@ -105,7 +105,7 @@
     <string name="remove_from_queue">Quitar de la cola</string>
     <string name="go_to_album">Ir al álbum</string>
     <string name="go_to_artist">Ir al artista</string>
-    <string name="go_to_playlist">Ir a la lista de reproducción</string>
+    <string name="go_to_playlist">Ir a la lista</string>
     <string name="start_radio">Iniciar radio</string>
     <string name="dont_recommend_artist">No recomendar este artista</string>
     <string name="share">Compartir</string>
@@ -113,12 +113,12 @@
     <string name="show_less">Ver menos</string>
 
     <string name="undo">Deshacer</string>
-    <string name="toast_playing_next">«%1$s» se reproduce a continuación</string>
+    <string name="toast_playing_next">«%1$s» suena a continuación</string>
     <string name="toast_added_to_queue">«%1$s» añadida a la cola</string>
     <string name="toast_removed">Quitada de la cola</string>
     <string name="toast_cleared">Cola vaciada</string>
-    <string name="toast_liked">Añadida a tus canciones favoritas</string>
-    <string name="toast_unliked">Quitada de tus canciones favoritas</string>
+    <string name="toast_liked">Añadida a tus Me gusta</string>
+    <string name="toast_unliked">Quitada de tus Me gusta</string>
     <string name="toast_disliked">No se te recomendará esta canción</string>
     <string name="toast_banned">No se te recomendará %1$s</string>
     <string name="toast_radio">Radio de «%1$s»</string>
@@ -150,8 +150,8 @@
     <string name="pause_name">Pausar %s</string>
     <string name="subscribe">Suscribirse</string>
     <string name="subscribe_needs_sign_in">Inicia sesión para suscribirte. Está en Ajustes, en Cuenta.</string>
-    <string name="top_songs">Canciones destacadas</string>
-    <string name="top_songs_of">Canciones destacadas: %s</string>
+    <string name="top_songs">Más populares</string>
+    <string name="top_songs_of">Más populares: %s</string>
     <string name="top_artists">Artistas destacados</string>
     <string name="filter_all">Todo</string>
     <string name="moods_genres">Estados de ánimo y géneros</string>
@@ -182,17 +182,17 @@
     <string name="larger">Más grande</string>
     <string name="romanization">Romanización</string>
     <string name="translation">Traducción</string>
-    <string name="lyrics_offset_note">¿Las palabras van adelantadas o retrasadas? Ajústalas.</string>
+    <string name="lyrics_offset_note">¿Palabras antes o después? Ajústalas.</string>
     <string name="earlier">Más temprano</string>
     <string name="later">Más tarde</string>
     <string name="sync_pick_word">Palabra</string>
     <string name="sync_pick_line">Línea</string>
     <string name="sync_label">Sincronización</string>
     <string name="alignment_label">Alineación</string>
-    <string name="timing_offset">Desplazamiento de tiempo</string>
-    <string name="source_word">%1$s, sincronizada por palabra</string>
+    <string name="timing_offset">Ajuste de tiempo</string>
+    <string name="source_word">%1$s, palabra a palabra</string>
     <string name="source_synced">%1$s, sincronizada</string>
-    <string name="source_plain">%1$s, solo el texto</string>
+    <string name="source_plain">%1$s, solo texto</string>
     <string name="align_left">Izquierda</string>
     <string name="align_center">Centro</string>
     <string name="keep_screen_on">Mantener pantalla encendida</string>
@@ -213,7 +213,7 @@
     <!-- The heading of the section at the bottom of an artist's page: their description, subscribers and views. -->
     <string name="about_artist">Acerca de</string>
     <!-- Library -->
-    <string name="lib_playlists">Listas de reproducción</string>
+    <string name="lib_playlists">Listas</string>
     <string name="lib_songs">Canciones</string>
     <string name="lib_albums">Álbumes</string>
     <string name="lib_artists">Artistas</string>
@@ -226,31 +226,31 @@
     <string name="grid_or_list">Cambiar entre cuadrícula y lista</string>
     <string name="find_in_library">Buscar en la biblioteca</string>
     <string name="liked_songs">Canciones que te gustan</string>
-    <string name="auto_playlist">Lista de reproducción automática</string>
-    <string name="auto_playlist_count">Lista de reproducción automática · %1$s</string>
-    <string name="playlist_count">Lista de reproducción · %1$s</string>
+    <string name="auto_playlist">Lista automática</string>
+    <string name="auto_playlist_count">Lista automática · %1$s</string>
+    <string name="playlist_count">Lista · %1$s</string>
     <string name="pinned">Fijada</string>
-    <string name="new_playlist">Nueva lista de reproducción</string>
-    <string name="playlist_name">Nombre de la lista de reproducción</string>
+    <string name="new_playlist">Nueva lista</string>
+    <string name="playlist_name">Nombre de la lista</string>
     <string name="create">Crear</string>
     <string name="cancel">Cancelar</string>
     <string name="save">Guardar</string>
     <string name="rename">Renombrar</string>
-    <string name="rename_playlist">Renombrar lista de reproducción</string>
-    <string name="delete_playlist">Eliminar lista de reproducción</string>
-    <string name="add_to_playlist">Añadir a la lista de reproducción</string>
-    <string name="no_playlists_yet">Aún no hay listas de reproducción. Crea una con Nueva lista de reproducción.</string>
+    <string name="rename_playlist">Renombrar lista</string>
+    <string name="delete_playlist">Eliminar lista</string>
+    <string name="add_to_playlist">Añadir a la lista</string>
+    <string name="no_playlists_yet">Aún no hay listas. Crea una con Nueva lista.</string>
     <string name="no_liked_songs">Las canciones que te gustan aparecen aquí.</string>
     <string name="no_history">Las canciones que reproduces aparecen aquí.</string>
     <string name="no_albums">Los álbumes que guardas aparecen aquí.</string>
     <string name="no_artists">Los artistas a los que te suscribes aparecen aquí.</string>
     <string name="nothing_found">Nada de tu biblioteca coincide con eso.</string>
-    <string name="playlist_empty">Añade canciones a esta lista de reproducción desde su menú, con Añadir a la lista de reproducción.</string>
+    <string name="playlist_empty">Añade canciones a esta lista desde su menú, con Añadir a la lista.</string>
     <string name="clear_history">Borrar historial</string>
     <string name="toast_history_cleared">Historial borrado</string>
     <string name="toast_added_to_playlist">Añadida a %1$s</string>
     <string name="toast_already_in_playlist">Ya está en %1$s</string>
-    <string name="toast_playlist_created">Lista de reproducción %1$s creada</string>
+    <string name="toast_playlist_created">Lista %1$s creada</string>
     <string name="toast_playlist_deleted">Se eliminó %1$s</string>
     <string name="toast_removed_from_playlist">Quitada de %1$s</string>
     <string name="subscribed">Suscrito</string>
@@ -263,7 +263,7 @@
     <string name="sign_in_title">Iniciar sesión en YouTube Music</string>
     <string name="sign_in_loading">Cargando…</string>
     <string name="sign_in_with_google">Iniciar sesión con Google</string>
-    <string name="sign_in_explain">Tus Me gusta, listas de reproducción, álbumes, artistas e historial, de tu cuenta de YouTube Music.</string>
+    <string name="sign_in_explain">Tus Me gusta, listas, álbumes, artistas e historial, de tu cuenta de YouTube Music.</string>
     <string name="sign_in_privacy">Se abre la página de inicio de sesión de Google y la app nunca ve tu contraseña. Después, la app guarda la sesión cifrada en este teléfono y se borran los datos de la página.</string>
     <string name="sign_in_pitch">Inicia sesión para ver tu biblioteca de YouTube Music</string>
     <string name="sign_in_not_saved">Sesión iniciada, pero no se pudo guardar. Tendrás que volver a iniciar sesión la próxima vez.</string>
@@ -418,7 +418,7 @@
     <string name="downloads_storage_detail">%1$s en este teléfono</string>
     <string name="remove_all_downloads">Quitar todo</string>
     <string name="remove_all_downloads_title">¿Quitar todas las descargas?</string>
-    <string name="remove_all_downloads_body">Todas las canciones descargadas se quitan de este teléfono. Siguen disponibles en línea.</string>
+    <string name="remove_all_downloads_body">Todas las canciones descargadas se quitan de este teléfono. Siguen sonando en línea.</string>
     <string name="toast_downloads_removed">Descargas quitadas</string>
     <string name="download_wifi_only">Descargar solo con Wi-Fi</string>
     <string name="download_wifi_only_detail">Con datos móviles, las descargas esperan al Wi-Fi.</string>
@@ -431,11 +431,11 @@
     <string name="jam">Jam</string>
     <string name="nav_listen_together">Escuchar juntos</string>
     <string name="jam_intro">Inicia una sesión y tus amigos oirán lo que reproduces, al mismo momento. Cada uno escucha en su propio Aeri y cualquiera puede añadir canciones.</string>
-    <string name="jam_start">Iniciar una sesión</string>
+    <string name="jam_start">Crear una sesión</string>
     <string name="jam_guest">Invitado</string>
     <string name="jam_name">Tu nombre</string>
     <string name="jam_name_desc">Lo que ven los demás en la sesión.</string>
-    <string name="jam_host_session">Organizar una sesión</string>
+    <string name="jam_host_session">Organizar sesión</string>
     <string name="jam_host_desc">Recibes un código y un enlace para compartir. Tú controlas la reproducción.</string>
     <string name="jam_start_button">Iniciar</string>
     <string name="jam_join_session">Unirse a una sesión</string>
@@ -466,11 +466,11 @@
     <string name="jam_guest_can_control">Puedes controlar la reproducción. El anfitrión desactivó la opción de añadir canciones.</string>
     <string name="jam_host_controls">El anfitrión controla la cola y la reproducción.</string>
     <string name="jam_follow_host">Siguiendo al anfitrión</string>
-    <string name="jam_end">Finalizar la sesión</string>
+    <string name="jam_end">Terminar la sesión</string>
     <string name="jam_end_desc">Todos salen de la sesión; tu música sigue sonando.</string>
     <string name="jam_end_button">Finalizar</string>
     <string name="jam_leave">Salir de la sesión</string>
-    <string name="jam_leave_desc">La música sigue sonando aquí, en tu dispositivo.</string>
+    <string name="jam_leave_desc">La música sigue sonando aquí, por tu cuenta.</string>
     <string name="jam_leave_button">Salir</string>
     <string name="jam_people">Participantes</string>
     <string name="jam_host">Anfitrión</string>
@@ -478,17 +478,17 @@
     <string name="jam_listening_count">Escuchando: %1$d</string>
     <string name="jam_leave_before_joining">Sal de esta sesión para unirte a la del enlace</string>
     <string name="jam_started">Sesión iniciada. Comparte el código o el enlace</string>
-    <string name="jam_joined">Te has unido a la sesión</string>
+    <string name="jam_joined">Te uniste a la sesión</string>
     <string name="jam_became_host">Ahora eres el anfitrión</string>
     <string name="jam_host_only_playback">Solo el anfitrión controla la reproducción</string>
     <string name="jam_host_only">Solo el anfitrión puede hacer eso</string>
     <string name="jam_connection_lost">Se perdió la conexión con la sesión</string>
-    <string name="jam_not_found">No hay ninguna sesión con ese código. Revísalo e inténtalo de nuevo</string>
-    <string name="jam_code_taken">Ese código de sesión ya está en uso, inténtalo de nuevo</string>
+    <string name="jam_not_found">No hay ninguna sesión con ese código. Compruébalo e inténtalo de nuevo</string>
+    <string name="jam_code_taken">Ese código ya está en uso, prueba otro</string>
     <string name="jam_full">Esa sesión está llena</string>
     <string name="jam_slow_down">Ve un poco más despacio</string>
     <string name="jam_host_ended">El anfitrión terminó la sesión</string>
-    <string name="jam_adding_off">El anfitrión desactivó la opción de añadir canciones</string>
+    <string name="jam_adding_off">El anfitrión no permite añadir canciones</string>
     <string name="jam_added">Añadida a la sesión</string>
     <string name="jam_next">A continuación en la sesión</string>
     <string name="jam_playing_now">Sonando ahora en la sesión</string>
@@ -514,7 +514,7 @@
     <string name="quality_same_as_wifi">Igual que con Wi-Fi</string>
     <string name="download_quality">Calidad de descarga</string>
     <string name="download_quality_detail">La tasa de bits con la que se guardan las canciones. Alta es 256 kbps, para cuentas con YouTube Premium o YouTube Music Premium; las demás usan Estándar.</string>
-    <string name="download_liked">Descargar canciones con me gusta</string>
+    <string name="download_liked">Descargar las que te gustan</string>
     <string name="download_liked_detail">Las canciones que te gustan se descargan al momento. Al activarlo, y cada vez que se abre la app, también las que aún no están descargadas. Solo con sesión iniciada; unos 4 MB por canción.</string>
     <string name="toast_kept_downloaded">Mantenidas descargadas: las canciones que te gustan también se descargan</string>
     <string name="pick_up_queue">Recuperar la cola de otros dispositivos</string>
@@ -530,32 +530,32 @@
     <string name="youtube_links">Copiar como enlaces de YouTube</string>
     <string name="youtube_links_detail">Los enlaces copiados y compartidos apuntan a youtube.com en lugar de music.youtube.com.</string>
     <string name="translate_into">Traducir a</string>
-    <string name="global_timing_offset">Desplazamiento de tiempo</string>
+    <string name="global_timing_offset">Ajuste de tiempo</string>
     <string name="global_timing_offset_detail">Retrasa todas las letras (+) o las adelanta (−).</string>
 
     <!-- Links to YouTube Music and YouTube, opened from another app or pasted into Search. -->
     <string name="link_open">Abrir enlace</string>
     <string name="link_play_song">Reproducir esta canción</string>
     <string name="link_open_album">Abrir este álbum</string>
-    <string name="link_open_playlist">Abrir esta lista de reproducción</string>
+    <string name="link_open_playlist">Abrir esta lista</string>
     <string name="link_open_artist">Abrir este artista</string>
     <string name="link_not_found">No se encontró nada detrás de ese enlace</string>
 
     <!-- Editing the account's playlists, and the library. -->
-    <string name="edit_playlist">Editar lista de reproducción</string>
+    <string name="edit_playlist">Editar lista</string>
     <string name="edit_playlist_description_hint">Añade una descripción (opcional)</string>
     <string name="edit_playlist_visibility">Visibilidad</string>
     <string name="edit_playlist_visibility_unchanged">Sin cambios. Elige una opción para cambiar quién puede verla.</string>
     <string name="privacy_private">Privada</string>
     <string name="privacy_unlisted">Oculta</string>
     <string name="privacy_public">Pública</string>
-    <string name="toast_playlist_updated">Lista de reproducción actualizada</string>
-    <string name="delete_playlist_title">¿Eliminar lista de reproducción?</string>
+    <string name="toast_playlist_updated">Lista actualizada</string>
+    <string name="delete_playlist_title">¿Eliminar lista?</string>
     <string name="delete_playlist_body">«%1$s» se eliminará de tu biblioteca de YouTube Music. Esta acción no se puede deshacer.</string>
     <string name="delete_playlist_failed">No se pudo eliminar «%1$s»</string>
-    <string name="already_in_playlist_title">Ya está en la lista de reproducción</string>
+    <string name="already_in_playlist_title">Ya está en la lista</string>
     <string name="already_in_playlist_body">«%1$s» ya está en «%2$s». ¿Añadirla de todos modos?</string>
-    <string name="add_anyway">Añadir de todos modos</string>
+    <string name="add_anyway">Añadir igualmente</string>
     <string name="save_to_library">Guardar en la biblioteca</string>
     <string name="remove_from_library">Quitar de la biblioteca</string>
     <string name="toast_library_saved">Guardada en la biblioteca</string>
@@ -642,8 +642,8 @@
     <string name="listenbrainz_server_hint">Déjalo vacío para ListenBrainz, o pega la dirección API de otro servidor</string>
     <string name="listenbrainz_server_invalid">el servidor debe ser una dirección web, como https://music.example.com/apis/listenbrainz/1</string>
     <string name="listenbrainz_not_a_server">esa dirección de servidor no responde como la API de ListenBrainz</string>
-    <string name="connection_not_saved">no se pudo guardar la sesión en este teléfono</string>
-    <string name="connection_no_network">no se pudo conectar. Comprueba tu conexión.</string>
+    <string name="connection_not_saved">no se pudo guardar el inicio de sesión en este teléfono</string>
+    <string name="connection_no_network">no se pudo alcanzar. Comprueba tu conexión.</string>
     <!-- A connection's trouble after its name: "ListenBrainz: paste your user token first". -->
     <string name="connection_failed">algo salió mal. Inténtalo de nuevo.</string>
     <string name="connection_error">%1$s: %2$s</string>
@@ -659,11 +659,11 @@
     <string name="update_failed">No se pudieron buscar actualizaciones. Inténtalo de nuevo en un momento.</string>
     <string name="update_failed_offline">No se pudieron buscar actualizaciones. Comprueba tu conexión e inténtalo de nuevo.</string>
     <plurals name="update_rate_limited">
-        <item quantity="one">GitHub está limitando las búsquedas de actualizaciones desde tu red. Inténtalo de nuevo en %1$d minuto.</item>
-        <item quantity="many">GitHub está limitando las búsquedas de actualizaciones desde tu red. Inténtalo de nuevo en %1$d minutos.</item>
-        <item quantity="other">GitHub está limitando las búsquedas de actualizaciones desde tu red. Inténtalo de nuevo en %1$d minutos.</item>
+        <item quantity="one">GitHub está limitando las comprobaciones de actualizaciones desde tu red. Inténtalo de nuevo en %1$d minuto.</item>
+        <item quantity="many">GitHub está limitando las comprobaciones de actualizaciones desde tu red. Inténtalo de nuevo en %1$d minutos.</item>
+        <item quantity="other">GitHub está limitando las comprobaciones de actualizaciones desde tu red. Inténtalo de nuevo en %1$d minutos.</item>
     </plurals>
     <string name="automatic_updates">Actualizaciones automáticas</string>
-    <string name="automatic_updates_detail">Busca una vez al día, descarga versiones nuevas y te avisa cuando haya una lista para instalar.</string>
+    <string name="automatic_updates_detail">Comprueba una vez al día, descarga las versiones nuevas y te avisa cuando una esté lista para instalarse.</string>
     <string name="check_now">Comprobar ahora</string>
 </resources>

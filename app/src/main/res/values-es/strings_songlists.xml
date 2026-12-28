@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Over the songs of a playlist, album or Liked songs: finding, sorting, picking several. -->
-    <string name="find_in_playlist">Buscar en esta lista de reproducción</string>
+    <string name="find_in_playlist">Buscar en esta lista</string>
     <string name="find_in_album">Buscar en este álbum</string>
     <string name="find_in_podcast">Buscar en este pódcast</string>
     <!-- What was typed there matches none of its songs or episodes. -->
-    <string name="no_match_playlist">Nada en esta lista de reproducción coincide.</string>
-    <string name="no_match_album">Nada en este álbum coincide.</string>
-    <string name="no_match_podcast">Nada en este pódcast coincide.</string>
-    <string name="sort_added">Fecha de añadido</string>
+    <string name="no_match_playlist">Nada en esta lista coincide con eso.</string>
+    <string name="no_match_album">Nada en este álbum coincide con eso.</string>
+    <string name="no_match_podcast">Nada en este pódcast coincide con eso.</string>
+    <string name="sort_added">Añadido</string>
     <string name="sort_album_order">Orden del álbum</string>
     <string name="sort_list_order">Orden de la lista</string>
     <string name="sort_reversed">Invertido</string>
@@ -41,14 +41,14 @@
 
     <!-- Adding songs to playlists. -->
     <plurals name="add_n_songs_title">
-        <item quantity="one">Añadir %1$d canción a la lista de reproducción</item>
-        <item quantity="many">Añadir %1$d canciones a la lista de reproducción</item>
-        <item quantity="other">Añadir %1$d canciones a la lista de reproducción</item>
+        <item quantity="one">Añadir %1$d canción a la lista</item>
+        <item quantity="many">Añadir %1$d canciones a la lista</item>
+        <item quantity="other">Añadir %1$d canciones a la lista</item>
     </plurals>
     <plurals name="add_to_n_playlists">
-        <item quantity="one">Añadir a %1$d lista de reproducción</item>
-        <item quantity="many">Añadir a %1$d listas de reproducción</item>
-        <item quantity="other">Añadir a %1$d listas de reproducción</item>
+        <item quantity="one">Añadir a %1$d lista</item>
+        <item quantity="many">Añadir a %1$d listas</item>
+        <item quantity="other">Añadir a %1$d listas</item>
     </plurals>
     <string name="pick_playlist">Elegir %1$s también</string>
     <plurals name="toast_n_added">
@@ -57,11 +57,11 @@
         <item quantity="other">Se añadieron %1$d canciones a %2$s</item>
     </plurals>
     <plurals name="toast_added_to_playlists">
-        <item quantity="one">Añadida a %1$d lista de reproducción</item>
-        <item quantity="many">Añadidas a %1$d listas de reproducción</item>
-        <item quantity="other">Añadidas a %1$d listas de reproducción</item>
+        <item quantity="one">Añadida a %1$d lista</item>
+        <item quantity="many">Añadidas a %1$d listas</item>
+        <item quantity="other">Añadidas a %1$d listas</item>
     </plurals>
-    <string name="toast_all_in_playlists">Ya están en esas listas de reproducción</string>
-    <string name="save_queue">Guardar como lista de reproducción</string>
-    <string name="save_queue_title">Guardar la cola como lista de reproducción</string>
+    <string name="toast_all_in_playlists">Ya están en esas listas</string>
+    <string name="save_queue">Guardar como lista</string>
+    <string name="save_queue_title">Guardar la cola como lista</string>
 </resources>

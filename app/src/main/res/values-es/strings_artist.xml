@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="artist_latest">Último estreno</string>
+    <string name="artist_latest">Último lanzamiento</string>
     <string name="artist_and_you">Tú y este artista</string>
     <plurals name="artist_plays">
         <item quantity="one">reproducción</item>

@@ -6,7 +6,7 @@
     <string name="ctl_shuffle_on">Activar aleatorio</string>
     <string name="ctl_shuffle_off">Desactivar aleatorio</string>
     <string name="ctl_repeat_all">Repetir todo</string>
-    <string name="ctl_repeat_one">Repetir esta canción</string>
+    <string name="ctl_repeat_one">Repetir una</string>
     <string name="ctl_repeat_off">Desactivar repetición</string>
     <string name="ctl_radio">Iniciar radio</string>
     <string name="ctl_close">Cerrar</string>

@@ -5,8 +5,8 @@
     <string name="look_aeri">Aeri</string>
     <string name="look_aeri_detail">Negro puro, con los colores de la portada del álbum</string>
     <string name="look_material">Material You</string>
-    <string name="look_material_detail">El diseño de Android, con colores que coinciden con tu teléfono</string>
-    <string name="look_material_detail_old">El diseño de Android, con los colores de la portada del álbum</string>
+    <string name="look_material_detail">El diseño propio de Android, con colores que combinan con tu teléfono</string>
+    <string name="look_material_detail_old">El diseño propio de Android, con los colores de la portada del álbum</string>
     <string name="look_glass">Liquid Glass</string>
     <string name="look_glass_detail">Cristal transparente sobre los colores de la portada del álbum</string>
     <string name="grp_colors">Colores</string>
@@ -44,7 +44,7 @@
     <string name="corners_small">Pequeño</string>
     <string name="corners_standard">Estándar</string>
     <string name="corners_round">Redondeado</string>
-    <string name="text_size_detail">Además del tamaño de letra propio de tu teléfono.</string>
+    <string name="text_size_detail">Además del tamaño de fuente propio de tu teléfono.</string>
     <string name="text_small">Pequeño</string>
     <string name="text_standard">Estándar</string>
     <string name="text_large">Grande</string>
@@ -54,7 +54,7 @@
     <string name="background_fade">Color suave</string>
     <string name="background_fade_detail">Un poco del color de la portada en la parte superior</string>
     <string name="background_cover">Portada desenfocada</string>
-    <string name="background_cover_detail">La portada que suena, desenfocada en sus colores</string>
+    <string name="background_cover_detail">La portada en reproducción, desenfocada en sus colores</string>
     <string name="background_plain">Liso</string>
     <string name="background_plain_detail">Un solo color plano</string>
     <string name="background_lights">Luces en movimiento</string>
