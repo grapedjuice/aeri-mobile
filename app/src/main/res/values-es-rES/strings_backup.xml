@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Backup -->
+    <string name="grp_backup">Copia de seguridad</string>
+    <string name="set_backup_detail">Guardar, restaurar o hacer copia cada semana</string>
+    <string name="backup_save">Guardar una copia de seguridad</string>
+    <string name="backup_save_detail">Un archivo con tus ajustes, listas de reproducción, canciones que te gustan, historial y fuentes</string>
+    <string name="backup_restore">Restaurar una copia de seguridad</string>
+    <string name="backup_restore_detail">Verás qué hay en el archivo antes de que cambie nada</string>
+    <string name="backup_undo">Deshacer la última restauración</string>
+    <string name="backup_undo_detail">Vuelve a como estaba este teléfono el %1$s. Se pierde lo que hayas cambiado desde entonces.</string>
+    <string name="backup_undo_title">¿Deshacer la restauración?</string>
+    <string name="backup_undo_body">Los ajustes, las listas de reproducción, las canciones que te gustan y el historial vuelven a como estaban el %1$s. Se pierde lo que hayas cambiado o reproducido desde entonces. La app se inicia de nuevo.</string>
+    <string name="backup_auto">Copia de seguridad automática</string>
+    <string name="backup_auto_detail">Una vez a la semana, en una carpeta que elijas. Se guardan las cinco últimas. Los inicios de sesión nunca se incluyen.</string>
+    <string name="backup_folder">Carpeta de copias de seguridad</string>
+    <string name="backup_change_folder">Cambiar carpeta</string>
+    <string name="backup_now">Hacer copia ahora</string>
+    <string name="backup_last">Última copia de seguridad: %1$s</string>
+    <string name="backup_none_yet">Aún no hay copia de seguridad</string>
+    <string name="backup_auto_failed">La última copia de seguridad no funcionó. %1$s</string>
+
+    <!-- The sheet before a backup is saved -->
+    <string name="backup_what">Incluye tus ajustes, preajustes del ecualizador, listas de reproducción y canciones que te gustan guardadas en este teléfono, canciones y artistas ocultos, historial de escucha y tus fuentes. Las descargas y tu biblioteca de YouTube Music no están incluidas.</string>
+    <string name="backup_sign_ins">Incluir inicios de sesión y direcciones privadas</string>
+    <string name="backup_sign_ins_detail">Tus inicios de sesión en Google, Last.fm y ListenBrainz, y las direcciones completas de tus fuentes</string>
+    <string name="backup_sign_ins_warning">Cualquiera que obtenga este archivo puede usar tus cuentas. El archivo no está bloqueado, así que guárdalo en un lugar al que solo tú puedas acceder.</string>
+    <string name="backup_choose_place">Elegir dónde guardar</string>
+
+    <!-- The sheet before a backup is restored -->
+    <string name="restore_title">¿Restaurar esta copia de seguridad?</string>
+    <string name="restore_made">Hecha el %1$s con Aeri %2$s</string>
+    <string name="restore_body">Tus ajustes, canciones que te gustan y listas de reproducción de este teléfono se sustituyen por los de la copia. El historial de escucha se suma. La app se inicia de nuevo y puedes deshacer esto durante una semana.</string>
+    <string name="restore_signs_in">Incluye inicios de sesión: este teléfono usará las cuentas que contiene.</string>
+    <string name="restore_adds_sources">Añade fuentes de audio, desde las que se podrán reproducir canciones: %1$s.</string>
+    <string name="restore_sources">Estas fuentes necesitan de nuevo su dirección, porque quedó fuera de la copia de seguridad: %1$s. Puedes escribirla en Ajustes › Fuentes.</string>
+    <string name="restore_do">Restaurar</string>
+    <plurals name="backup_liked">
+        <item quantity="one">%1$s canción que te gusta</item>
+        <item quantity="many">%1$s canciones que te gustan</item>
+        <item quantity="other">%1$s canciones que te gustan</item>
+    </plurals>
+    <plurals name="backup_playlists">
+        <item quantity="one">%1$s lista de reproducción</item>
+        <item quantity="many">%1$s listas de reproducción</item>
+        <item quantity="other">%1$s listas de reproducción</item>
+    </plurals>
+
+    <!-- How it went -->
+    <string name="toast_backup_saved">Copia de seguridad guardada</string>
+    <string name="toast_restored">Copia de seguridad restaurada</string>
+    <string name="toast_restored_no_sign_ins">Copia de seguridad restaurada, pero no los inicios de sesión. Inicia sesión de nuevo en Ajustes.</string>
+    <string name="toast_restore_undone">La restauración se ha deshecho</string>
+    <string name="toast_restore_not_undone">La restauración no se puede deshacer ahora mismo, así que no cambió nada. Libera algo de espacio e inténtalo de nuevo.</string>
+    <string name="toast_restore_half_back">Aún no todo ha vuelto a como estaba. Libera algo de espacio y deshaz la restauración de nuevo.</string>
+    <string name="toast_restore_failed">No se pudo restaurar la copia de seguridad. Todo está como estaba.</string>
+    <string name="backup_not_one">Ese archivo no es una copia de seguridad de Aeri.</string>
+    <string name="backup_newer">Esa copia de seguridad es de una versión más reciente de Aeri. Actualiza la app e inténtalo de nuevo.</string>
+    <string name="backup_damaged">Esa copia de seguridad está dañada, así que no cambió nada.</string>
+    <string name="backup_too_big">Ese archivo es demasiado grande para ser una copia de seguridad.</string>
+    <string name="backup_unreachable">No se pudo acceder al archivo o a la carpeta. Comprueba que sigue ahí y que hay espacio.</string>
+    <string name="backup_no_sign_ins">No se pudieron leer tus inicios de sesión ahora mismo. Inténtalo de nuevo o déjalos fuera.</string>
+    <string name="backup_no_picker">Este teléfono no tiene ninguna app para elegir archivos.</string>
+</resources>

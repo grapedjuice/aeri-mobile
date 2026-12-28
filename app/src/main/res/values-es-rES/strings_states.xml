@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pages and lists with nothing in them: what there is none of, a line about it, and what their one button does. -->
+    <string name="find_songs">Buscar canciones</string>
+    <string name="find_albums">Buscar álbumes</string>
+    <string name="find_artists">Buscar artistas</string>
+    <string name="find_podcasts">Buscar pódcasts</string>
+    <string name="check_again">Comprobar de nuevo</string>
+    <string name="no_matches">Sin coincidencias</string>
+    <string name="page_empty">No hay nada aquí ahora mismo</string>
+    <string name="page_empty_line">No hay nada que mostrar en esta página en este momento.</string>
+    <string name="home_empty">No hay nada en Inicio en este momento.</string>
+    <string name="no_downloads_yet">Aún no hay descargas</string>
+    <string name="no_liked_yet">Aún no hay canciones que te gusten</string>
+    <string name="no_albums_yet">Aún no hay álbumes</string>
+    <string name="no_artists_yet">Aún no hay artistas</string>
+    <string name="no_podcasts_yet">Aún no hay pódcasts</string>
+    <string name="no_uploads_yet">Aún no hay subidas</string>
+    <string name="no_history_yet">Aún no has reproducido nada</string>
+    <string name="no_releases_yet">Aún no hay estrenos</string>
+    <string name="no_stats_yet">Aún no hay estadísticas</string>
+    <string name="stats_none_line">Un periodo más largo puede tener algo que mostrar.</string>
+    <string name="stats_see_all">Ver de todo el tiempo</string>
+    <string name="no_recap_yet">Aún no hay resumen</string>
+    <string name="recap_see_stats">Ver tus estadísticas</string>
+    <string name="no_songs_yet">Aún no hay canciones</string>
+    <string name="no_songs_here">No hay canciones aquí</string>
+    <string name="no_songs_here_line">Esta lista está vacía en este momento.</string>
+    <string name="all_hidden">Nada que mostrar</string>
+    <string name="change_settings">Cambiar ajustes</string>
+    <string name="artist_empty">Aún no hay nada aquí</string>
+    <string name="artist_empty_line">No hay canciones ni álbumes en esta página.</string>
+    <!-- The Library with no network: what it shows, and when there is nothing of that kind on the phone. -->
+    <string name="offline_downloads">Estás sin conexión. Estas son tus descargas.</string>
+    <string name="offline_nothing_title">No hay nada descargado aquí</string>
+    <string name="offline_nothing_line">Estás sin conexión. Comprueba tu conexión.</string>
+</resources>

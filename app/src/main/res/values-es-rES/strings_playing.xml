@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Playback: songs kept because they were played -->
+    <string name="grp_played_songs">Canciones reproducidas</string>
+    <string name="played_songs">Guardar canciones reproducidas</string>
+    <string name="played_songs_detail">Las canciones que reproduces se guardan en el teléfono, así que volver a reproducir una no la descarga de nuevo. Las descargas siguen teniendo prioridad. Guardadas ahora: %1$s</string>
+    <string name="played_songs_space">Espacio para canciones reproducidas</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="size_gb">%1$d GB</string>
+
+    <!-- Settings > Playback: how one song runs into the next -->
+    <string name="grp_between_songs">Entre canciones</string>
+    <string name="between_songs">Fundido entre canciones</string>
+    <string name="between_off_detail">Las canciones suenan tal como se hicieron.</string>
+    <string name="between_fade">Fundido</string>
+    <string name="between_fade_detail">El final de cada canción baja de volumen y el inicio de la siguiente sube. Los álbumes reproducidos en orden continúan tal cual.</string>
+    <string name="between_crossfade">Crossfade</string>
+    <string name="between_crossfade_detail">El final de cada canción se mezcla con el inicio de la siguiente. Los álbumes reproducidos en orden continúan tal cual. Desactivado mientras usas Escuchar juntos.</string>
+    <string name="fade_length">Duración</string>
+    <string name="fade_secs">%1$d s</string>
+    <string name="fade_style">Estilo</string>
+    <string name="fade_style_detail">Suave empieza y termina con más delicadeza.</string>
+    <string name="fade_linear">Lineal</string>
+    <string name="fade_smooth">Suave</string>
+    <string name="crossfade_skips">Crossfade al saltar</string>
+    <string name="crossfade_skips_detail">También hace fundido con la canción siguiente cuando avanzas. Retroceder o elegir una canción sigue cambiando al instante.</string>
+    <string name="gapless">Reproducción sin pausas</string>
+    <string name="gapless_detail">Reproduce canciones consecutivas sin pausa entre ellas, para álbumes y directos que se encadenan.</string>
+
+    <!-- Settings > Playback: parts of music videos that are not music -->
+    <string name="grp_music_videos">Videoclips</string>
+    <string name="skip_parts">Omitir partes que no son música</string>
+    <string name="skip_parts_detail">Salta charlas, gags y patrocinios en videoclips, según los marca la comunidad de SponsorBlock. Las canciones de álbum no tienen.</string>
+    <string name="toast_part_skipped">Se omitió una parte que no es música</string>
+
+    <!-- Settings > Playback: headphones coming and going -->
+    <string name="grp_unplug">Auriculares y altavoces</string>
+    <string name="pause_unplugged">Pausar al desconectar</string>
+    <string name="pause_unplugged_detail">La música se detiene cuando se desconectan los auriculares o un dispositivo Bluetooth, en vez de seguir en voz alta.</string>
+    <string name="resume_plugged">Reanudar al conectar</string>
+    <string name="resume_plugged_detail">La música que se detuvo así vuelve a sonar cuando los auriculares, un altavoz o el coche vuelven en media hora. La música que pausaste sigue en pausa.</string>
+
+    <!-- Song menu > Repeat a part -->
+    <string name="repeat_part">Repetir una parte</string>
+    <string name="repeat_part_note">Toca «Inicio aquí» donde empieza la parte y «Fin aquí» donde termina. Se repite una y otra vez hasta que la detengas o suene otra canción.</string>
+    <string name="repeat_part_from">Desde %1$s. Toca «Fin aquí» donde termina la parte.</string>
+    <string name="repeat_part_from_to">Repitiendo de %1$s a %2$s</string>
+    <string name="repeat_part_start">Inicio aquí</string>
+    <string name="repeat_part_end">Fin aquí</string>
+    <string name="repeat_part_stop">Detener</string>
+
+    <!-- A queue with songs the person added was replaced by something else -->
+    <string name="toast_queue_replaced">Se reemplazó tu cola</string>
+</resources>

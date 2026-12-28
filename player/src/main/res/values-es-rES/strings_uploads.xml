@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The notification while songs are uploaded to the account. -->
+    <string name="uploads_channel">Subidas</string>
+    <plurals name="uploading_songs">
+        <item quantity="one">Subiendo %d canción</item>
+        <item quantity="many">Subiendo %d canciones</item>
+        <item quantity="other">Subiendo %d canciones</item>
+    </plurals>
+    <!-- Which song is being uploaded: the 2nd of 5. -->
+    <string name="upload_place">%1$d de %2$d</string>
+    <string name="upload_cancel">Cancelar</string>
+    <!-- The notification when some failed while the app was not in view. -->
+    <plurals name="songs_not_uploaded">
+        <item quantity="one">%d canción no se ha podido subir</item>
+        <item quantity="many">%d canciones no se han podido subir</item>
+        <item quantity="other">%d canciones no se han podido subir</item>
+    </plurals>
+    <string name="songs_not_uploaded_text">Biblioteca › Subidas explica por qué</string>
+</resources>

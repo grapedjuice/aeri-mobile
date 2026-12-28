@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library › Uploads: songs from this phone to the account. The button, and what a screen reader says for it. -->
+    <string name="upload_short">Subir</string>
+    <string name="upload_songs">Subir canciones</string>
+    <plurals name="toast_uploading">
+        <item quantity="one">Subiendo %d canción</item>
+        <item quantity="many">Subiendo %d canciones</item>
+        <item quantity="other">Subiendo %d canciones</item>
+    </plurals>
+    <string name="upload_metered_title">¿Subir con datos móviles?</string>
+    <!-- How many songs, and their size together ("12 MB"). -->
+    <plurals name="upload_metered_body">
+        <item quantity="one">Es %1$d canción, %2$s.</item>
+        <item quantity="many">Son %1$d canciones, %2$s en total.</item>
+        <item quantity="other">Son %1$d canciones, %2$s en total.</item>
+    </plurals>
+
+    <!-- While songs are uploaded: the 2nd of 5. -->
+    <string name="uploading_of">Subiendo %1$d de %2$d</string>
+    <string name="upload_progress">Progreso de la subida</string>
+    <string name="upload_cancel_all">Cancelar todo</string>
+    <string name="upload_cancel_song">Cancelar la subida de %1$s</string>
+    <plurals name="uploads_more">
+        <item quantity="one">y %d más</item>
+        <item quantity="many">y %d más</item>
+        <item quantity="other">y %d más</item>
+    </plurals>
+
+    <!-- Songs that couldn't be uploaded, each with one of the reasons under it. -->
+    <string name="uploads_failed">No subidas</string>
+    <!-- What a screen reader says for Try again. -->
+    <string name="upload_retry_song">Reintentar subir %1$s</string>
+    <string name="upload_dismiss_song">Descartar %1$s</string>
+    <string name="upload_error_signed_out">Inicia sesión para subir canciones. Lo tienes en Ajustes, en Cuenta.</string>
+    <string name="upload_error_other_account">Ahora hay otra cuenta con sesión iniciada</string>
+    <string name="upload_error_already_there">Ya está en tus subidas</string>
+    <string name="upload_error_type">YouTube Music solo admite archivos MP3, M4A, FLAC, OGG y WMA</string>
+    <string name="upload_error_too_large">Más de 300 MB</string>
+    <string name="upload_error_unreadable">No se pudo leer este archivo</string>
+    <string name="upload_error_offline">Sin conexión</string>
+    <string name="upload_error_not_allowed">Esta cuenta no puede subir canciones. Los canales de una cuenta de marca tampoco: cambia a tu propio canal en Ajustes, en Cuenta.</string>
+    <string name="upload_error_refused">YouTube Music no aceptó este archivo</string>
+    <string name="upload_error_time_limit">Android detuvo la subida. Abre la app e inténtalo de nuevo.</string>
+
+    <!-- Uploaded, but not in the list yet. -->
+    <plurals name="uploads_arriving">
+        <item quantity="one">%d canción subida. YouTube Music puede tardar unos minutos en procesarla; luego aparecerá aquí.</item>
+        <item quantity="many">%d canciones subidas. YouTube Music puede tardar unos minutos en procesarlas; luego aparecerán aquí.</item>
+        <item quantity="other">%d canciones subidas. YouTube Music puede tardar unos minutos en procesarlas; luego aparecerán aquí.</item>
+    </plurals>
+    <string name="upload_dismiss_note">Descartar</string>
+</resources>

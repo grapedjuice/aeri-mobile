@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="artist_latest">Último estreno</string>
+    <string name="artist_and_you">Tú y este artista</string>
+    <plurals name="artist_plays">
+        <item quantity="one">reproducción</item>
+        <item quantity="many">reproducciones</item>
+        <item quantity="other">reproducciones</item>
+    </plurals>
+    <string name="artist_listened">escuchado</string>
+    <string name="artist_first_play">primera reproducción</string>
+    <plurals name="artist_most_played">
+        <item quantity="one">Tu artista más reproducido, %1$s vez</item>
+        <item quantity="many">Tu artista más reproducido, %1$s veces</item>
+        <item quantity="other">Tu artista más reproducido, %1$s veces</item>
+    </plurals>
+</resources>
