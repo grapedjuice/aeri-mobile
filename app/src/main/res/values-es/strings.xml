@@ -167,6 +167,7 @@
     <string name="close_lyrics">Cerrar letra</string>
     <string name="lyrics_options">Opciones de letra</string>
     <string name="done">Listo</string>
+    <string name="sync_syllable">Sincronizada por sílaba</string>
     <string name="sync_word">Sincronizada por palabra</string>
     <string name="sync_line">Sincronizada por verso</string>
     <string name="sync_none">Sin sincronizar</string>
@@ -190,6 +191,7 @@
     <string name="sync_label">Sincronización</string>
     <string name="alignment_label">Alineación</string>
     <string name="timing_offset">Ajuste de tiempo</string>
+    <string name="source_syllable">%1$s, sílaba a sílaba</string>
     <string name="source_word">%1$s, palabra a palabra</string>
     <string name="source_synced">%1$s, sincronizada</string>
     <string name="source_plain">%1$s, solo texto</string>
@@ -263,6 +265,8 @@
     <string name="sign_in_title">Iniciar sesión en YouTube Music</string>
     <string name="sign_in_loading">Cargando…</string>
     <string name="sign_in_with_google">Iniciar sesión con Google</string>
+    <string name="sign_in_phone_account">Usar una cuenta de este teléfono</string>
+    <string name="sign_in_phone_account_detail">Elige una de la lista y su dirección de correo se rellena en la página de Google.</string>
     <string name="sign_in_explain">Tus Me gusta, listas, álbumes, artistas e historial, de tu cuenta de YouTube Music.</string>
     <string name="sign_in_privacy">Se abre la página de inicio de sesión de Google y la app nunca ve tu contraseña. Después, la app guarda la sesión cifrada en este teléfono y se borran los datos de la página.</string>
     <string name="sign_in_pitch">Inicia sesión para ver tu biblioteca de YouTube Music</string>

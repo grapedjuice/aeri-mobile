@@ -42,6 +42,8 @@
 
     <!-- Settings › Computer: the row and its page. -->
     <string name="link_page">Ordenador</string>
+    <!-- What the search in Settings calls the switch "Same settings as (computer)". -->
+    <string name="find_share_settings">Usar los mismos ajustes que un ordenador</string>
     <!-- What the search in Settings calls the switch "Share my sources with (computer)". -->
     <string name="find_share_sources">Compartir mis fuentes con un ordenador</string>
     <!-- What the search in Settings calls the switch "Share my listening history with (computer)". -->
@@ -56,9 +58,14 @@
     <string name="link_kind_hidden">canciones y artistas ocultos</string>
     <string name="link_kind_sources">fuentes</string>
     <string name="link_kind_plays">historial de escucha</string>
+    <string name="link_kind_settings">ajustes de reproducción y listas</string>
     <string name="link_sync_now">Sincronizar ahora</string>
     <string name="link_synced">Se revisó todo lo que se sincroniza con %1$s</string>
     <string name="link_syncs_note">El ecualizador, la normalización y las canciones y artistas ocultos se mantienen iguales mientras los dos están conectados: cuenta el último cambio. El historial de escucha también, cuando se activa el uso compartido aquí y en el ordenador.</string>
+    <string name="link_share_settings">Usar los mismos ajustes que %1$s</string>
+    <string name="link_share_settings_detail">Reproducción automática, reproducción sin pausas, fundido cruzado, saltar el silencio, ocultar contenido explícito y similares: si cambias uno en cualquiera de los dos, cambia también en el otro. Los ordenadores que tienen activada esta opción comparten estos ajustes a través de este teléfono.</string>
+    <string name="link_share_settings_off">Cuando lo actives, este teléfono tomará los ajustes de %1$s.</string>
+    <string name="link_share_settings_there">La versión de Aeri en %1$s es demasiado antigua para esto: actualízala.</string>
     <string name="link_share_sources">Compartir mis fuentes con %1$s</string>
     <string name="link_share_sources_detail">Envía las direcciones de tus fuentes, con la clave que incluyan, a %1$s por la conexión cifrada.</string>
     <string name="link_share_sources_off">Está desactivado hasta que lo actives, aquí y en %1$s, porque cualquiera que tenga una dirección puede usar esa fuente.</string>
