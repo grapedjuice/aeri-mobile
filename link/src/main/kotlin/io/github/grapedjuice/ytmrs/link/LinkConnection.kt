@@ -35,9 +35,6 @@ enum class LinkFail {
     /** Nothing answers there: off, on another network, or blocked by its firewall. */
     Unreachable,
 
-    /** The same, while a VPN is on that may keep the phone from its own network. */
-    Vpn,
-
     /** The computer says it does not know this phone. It is not proven, so the pairing stays. */
     Unpaired,
 
@@ -72,7 +69,7 @@ class LinkException(val why: LinkFail, val tried: List<LinkAddress> = emptyList(
  */
 class Paired(val id: String, val name: String, val key: ByteArray, val address: LinkAddress? = null)
 
-/** Makes the socket a connection goes over, not connected yet: the app binds it to the Wi-Fi. */
+/** Makes the socket a connection goes over, not connected yet. Which network it goes on is up to the maker. */
 fun interface SocketMaker {
     fun make(): Socket
 }
@@ -151,6 +148,9 @@ private const val HANDSHAKE_MS = 10_000L
 /** How long after one address the next is tried. */
 private const val NEXT_MS = 250L
 
+/** How long after the first way to an address (the system's routing) the next way is tried. */
+private const val PATH_MS = 150L
+
 /** Runs [block], every failure of which is a [LinkException]: [why], when nothing says more. */
 private suspend fun <T> failing(why: LinkFail, block: suspend () -> T): T = try {
     block()
@@ -188,11 +188,12 @@ private suspend fun greet(sockets: SocketMaker, address: LinkAddress): PlainWire
 }
 
 /**
- * Tries [addresses], each a moment after the one before without waiting for that to fail. The
- * first that greets as a computer does wins, and the others are closed. When none does, the one
- * that came furthest says why.
+ * Tries [addresses] on each of [sockets] ways to reach them, each starting a moment after the one
+ * before without waiting for that to fail: the first way (the system's own routing) first for
+ * every address, the other ways just behind it for the same address. The first that greets as a
+ * computer does wins, and the others are closed. When none does, the one that came furthest says why.
  */
-private suspend fun first(sockets: SocketMaker, addresses: List<LinkAddress>): PlainWire {
+private suspend fun first(sockets: List<SocketMaker>, addresses: List<LinkAddress>): PlainWire {
     val won = AtomicReference<PlainWire>()
     val fails = ConcurrentLinkedQueue<LinkFail>()
     try {
@@ -200,13 +201,15 @@ private suspend fun first(sockets: SocketMaker, addresses: List<LinkAddress>): P
             launch {
                 val race = this
                 addresses.forEachIndexed { i, address ->
-                    launch {
-                        delay(i * NEXT_MS)
-                        try {
-                            val wire = greet(sockets, address)
-                            if (won.compareAndSet(null, wire)) race.cancel() else wire.socket.drop()
-                        } catch (e: LinkException) {
-                            fails += e.why
+                    sockets.forEachIndexed { j, maker ->
+                        launch {
+                            delay(i * NEXT_MS + j * PATH_MS)
+                            try {
+                                val wire = greet(maker, address)
+                                if (won.compareAndSet(null, wire)) race.cancel() else wire.socket.drop()
+                            } catch (e: LinkException) {
+                                fails += e.why
+                            }
                         }
                     }
                 }
@@ -220,9 +223,10 @@ private suspend fun first(sockets: SocketMaker, addresses: List<LinkAddress>): P
 }
 
 /** Connects to one of [addresses] and runs [block]; the socket is closed when that fails or it is not to [keep], and every failure is a [LinkException]. */
-private suspend fun <T> handshake(sockets: SocketMaker, addresses: List<LinkAddress>, keep: Boolean, block: (PlainWire) -> T): T = withContext(Dispatchers.IO) {
+private suspend fun <T> handshake(sockets: List<SocketMaker>, addresses: List<LinkAddress>, keep: Boolean, block: (PlainWire) -> T): T = withContext(Dispatchers.IO) {
+    val at = addresses.distinct()
     try {
-        val wire = first(sockets, addresses)
+        val wire = first(sockets, at)
         var ok = false
         try {
             failing(LinkFail.Lost) { guarded(wire.socket, HANDSHAKE_MS) { block(wire) } }.also { ok = keep }
@@ -230,7 +234,7 @@ private suspend fun <T> handshake(sockets: SocketMaker, addresses: List<LinkAddr
             if (!ok) wire.socket.drop()
         }
     } catch (e: LinkException) {
-        throw LinkException(e.why, addresses)
+        throw LinkException(e.why, at)
     }
 }
 
@@ -244,7 +248,11 @@ object LinkPairing {
      * the computer, so that is still the same try with the code. The phone proves nothing before
      * the computer has, and hangs up when the code is wrong.
      */
-    suspend fun pair(sockets: SocketMaker, addresses: () -> List<LinkAddress>, phoneId: String, phoneName: String, code: String): Paired {
+    suspend fun pair(sockets: SocketMaker, addresses: () -> List<LinkAddress>, phoneId: String, phoneName: String, code: String): Paired =
+        pair(listOf(sockets), addresses, phoneId, phoneName, code)
+
+    /** As [pair], trying each of [sockets] ways to reach the addresses at once. */
+    suspend fun pair(sockets: List<SocketMaker>, addresses: () -> List<LinkAddress>, phoneId: String, phoneName: String, code: String): Paired {
         // Before connecting: it is what takes longest on a slow phone, and the handshake's time runs.
         val server = withContext(Dispatchers.Default) { PairServer(code) }
         val at = addresses()
@@ -262,7 +270,7 @@ object LinkPairing {
         }
     }
 
-    private suspend fun pair(sockets: SocketMaker, addresses: List<LinkAddress>, phoneId: String, phoneName: String, server: PairServer): Paired =
+    private suspend fun pair(sockets: List<SocketMaker>, addresses: List<LinkAddress>, phoneId: String, phoneName: String, server: PairServer): Paired =
         // This connection ends with the pairing; the first session is a new one.
         handshake(sockets, addresses, keep = false) { wire ->
             wire.send(
@@ -429,6 +437,16 @@ class LinkConnection private constructor(
          */
         suspend fun open(
             sockets: SocketMaker,
+            addresses: List<LinkAddress>,
+            phoneId: String,
+            computer: Paired,
+            timing: Timing = Timing(),
+            hello: LinkHello,
+        ): LinkConnection = open(listOf(sockets), addresses, phoneId, computer, timing, hello)
+
+        /** As [open], trying each of [sockets] ways to reach [addresses] at once. */
+        suspend fun open(
+            sockets: List<SocketMaker>,
             addresses: List<LinkAddress>,
             phoneId: String,
             computer: Paired,

@@ -106,14 +106,13 @@ internal fun computerLine(c: ComputerState): String {
 internal fun computerTrouble(c: ComputerState): String? = when (c.trouble) {
     null -> null
     LinkFail.Unpaired -> stringResource(R.string.link_unpaired, c.computer.name)
-    else -> unreachable(c.computer.name, c.trouble, c.tried)
+    else -> unreachable(c.computer.name, c.tried)
 }
 
-/** That [name] could not be reached. The addresses that were [tried], and a VPN, may tell why. */
+/** That [name] could not be reached, and the addresses that were [tried], which may tell why. */
 @Composable
-internal fun unreachable(name: String, why: LinkFail?, tried: List<LinkAddress>): String = listOfNotNull(
+internal fun unreachable(name: String, tried: List<LinkAddress>): String = listOfNotNull(
     stringResource(R.string.link_unreachable, name),
-    if (why == LinkFail.Vpn) stringResource(R.string.link_vpn) else null,
     if (tried.isNotEmpty()) stringResource(R.string.link_tried, tried.joinToString()) else null,
 ).joinToString(" ")
 

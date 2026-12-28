@@ -16,7 +16,7 @@ class LinkStoreTest {
     @Test
     fun `computers come back as they were saved`() {
         val a = Computer("0123456789abcdef", "STUDIO-PC", listOf(LinkAddress("192.168.1.20")), added = 1_766_500_000_000, shareSources = true, sharePlays = true, playsSince = 1_766_500_001_000)
-        val b = Computer("fedcba9876543210", "Laptop", listOf(LinkAddress("10.0.2.2", 26600), LinkAddress("10.0.2.3", 26600), LinkAddress("192.168.1.4")), added = 5)
+        val b = Computer("fedcba9876543210", "Laptop", listOf(LinkAddress("100.64.1.20", 26600), LinkAddress("10.0.2.2", 26600), LinkAddress("192.168.1.4")), added = 5)
         val back = read(LinkStore.write(listOf(Kept(a, key), Kept(b, key.reversedArray()))))
         assertEquals(listOf(a, b), back.map { it.computer })
         assertArrayEquals(key, back[0].key)
@@ -84,6 +84,9 @@ class LinkStoreTest {
         val list = read("""[{"id":"nope"},{"id":"0123456789abcdef","key":"AAEC","host":"192.168.1.20"},$good,7]""")
         assertEquals(listOf("PC"), list.map { it.computer.name })
         assertEquals(LinkAddress.PORT, list.single().computer.addresses.single().port)
+        // A VPN address in "others" that repeats the first one is kept once.
+        val withVpn = read("""[{"id":"0123456789abcdef","key":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=","host":"100.64.0.2","others":["10.8.0.2","10.8.0.2"]}]""")
+        assertEquals(listOf(LinkAddress("100.64.0.2"), LinkAddress("10.8.0.2")), withVpn.single().computer.addresses)
         assertTrue(read("not json").isEmpty())
         assertTrue(read("{}").isEmpty())
     }

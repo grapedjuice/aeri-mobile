@@ -162,6 +162,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Connections, R.string.listenbrainz, "scrobble scrobbling token"),
     SettingEntry(SettingsPage.Computer, R.string.link_page, "aeri link desktop pc mac pair remote control sync forget unpair", shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.link_pair, "aeri link desktop pc mac connect code address", shown = ::hasLink),
+    SettingEntry(SettingsPage.Computer, R.string.link_add_address, "aeri link computer vpn address ip add another", shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.find_share_sources, "aeri link desktop pc sync sources", or = R.string.link_pair, shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.find_share_plays, "aeri link desktop pc sync listening history plays", or = R.string.link_pair, shown = ::hasLink),
 

@@ -10,11 +10,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketAddress
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -141,6 +145,56 @@ class LinkConnectionTest {
             val link = LinkConnection.open(sockets, listOf(mute, d.address), phone, c, hello = me)
             assertEquals(d.address, link.address)
             link.close()
+        }
+    }
+
+    /** A socket that connects somewhere other than asked, as a VPN route would carry it elsewhere. */
+    private class RedirectSocket(private val port: Int) : Socket() {
+        override fun connect(endpoint: SocketAddress?, timeout: Int) = super.connect(InetSocketAddress("127.0.0.1", port), timeout)
+    }
+
+    @Test
+    fun aSocketWayThatFailsDoesNotStopTheOthers() = test { d ->
+        d.code = "123456"
+        val broken = SocketMaker { throw IOException("cannot bind to that network") }
+        val used = AtomicInteger()
+        val working = SocketMaker { used.incrementAndGet(); Socket() }
+        val c = LinkPairing.pair(listOf(broken, working), { listOf(d.address) }, phone, "Pixel 9", "123456")
+        assertTrue(used.get() > 0)
+        val link = LinkConnection.open(listOf(broken, working), listOf(d.address), phone, c, hello = me)
+        assertEquals(d.address, link.address)
+        link.close()
+        // Only a way that fails is Unreachable, as any other silence is.
+        val e = assertFailsWith<LinkException> { LinkPairing.pair(listOf(broken), { listOf(d.address) }, phone, "Pixel 9", "123456") }
+        assertEquals(LinkFail.Unreachable, e.why)
+    }
+
+    @Test
+    fun aWayThatHangsDoesNotHoldUpAWayThatAnswers() = test { d ->
+        d.code = "123456"
+        ServerSocket(0, 8, InetAddress.getLoopbackAddress()).use { silent ->
+            silent.soTimeout = 5_000
+            fun closedOrNeverMade() {
+                val s = try {
+                    silent.accept()
+                } catch (_: java.net.SocketTimeoutException) {
+                    // Cancelled before it even connected: also fine.
+                    return
+                }
+                // Reading to EOF ends only when the socket is closed (soTimeout fails it if it stays open).
+                s.use { s2 -> s2.soTimeout = 5_000; val input = s2.getInputStream(); while (input.read() != -1) {} }
+            }
+            val hung = SocketMaker { RedirectSocket(silent.localPort) }
+            val from = System.nanoTime()
+            val c = LinkPairing.pair(listOf(hung, sockets), { listOf(d.address) }, phone, "Pixel 9", "123456")
+            assertTrue(System.nanoTime() - from < 8_000_000_000, "it waited on the hanging way")
+            // The way that lost is closed, not left hanging on the other end either.
+            closedOrNeverMade()
+
+            val link = LinkConnection.open(listOf(sockets, hung), listOf(d.address), phone, c, hello = me)
+            assertEquals("STUDIO-PC", link.hello.name)
+            link.close()
+            closedOrNeverMade()
         }
     }
 

@@ -24,8 +24,6 @@
     <string name="link_coming_up">Coming up</string>
 
     <string name="link_unreachable">Couldn\'t reach %1$s. It may be off, on another network, or blocked by its firewall.</string>
-    <!-- After link_unreachable: a VPN is on, and the addresses that were tried. -->
-    <string name="link_vpn">The VPN on this phone may be in the way.</string>
     <string name="link_tried">Tried %1$s.</string>
     <string name="link_unpaired">%1$s doesn\'t know this phone any more. Pair again?</string>
     <string name="link_not_there">Couldn\'t play on %1$s. Still playing here.</string>
@@ -46,7 +44,7 @@
     <!-- What the search in Settings calls the switch "Share my listening history with (computer)". -->
     <string name="find_share_plays">Share my listening history with a computer</string>
     <string name="link_row">Control Aeri on your computer, and keep the two in sync</string>
-    <string name="link_page_note">Control Aeri on your computer, move the music between them and keep them in sync. Both need to be on the same network.</string>
+    <string name="link_page_note">Control Aeri on your computer, move the music between them and keep them in sync. They can be on the same network or connected through a VPN.</string>
     <string name="link_connected">Connected</string>
     <string name="link_try_again">Try again</string>
     <string name="link_in_sync">In sync</string>
@@ -82,10 +80,15 @@
     <string name="link_pairing">Pairing</string>
     <string name="link_allow_detail">Aeri looks for your computer on your network. Android asks you to allow that.</string>
     <string name="link_looking">Looking for computers</string>
-    <string name="link_none_found">No computer found. In Aeri on your computer, turn on Settings › Connections › Aeri on your phone. Guest networks often keep devices apart.</string>
+    <string name="link_none_found">No computer found. In Aeri on your computer, turn on Settings › Connections › Aeri on your phone. Searching only looks on the local network; to connect over a VPN, type the computer\'s VPN address below. Guest networks often keep devices apart.</string>
     <string name="link_no_other_found">No other computer found.</string>
     <string name="link_address">Or type its address</string>
-    <string name="link_address_wrong">That\'s not an address. It looks like 192.168.1.20.</string>
+    <string name="link_add_address">Add another address</string>
+    <string name="link_add_address_detail">Where else to reach it, such as its VPN address</string>
+    <string name="link_address_first">Tried first</string>
+    <string name="link_remove_address">Remove %1$s</string>
+    <string name="link_address_add">Add</string>
+    <string name="link_address_wrong">That\'s not an address.</string>
     <string name="link_pair_with">Pair with %1$s</string>
     <string name="link_type_code">Type the code %1$s shows. To get one, choose Show code there, in Settings › Connections.</string>
     <string name="link_type_code_there">Type the code the computer shows. To get one, choose Show code there, in Settings › Connections.</string>

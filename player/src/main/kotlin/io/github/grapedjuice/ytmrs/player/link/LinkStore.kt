@@ -171,7 +171,7 @@ internal class LinkStore(context: Context, private val vault: Credentials) {
             val host = v["host"].str ?: return@mapNotNull null
             val port = v["port"].long?.toInt()?.takeIf { it in 1..65535 } ?: LinkAddress.PORT
             val name = LinkWire.name(v["name"].str, "Computer")
-            val addresses = listOf(LinkAddress(host, port)) + v["others"].items.mapNotNull { a -> a.str?.let(LinkAddress::parse) }
+            val addresses = (listOf(LinkAddress(host, port)) + v["others"].items.mapNotNull { a -> a.str?.let(LinkAddress::parse) }).distinct()
             Kept(Computer(id, name, addresses, v["added"].long ?: 0, v["share_sources"].bool ?: false, v["sources_since"].long ?: 0, v["share_plays"].bool ?: false, v["plays_since"].long ?: 0), key)
         }
     }
