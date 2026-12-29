@@ -81,6 +81,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.GLASS_GONE
 import io.github.grapedjuice.ytmrs.ui.glass.GlassMini
 import io.github.grapedjuice.ytmrs.ui.glass.glassFilled
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
+import io.github.grapedjuice.ytmrs.ui.sharedTouches
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -247,7 +248,8 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
             ) { MiniPlayer(state, queue, ui, geo) }
         }
         if (swipe != null) {
-            PlacedWhile({ flying }) { CoverStage(ui, state, queue, geo, swipe, awake) }
+            // A moving cover is a view, which would keep the swipe under it from its touches.
+            PlacedWhile({ flying }, Modifier.sharedTouches(Unit) {}) { CoverStage(ui, state, queue, geo, swipe, awake) }
         }
     }
 }
