@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -50,6 +51,8 @@ import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.RemoteLibrary
 import io.github.grapedjuice.ytmrs.ui.Route
+import io.github.grapedjuice.ytmrs.ui.Tab
+import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.rememberUi
 import io.github.grapedjuice.ytmrs.ui.uiFont
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -351,6 +354,52 @@ class OfflineLibraryTest : OfflineScreens() {
         showsDownloads()
         screen.onNodeWithText("Attic Tape").assertExists()
         assertTrue(!there("Slow Ferry"))
+    }
+
+    /** The Library on its Uploads, as the tab that is open: the bar for picked songs shows only there. */
+    private fun uploads(): Ui {
+        model.library.view.setChip(LibChip.Uploads)
+        lateinit var ui: Ui
+        show {
+            ui = LocalUi.current
+            Library()
+        }
+        screen.runOnIdle { ui.nav.select(Tab.Library) }
+        settle()
+        return ui
+    }
+
+    /** Picks every song the chip shows. */
+    private fun selectAll() {
+        screen.onNodeWithContentDescription("Select songs").performClick()
+        settle()
+        screen.onNodeWithText("All").performClick()
+        settle()
+    }
+
+    @Test
+    fun severalUploadsAreDeletedAfterOneQuestion() {
+        app()
+        online(true)
+        flow<Load<List<Track>>?>(model.library, "_uploads").value = Load.Ready(listOf("Attic Tape", "Porch Demo").map { Track(it, it, uploadEntity = "entity-$it") })
+        val ui = uploads()
+        selectAll()
+        picture("uploads_selected")
+        screen.onNodeWithContentDescription("Remove").performClick()
+        settle()
+        assertEquals("2 songs are deleted from your YouTube Music uploads. This can't be undone.", ui.confirm?.body)
+        // Nothing goes before the answer.
+        screen.onNodeWithText("Attic Tape").assertExists()
+    }
+
+    @Test
+    fun downloadedUploadsAreNotDeletedFromTheAccount() {
+        app()
+        keep(Track("Attic Tape", "Attic Tape", thumbs = art("attic"), uploadEntity = "made-up-entity"))
+        uploads()
+        selectAll()
+        screen.onNodeWithContentDescription("Download").assertExists()
+        screen.onNodeWithContentDescription("Remove").assertDoesNotExist()
     }
 
     @Test

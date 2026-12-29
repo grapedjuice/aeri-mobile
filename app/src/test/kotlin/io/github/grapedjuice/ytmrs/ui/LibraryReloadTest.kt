@@ -320,6 +320,35 @@ class LibraryReloadTest {
         assertEquals(listOf("one-second-upload"), ids(uploads))
     }
 
+    // ------------------------------------------------------------------ deleting uploads
+
+    /** Deletes [songs], which are what Library › Uploads lists, and waits for the answer: the ids of those that went. */
+    private fun delete(songs: List<Track>): List<String> {
+        flow<Load<List<Track>>?>(library, "_uploads").value = Load.Ready(songs)
+        var gone: List<String>? = null
+        library.deleteUploads(songs) { gone = it }
+        until("The delete did not end") { gone != null }
+        return gone!!
+    }
+
+    private fun upload(id: String) = Track(id, id, uploadEntity = "entity-$id")
+
+    @Test
+    fun severalUploadsAreDeletedEachByItsOwnEntity() {
+        openLoaded()
+        assertEquals(listOf("a", "b"), delete(listOf(upload("a"), upload("b"))))
+        assertEquals(listOf("delete entity-a/one", "delete entity-b/one"), server.asked.filter { it.startsWith("delete") })
+        assertEquals(emptyList<String>(), ids(uploads))
+    }
+
+    @Test
+    fun anUploadThatIsRefusedStaysAndTheRestStillGo() {
+        openLoaded()
+        server.refused += "delete entity-b"
+        assertEquals(listOf("a", "c"), delete(listOf(upload("a"), upload("b"), Track("d", "No entity"), upload("c"))))
+        assertEquals(listOf("b", "d"), ids(uploads))
+    }
+
     // ------------------------------------------------------------------ a network is back
 
     @Test
@@ -601,6 +630,7 @@ private class MadeUpServer : Interceptor {
 
     private fun part(path: String, body: String): String? = when {
         path.endsWith("/like/like") || path.endsWith("/like/removelike") -> "like"
+        path.endsWith("/delete_privately_owned_entity") -> "delete " + body.substringAfter("\"entityId\":\"").substringBefore('"')
         !path.endsWith("/browse") -> null
         "4qmFsgIrEhdGRW11c2ljX2xpa2VkX3BsYXlsaXN0cx" in body -> "playlists"
         "4qmFsgIoEhRGRW11c2ljX2xpa2VkX2FsYnVtcx" in body -> "albums"

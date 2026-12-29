@@ -308,21 +308,26 @@ class LibraryModel(
         _arrivals.value = Arrivals()
     }
 
-    /** Deletes the upload [videoId] (its entity [entityId]) from the account; [done] hears whether it went. */
-    fun deleteUpload(videoId: String, entityId: String, done: (Boolean) -> Unit) {
+    /**
+     * Deletes the uploads [tracks] from the account, one after the other. Each leaves the list as it
+     * goes, and one that is refused doesn't keep the rest. [done] hears the ids of those that went.
+     */
+    fun deleteUploads(tracks: List<Track>, done: (List<String>) -> Unit) {
         scope.launch {
-            val ok = try {
-                io { api.deleteUpload(entityId) }
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
+            val gone = mutableListOf<String>()
+            for (t in tracks) {
+                val entity = t.uploadEntity ?: continue
+                try {
+                    io { api.deleteUpload(entity) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    continue
+                }
+                gone += t.id
+                _uploads.update { l -> (l as? Load.Ready)?.let { r -> Load.Ready(r.value.filter { it.id != t.id }) } ?: l }
             }
-            if (ok) {
-                _uploads.update { l -> (l as? Load.Ready)?.let { r -> Load.Ready(r.value.filter { it.id != videoId }) } ?: l }
-            }
-            done(ok)
+            done(gone)
         }
     }
 

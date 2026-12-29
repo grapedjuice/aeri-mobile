@@ -38,16 +38,28 @@ fun Ui.addToChoices(choices: List<PlaylistChoice>, tracks: List<Track>) {
 
 /** Asks, then deletes [track] from the account's uploads; [done] runs once it is gone. */
 fun Ui.deleteUpload(track: Track, done: () -> Unit = {}) {
-    val entity = track.uploadEntity ?: return
+    if (track.uploadEntity == null) return
     ask(ConfirmAsk(string(R.string.delete_upload_title), string(R.string.delete_upload_body, track.title), string(R.string.delete_upload)) {
-        library.deleteUpload(track.id, entity) { ok ->
-            if (ok) {
-                offline.remove(listOf(track.id))
+        library.deleteUploads(listOf(track)) { gone ->
+            if (gone.isNotEmpty()) {
+                offline.remove(gone)
                 toast(string(R.string.toast_upload_deleted))
                 done()
             } else {
                 toast(string(R.string.upload_delete_failed, track.title))
             }
+        }
+    })
+}
+
+/** The same for several songs, asked about once. */
+fun Ui.deleteUploads(tracks: List<Track>) {
+    val n = tracks.size
+    ask(ConfirmAsk(string(R.string.delete_uploads_title), plural(R.plurals.delete_n_uploads_body, n, n), string(R.string.delete_uploads)) {
+        library.deleteUploads(tracks) { gone ->
+            offline.remove(gone)
+            val failed = n - gone.size
+            toast(if (failed == 0) string(R.string.toast_upload_deleted) else plural(R.plurals.uploads_delete_failed, n, failed, n))
         }
     })
 }

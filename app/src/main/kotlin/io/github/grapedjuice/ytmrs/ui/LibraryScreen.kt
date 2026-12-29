@@ -560,6 +560,8 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
             // Unliking needs the account: not on the downloads.
             LibChip.Songs -> if (downloadsShown) null else ({ l -> ui.unlikeAll(l) })
             LibChip.Downloaded -> ({ l -> ui.removeDownloads(l.map { it.id }, ui.plural(R.plurals.remove_n_downloads_body, l.size, l.size)) })
+            // Deleting needs the account too, and the downloaded uploads show without it.
+            LibChip.Uploads -> if (downloadsShown) null else ({ l -> ui.deleteUploads(l) })
             else -> null
         },
     )
