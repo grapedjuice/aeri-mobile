@@ -609,6 +609,40 @@ class CoverClipTest : OfflineScreens() {
         assertGivenUp()
     }
 
+    /** The same clip once it has been taken away: found again, it plays. */
+    private fun assertFoundAgain() {
+        settle()
+        assertEquals(0, video.now)
+        change { clip = ShownClip(cover, fileOne) }
+        pass(64)
+        assertEquals("not tried again", 2, video.all.size)
+        firstFrame()
+        settle()
+        assertTrue(shown.playing.last())
+        assertClip()
+    }
+
+    /** As after its file was cleared away and downloaded again. */
+    @Test
+    fun oneThatFailedPlaysOnceItIsFoundAgain() {
+        stage()
+        change { clip = one }
+        settle()
+        change { shown.events.failed() }
+        settle()
+        change { clip = null }
+        assertFoundAgain()
+    }
+
+    @Test
+    fun oneThatFailsWhileItFadesOutPlaysOnceItIsFoundAgain() {
+        playing()
+        change { clip = null }
+        pass(96)
+        change { shown.events.failed() }
+        assertFoundAgain()
+    }
+
     // ------------------------------------------------------------------ its end, and another one
 
     @Test

@@ -69,6 +69,8 @@ internal fun CoverClip(clip: ShownClip?, url: String?, playing: Boolean, modifie
         if (current == null) current = wanted
     }
     LaunchedEffect(broken) { broken?.let(ClipColors::drop) }
+    // Taken away and found again, it is another file. Also when it breaks as it fades out.
+    LaunchedEffect(clip == null, broken) { if (clip == null) broken = null }
     val shown = current ?: return
     key(shown) {
         FadingClip(
