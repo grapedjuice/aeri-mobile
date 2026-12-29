@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.get
 import io.github.grapedjuice.ytmrs.player.CoverLoop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -211,7 +212,7 @@ internal object VideoScreen : ClipScreen {
         repeat(TRIES) {
             withFrameNanos {}
             val shown = loop.picture(PICTURE, (PICTURE / ratio).roundToInt())
-            if (shown != null && shown.getPixel(shown.width / 2, shown.height / 2) ushr 24 != 0) return shown
+            if (shown != null && shown[shown.width / 2, shown.height / 2] ushr 24 != 0) return shown
         }
         return null
     }

@@ -138,7 +138,7 @@ class CoverClips internal constructor(
     /** How much room the clips take, with the list of what was found. */
     suspend fun bytes(): Long = withContext(Dispatchers.IO) { folder().walk().filter { it.isFile }.sumOf { it.length() } }
 
-    /** Deletes the clips and the list of what was found; the folders stay. A clip that plays goes on. */
+    /** Deletes the clips and the list of what was found; the folders stay. A clip that plays ends within a lap, and its cover is still again. */
     suspend fun clear() {
         withContext(Dispatchers.IO) { folder().walk().filter { it.isFile }.toList().forEach { it.delete() } }
     }

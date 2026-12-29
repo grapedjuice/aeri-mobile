@@ -10,6 +10,7 @@ import android.util.Log
 import android.view.Surface
 import android.view.TextureView
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -24,7 +25,9 @@ import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.extractor.Extractor
+import androidx.media3.extractor.ExtractorOutput
 import androidx.media3.extractor.ExtractorsFactory
+import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.mp4.FragmentedMp4Extractor
 import androidx.media3.extractor.text.SubtitleParser
 import java.io.File
@@ -155,22 +158,8 @@ class CoverLoop(context: Context, private val file: File, private val events: Ev
         )
     }
 
-    /**
-     * The clips' timestamps don't begin at 0 but some seconds in, and the first frame would stand still for that long
-     * on every lap. So the first one is moved to 0, and the rest with it. Each lap asks for a new extractor, and
-     * needs a new adjuster with it, as that one goes by the first timestamp it sees.
-     */
-    private fun source(): ProgressiveMediaSource.Factory {
-        val extractors = ExtractorsFactory {
-            arrayOf<Extractor>(
-                FragmentedMp4Extractor(
-                    SubtitleParser.Factory.UNSUPPORTED, FragmentedMp4Extractor.FLAG_EMIT_RAW_SUBTITLE_DATA,
-                    TimestampAdjuster(0), null, emptyList(), null,
-                ),
-            )
-        }
-        return ProgressiveMediaSource.Factory(DefaultDataSource.Factory(app), extractors)
-    }
+    /** Each lap asks for a new extractor. */
+    private fun source() = ProgressiveMediaSource.Factory(DefaultDataSource.Factory(app), ExtractorsFactory { arrayOf(clipExtractor()) })
 
     /** A few seconds: every lap is loaded again, so with the usual amounts it would hold the clip several times over. These count for local files too. */
     private fun buffers() = DefaultLoadControl.Builder().setBufferDurationsMs(2_500, 5_000, 100, 500).build()
@@ -178,4 +167,30 @@ class CoverLoop(context: Context, private val file: File, private val events: Ev
     private companion object {
         const val TAG = "CoverLoop"
     }
+}
+
+/**
+ * Reads a clip for one lap. The clips' timestamps don't begin at 0 but some seconds in, and the first frame would stand
+ * still for that long on every lap. So the first one is moved to 0, and the rest with it. It takes a new adjuster each
+ * time, as that one goes by the first timestamp it sees.
+ */
+@OptIn(UnstableApi::class)
+internal fun clipExtractor(): Extractor = OwnLength(
+    FragmentedMp4Extractor(
+        SubtitleParser.Factory.UNSUPPORTED, FragmentedMp4Extractor.FLAG_EMIT_RAW_SUBTITLE_DATA,
+        TimestampAdjuster(0), null, emptyList(), null,
+    ),
+)
+
+/**
+ * Leaves out the index a clip may have. Its times are not moved to 0 with the frames', so the clip would count as longer
+ * than it is and stand still at the end of every lap. Without it the length is that of the frames; nobody seeks in a clip.
+ */
+@OptIn(UnstableApi::class)
+private class OwnLength(private val clip: Extractor) : Extractor by clip {
+    override fun init(output: ExtractorOutput) = clip.init(
+        object : ExtractorOutput by output {
+            override fun seekMap(seekMap: SeekMap) = output.seekMap(if (seekMap.isSeekable) SeekMap.Unseekable(C.TIME_UNSET) else seekMap)
+        },
+    )
 }
