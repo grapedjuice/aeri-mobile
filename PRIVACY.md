@@ -16,6 +16,7 @@ Only when you use the feature:
 - **Last.fm and ListenBrainz:** what you play.
 - **Listen together:** my server at `jam.aerimusic.app` gets the room code, the queue, the place in the song and your name, which is your YouTube account name unless you type another. Others in the room see it. No audio goes through it.
 - **Audio sources you add:** the title and artist of your songs, at the address you gave.
+- **Animated covers:** off until you turn them on. While Now Playing is open, Apple Music gets the title, artist and album of the song playing, and the clip is downloaded from Apple.
 - **Links and playlist import:** Spotify, Apple, Shazam or TikTok, to read the link.
 - **Signing in to Spotify:** you sign in on Spotify's own page. The app keeps only Spotify's sign-in cookie, encrypted on your phone. It goes to Spotify alone, is only used to read your name, playlists and Liked Songs for an import, and is never put in a backup. **Sign out of Spotify** on the import page removes it.
 

@@ -146,6 +146,7 @@ Aeri has no analytics. It connects to these services to do its work:
 | Shazam, when you recognize a song | A fingerprint of the sound. The sound itself never leaves the phone. |
 | Last.fm and ListenBrainz, if connected | The songs you play. |
 | `jam.aerimusic.app`, while you're in a jam | Your name in the jam, the queue and the place in the song. |
+| Apple Music, if animated covers are turned on | Finding and downloading the clip for the song that plays while Now Playing is open, by its title, artist and album. |
 | Spotify, Apple, Shazam and TikTok | Reading a link of theirs that you open in Aeri. If you sign in to Spotify, also reading your playlists and Liked Songs to import them. |
 | Audio sources you add | The title and artist of songs you play and the ones up next, and of downloads if you allow it. |
 

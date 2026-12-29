@@ -46,7 +46,7 @@ internal object SettingsKinds {
         "lists" to keys(Kind.Switch to "hide_videos hide_shorts dim_disliked play_songs"),
         "look" to keys(
             Kind.Text to "mode style accent rounding text background",
-            Kind.Switch to "theme_motion dim_bright hide_covers",
+            Kind.Switch to "theme_motion dim_bright hide_covers animated_covers animated_covers_wifi",
         ),
         "lyrics" to keys(
             Kind.Number to "size align weight spacing motion globalOffset",
