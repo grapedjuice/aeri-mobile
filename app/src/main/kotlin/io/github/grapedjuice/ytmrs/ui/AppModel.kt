@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.core.content.edit
+import io.github.grapedjuice.ytmrs.CoverClips
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.innertube.AnimatedCovers
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.HomePage
 import io.github.grapedjuice.ytmrs.innertube.InnerTube
@@ -45,6 +47,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.net.ConnectException
 import java.net.UnknownHostException
 
@@ -165,6 +168,22 @@ class AppModel private constructor(context: Context) {
     val lyrics = LyricsModel(context, api, scope)
     /** Links, credits and Related. */
     val lookup = Lookup(api) { services.elsewhere }
+
+    private val coverFolder by lazy { File(context.cacheDir, "covers") }
+
+    /** Made on the IO pool, where it is first used: finding the cache folder reads the disk. */
+    private val animatedCovers by lazy { AnimatedCovers(services.http, File(coverFolder, "index.json"), File(coverFolder, "clips")) }
+
+    /** The clips that play in place of covers in Now Playing. */
+    val coverClips = CoverClips(
+        kept = { song, side -> io { animatedCovers.kept(song, side) } },
+        find = { song -> io { animatedCovers.find(song) } },
+        load = { url, side -> io { animatedCovers.load(url, side) } },
+        album = { id -> lookup.song(id)?.album?.name },
+        metered = services::isMetered,
+        folder = { coverFolder },
+    )
+
     /** Last.fm and ListenBrainz: signing in and out. */
     val connections = ConnectionsModel(context, services.scrobbler)
     /** Recognizing a song with the microphone; made when its sheet first opens. */
