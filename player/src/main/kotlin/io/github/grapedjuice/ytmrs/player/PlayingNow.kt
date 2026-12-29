@@ -41,6 +41,7 @@ data class PlayingNow(
     val speed: Float = 1f,
     val uploaded: Boolean = false,
     val artistId: String? = null,
+    val albumId: String? = null,
     val stopped: Boolean = false,
     val error: Boolean = false,
 ) {

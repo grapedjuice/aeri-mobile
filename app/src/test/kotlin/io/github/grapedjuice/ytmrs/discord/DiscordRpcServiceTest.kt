@@ -44,7 +44,7 @@ class DiscordRpcServiceTest {
         first.setStatusText(DiscordStatusText.BOTH)
         first.setLine1(DiscordLineField.ARTIST)
         first.setBadge(DiscordBadge.APP_ICON)
-        first.setSecondButton(DiscordButton.YOUTUBE)
+        first.setSecondButton(DiscordButton.ARTIST)
 
         val second = DiscordRpcService(context, applicationId = 12345L)
         assertTrue(second.state.value.hideDetails)
@@ -53,7 +53,7 @@ class DiscordRpcServiceTest {
         assertEquals(DiscordStatusText.BOTH, second.state.value.statusText)
         assertEquals(DiscordLineField.ARTIST, second.state.value.line1)
         assertEquals(DiscordBadge.APP_ICON, second.state.value.badge)
-        assertEquals(DiscordButton.YOUTUBE, second.state.value.secondButton)
+        assertEquals(DiscordButton.ARTIST, second.state.value.secondButton)
 
         second.resetPreferences()
         assertFalse(second.state.value.hideDetails)

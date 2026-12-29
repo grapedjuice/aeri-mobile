@@ -79,6 +79,7 @@ internal class PlayingNowPart(private val context: Context, private val services
             speed = player.playbackParameters.speed,
             uploaded = track.uploaded,
             artistId = track.artists.firstOrNull { it.id != null }?.id,
+            albumId = track.album?.id,
             stopped = player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED,
             error = player.playerError != null,
         )

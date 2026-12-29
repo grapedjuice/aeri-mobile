@@ -43,8 +43,10 @@ enum class DiscordBadge(val label: String) {
 
 enum class DiscordButton(val label: String, val previewLabel: String) {
     NONE("None", ""),
-    SONG("Listen on YouTube Music", "Listen on YouTube Music"),
-    YOUTUBE("Watch on YouTube", "Watch on YouTube"),
+    SONG("Song", "Listen on YouTube Music"),
+    ARTIST("Artist", "View Artist"),
+    ALBUM("Album", "View Album"),
+    LISTEN_TOGETHER("Listen together", "Listen together"),
 }
 
 data class DiscordRpcState(
@@ -110,6 +112,7 @@ class DiscordRpcService(
         val speed: Float,
         val atElapsedMs: Long,
         val artistId: String? = null,
+        val albumId: String? = null,
         val uploaded: Boolean = false,
         val stopped: Boolean = false,
         val error: Boolean = false,
@@ -335,6 +338,7 @@ class DiscordRpcService(
             speed = now.speed,
             atElapsedMs = now.at,
             artistId = now.artistId,
+            albumId = now.albumId,
             uploaded = now.uploaded,
             stopped = now.stopped,
             error = now.error,
@@ -354,6 +358,7 @@ class DiscordRpcService(
         speed: Float = 1f,
         atElapsedMs: Long = SystemClock.elapsedRealtime(),
         artistId: String? = null,
+        albumId: String? = null,
         uploaded: Boolean = false,
         stopped: Boolean = false,
         error: Boolean = false,
@@ -375,6 +380,7 @@ class DiscordRpcService(
             speed = speed,
             atElapsedMs = atElapsedMs,
             artistId = artistId,
+            albumId = albumId,
             uploaded = uploaded,
             stopped = stopped,
             error = error,
@@ -666,15 +672,32 @@ class DiscordRpcService(
 
         val isPublicYouTube = !snap.uploaded && !snap.mediaId.isNullOrBlank()
         fun resolveButton(btn: DiscordButton): Pair<String, String>? {
-            if (current.hideDetails || !current.showButtons || btn == DiscordButton.NONE || !isPublicYouTube) {
+            if (current.hideDetails || !current.showButtons || btn == DiscordButton.NONE) {
                 return null
             }
             val url = when (btn) {
-                DiscordButton.SONG -> "https://music.youtube.com/watch?v=${snap.mediaId}"
-                DiscordButton.YOUTUBE -> "https://youtu.be/${snap.mediaId}"
+                DiscordButton.SONG -> if (isPublicYouTube) "https://music.youtube.com/watch?v=${snap.mediaId}" else return null
+                DiscordButton.ARTIST -> if (isPublicYouTube && !snap.artistId.isNullOrBlank()) {
+                    "https://music.youtube.com/channel/${snap.artistId}"
+                } else {
+                    return null
+                }
+                DiscordButton.ALBUM -> if (isPublicYouTube && !snap.albumId.isNullOrBlank()) {
+                    "https://music.youtube.com/browse/${snap.albumId}"
+                } else {
+                    return null
+                }
+                DiscordButton.LISTEN_TOGETHER -> {
+                    val jam = YtmServices.get(app).jam.state.value
+                    if (jam.active && !jam.code.isNullOrBlank()) {
+                        io.github.grapedjuice.ytmrs.jam.JamCodes.shareLink(jam.code!!)
+                    } else {
+                        return null
+                    }
+                }
                 DiscordButton.NONE -> return null
             }
-            return btn.label to url
+            return btn.previewLabel to url
         }
         val b1 = resolveButton(current.firstButton)
         val b2 = resolveButton(current.secondButton)
