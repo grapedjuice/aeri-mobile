@@ -100,7 +100,11 @@ internal fun DiscordPage(model: AppModel) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         SheetButton(stringResource(R.string.discord_download_action), filled = true, enabled = true) {
                             confirmDownload = false
-                            c.setDiscordEnabled(true)
+                            if (discordState.authenticated) {
+                                c.setDiscordEnabled(true)
+                            } else {
+                                c.discord.downloadComponent { c.discord.startOAuth() }
+                            }
                         }
                     }
                 }
@@ -121,9 +125,10 @@ internal fun DiscordPage(model: AppModel) {
                     Text(stringResource(R.string.discord), color = Ytm.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Text(
                         if (discordState.authenticated) {
-                            discordState.accountName?.let { "Connected as $it" } ?: "Connected"
+                            discordState.accountName?.let { stringResource(R.string.discord_connected_as, it) }
+                                ?: stringResource(R.string.discord_connected)
                         } else {
-                            "Sign in with Discord"
+                            stringResource(R.string.discord_sign_in_detail)
                         },
                         color = Ytm.dim,
                         fontSize = 13.sp,
@@ -146,7 +151,7 @@ internal fun DiscordPage(model: AppModel) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (discordState.authenticated) "Disconnect" else "Connect",
+                        if (discordState.authenticated) stringResource(R.string.discord_disconnect) else stringResource(R.string.discord_connect),
                         color = if (discordState.authenticated) Ytm.text else Color.Black,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -157,10 +162,17 @@ internal fun DiscordPage(model: AppModel) {
             val detail = when {
                 discordState.busy -> stringResource(R.string.discord_downloading)
                 discordState.error != null -> discordState.error
+                !discordState.authenticated -> stringResource(R.string.discord_sign_in_detail)
                 else -> stringResource(R.string.discord_detail)
             }
             Toggle(stringResource(R.string.discord_rich_presence), detail, discordState.enabled) { on ->
-                if (on && !discordState.runtimeInstalled) confirmDownload = true else c.setDiscordEnabled(on)
+                if (on && !discordState.authenticated) {
+                    if (!discordState.runtimeInstalled) confirmDownload = true else c.discord.startOAuth()
+                } else if (on && !discordState.runtimeInstalled) {
+                    confirmDownload = true
+                } else {
+                    c.setDiscordEnabled(on)
+                }
             }
             if (discordState.busy) {
                 val p = discordState.downloadProgress
@@ -187,7 +199,7 @@ internal fun DiscordPage(model: AppModel) {
         Group(stringResource(R.string.discord_preview)) {
                 val sampleTitle = playerState.title ?: "Song title"
                 val sampleArtist = playerState.artist ?: "Artist"
-                val sampleAlbum = "Album"
+                val sampleAlbum = discordState.previewAlbum?.ifBlank { null } ?: "Album"
                 fun fieldText(field: DiscordLineField): String? = when (field) {
                     DiscordLineField.NONE -> null
                     DiscordLineField.SONG_TITLE -> sampleTitle
@@ -199,8 +211,16 @@ internal fun DiscordPage(model: AppModel) {
                 val line3Text = fieldText(discordState.line3)
                 val appLabel = discordState.appName.ifBlank { "Aeri" }
                 val headerText = "Listening to $appLabel"
-                val posSec = (playerState.durationMs / 1000L).coerceAtLeast(0L)
-                val timeLabel = if (playerState.durationMs > 0L) {
+                var posMs by remember(playerState.mediaId, playerState.isPlaying) { mutableStateOf(ui.player.positionMs().coerceAtLeast(0L)) }
+                LaunchedEffect(playerState.mediaId, playerState.isPlaying) {
+                    while (true) {
+                        posMs = ui.player.positionMs().coerceAtLeast(0L)
+                        if (!playerState.isPlaying) break
+                        kotlinx.coroutines.delay(1000L)
+                    }
+                }
+                val posSec = posMs / 1000L
+                val timeLabel = if (playerState.durationMs > 0L || posMs > 0L) {
                     "♫ ${posSec / 60}:${(posSec % 60).toString().padStart(2, '0')}"
                 } else {
                     "♫ 1:19"
@@ -349,7 +369,7 @@ internal fun DiscordPage(model: AppModel) {
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        discordState.firstButton.previewLabel,
+                                        stringResource(discordState.firstButton.previewLabelRes),
                                         color = Color.White,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -367,7 +387,7 @@ internal fun DiscordPage(model: AppModel) {
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        discordState.secondButton.previewLabel,
+                                        stringResource(discordState.secondButton.previewLabelRes),
                                         color = Color.White,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -448,9 +468,9 @@ internal fun DiscordPage(model: AppModel) {
                 }
             }
             Group(stringResource(R.string.discord_status_group)) {
-                NavRow(Icons.Link, stringResource(R.string.discord_status_text), discordState.statusText.label) {
+                NavRow(Icons.Link, stringResource(R.string.discord_status_text), stringResource(discordState.statusText.labelRes)) {
                     val items = DiscordStatusText.entries
-                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_status_text), items.map { Choice(it.label, null, it == discordState.statusText) }) { c.discord.setStatusText(items[it]) })
+                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_status_text), items.map { Choice(ui.string(it.labelRes), null, it == discordState.statusText) }) { c.discord.setStatusText(items[it]) })
                 }
                 Divider()
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -486,26 +506,26 @@ internal fun DiscordPage(model: AppModel) {
                 }
             }
             Group(stringResource(R.string.discord_card_group)) {
-                NavRow(Icons.Link, stringResource(R.string.discord_line_1), discordState.line1.label) {
+                NavRow(Icons.Link, stringResource(R.string.discord_line_1), stringResource(discordState.line1.labelRes)) {
                     val items = DiscordLineField.entries
-                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_line_1), items.map { Choice(it.label, null, it == discordState.line1) }) { c.discord.setLine1(items[it]) })
+                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_line_1), items.map { Choice(ui.string(it.labelRes), null, it == discordState.line1) }) { c.discord.setLine1(items[it]) })
                 }
                 Divider()
-                NavRow(Icons.Link, stringResource(R.string.discord_line_2), discordState.line2.label) {
+                NavRow(Icons.Link, stringResource(R.string.discord_line_2), stringResource(discordState.line2.labelRes)) {
                     val items = DiscordLineField.entries
-                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_line_2), items.map { Choice(it.label, null, it == discordState.line2) }) { c.discord.setLine2(items[it]) })
+                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_line_2), items.map { Choice(ui.string(it.labelRes), null, it == discordState.line2) }) { c.discord.setLine2(items[it]) })
                 }
                 Divider()
                 Toggle(stringResource(R.string.discord_show_artwork), null, discordState.showArtwork) { c.discord.setShowArtwork(it) }
                 Divider()
-                NavRow(Icons.Link, stringResource(R.string.discord_badge), discordState.badge.label) {
+                NavRow(Icons.Link, stringResource(R.string.discord_badge), stringResource(discordState.badge.labelRes)) {
                     val items = DiscordBadge.entries
-                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_badge), items.map { Choice(it.label, null, it == discordState.badge) }) { c.discord.setBadge(items[it]) })
+                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_badge), items.map { Choice(ui.string(it.labelRes), null, it == discordState.badge) }) { c.discord.setBadge(items[it]) })
                 }
                 Divider()
-                NavRow(Icons.Link, stringResource(R.string.discord_line_3), discordState.line3.label) {
+                NavRow(Icons.Link, stringResource(R.string.discord_line_3), stringResource(discordState.line3.labelRes)) {
                     val items = DiscordLineField.entries
-                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_line_3), items.map { Choice(it.label, null, it == discordState.line3) }) { c.discord.setLine3(items[it]) })
+                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_line_3), items.map { Choice(ui.string(it.labelRes), null, it == discordState.line3) }) { c.discord.setLine3(items[it]) })
                 }
                 Divider()
                 Toggle(stringResource(R.string.discord_show_timestamps), null, discordState.showTimestamps) { c.discord.setShowTimestamps(it) }
@@ -519,14 +539,14 @@ internal fun DiscordPage(model: AppModel) {
             Group(stringResource(R.string.discord_buttons_group)) {
                 Toggle(stringResource(R.string.discord_show_buttons), null, discordState.showButtons) { c.discord.setShowButtons(it) }
                 Divider()
-                NavRow(Icons.Link, stringResource(R.string.discord_first_button), discordState.firstButton.label) {
+                NavRow(Icons.Link, stringResource(R.string.discord_first_button), stringResource(discordState.firstButton.labelRes)) {
                     val items = DiscordButton.entries
-                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_first_button), items.map { Choice(it.label, null, it == discordState.firstButton) }) { c.discord.setFirstButton(items[it]) })
+                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_first_button), items.map { Choice(ui.string(it.labelRes), if (it == DiscordButton.LISTEN_TOGETHER) ui.string(R.string.discord_listen_together_note) else null, it == discordState.firstButton) }) { c.discord.setFirstButton(items[it]) })
                 }
                 Divider()
-                NavRow(Icons.Link, stringResource(R.string.discord_second_button), discordState.secondButton.label) {
+                NavRow(Icons.Link, stringResource(R.string.discord_second_button), stringResource(discordState.secondButton.labelRes)) {
                     val items = DiscordButton.entries
-                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_second_button), items.map { Choice(it.label, null, it == discordState.secondButton) }) { c.discord.setSecondButton(items[it]) })
+                    ui.openChoice(ChoiceMenu(ui.string(R.string.discord_second_button), items.map { Choice(ui.string(it.labelRes), if (it == DiscordButton.LISTEN_TOGETHER) ui.string(R.string.discord_listen_together_note) else null, it == discordState.secondButton) }) { c.discord.setSecondButton(items[it]) })
                 }
             }
     }

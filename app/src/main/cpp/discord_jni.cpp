@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <dlfcn.h>
 #include <android/log.h>
+#include <atomic>
 #include <cstring>
 #include <string>
 
@@ -15,6 +16,7 @@ void* g_sdk_handle = nullptr;
 Discord_Client g_client{};
 bool g_client_initialized = false;
 bool g_client_ready = false;
+std::atomic<int> g_last_presence_result{0};
 
 template <typename T>
 T load_sym(const char* name) {
@@ -33,6 +35,10 @@ void on_token_updated(Discord_ClientResult* result, void* /* userData */) {
         fn_connect(&g_client);
         LOGI("Discord_Client_Connect called from UpdateToken callback (result=%p)", static_cast<void*>(result));
     }
+    auto fn_drop = load_sym<decltype(&Discord_ClientResult_Drop)>("Discord_ClientResult_Drop");
+    if (result && fn_drop) {
+        fn_drop(result);
+    }
 }
 
 Discord_String make_discord_string(const std::string& s, std::string& storage) {
@@ -47,6 +53,8 @@ void on_presence_updated(Discord_ClientResult* result, void* /* user_data */) {
     auto fn_ok = load_sym<decltype(&Discord_ClientResult_Successful)>("Discord_ClientResult_Successful");
     auto fn_err_code = load_sym<decltype(&Discord_ClientResult_ErrorCode)>("Discord_ClientResult_ErrorCode");
     auto fn_err = load_sym<decltype(&Discord_ClientResult_Error)>("Discord_ClientResult_Error");
+    auto fn_free = load_sym<decltype(&Discord_Free)>("Discord_Free");
+    auto fn_drop = load_sym<decltype(&Discord_ClientResult_Drop)>("Discord_ClientResult_Drop");
     bool ok = (result && fn_ok) ? fn_ok(result) : false;
     int32_t code = (result && fn_err_code) ? fn_err_code(result) : -1;
     std::string errMsg;
@@ -56,8 +64,15 @@ void on_presence_updated(Discord_ClientResult* result, void* /* user_data */) {
         if (ds.ptr && ds.size > 0) {
             errMsg.assign(reinterpret_cast<const char*>(ds.ptr), ds.size);
         }
+        if (ds.ptr && fn_free) {
+            fn_free(ds.ptr);
+        }
     }
+    g_last_presence_result.store(ok ? 1 : -1);
     LOGI("on_presence_updated: ok=%d code=%d err=%s", ok ? 1 : 0, code, errMsg.c_str());
+    if (result && fn_drop) {
+        fn_drop(result);
+    }
 }
 } // namespace
 
@@ -165,6 +180,7 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeSetActivity(
     auto fn_assets_img = load_sym<decltype(&Discord_ActivityAssets_SetLargeImage)>("Discord_ActivityAssets_SetLargeImage");
     auto fn_assets_large_url = load_sym<decltype(&Discord_ActivityAssets_SetLargeUrl)>("Discord_ActivityAssets_SetLargeUrl");
     auto fn_assets_small_img = load_sym<decltype(&Discord_ActivityAssets_SetSmallImage)>("Discord_ActivityAssets_SetSmallImage");
+    auto fn_assets_small_txt = load_sym<decltype(&Discord_ActivityAssets_SetSmallText)>("Discord_ActivityAssets_SetSmallText");
     auto fn_assets_txt = load_sym<decltype(&Discord_ActivityAssets_SetLargeText)>("Discord_ActivityAssets_SetLargeText");
     auto fn_ts_init = load_sym<decltype(&Discord_ActivityTimestamps_Init)>("Discord_ActivityTimestamps_Init");
     auto fn_ts_drop = load_sym<decltype(&Discord_ActivityTimestamps_Drop)>("Discord_ActivityTimestamps_Drop");
@@ -231,10 +247,10 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeSetActivity(
         fn_set_state_url(&activity, &su);
     }
 
-    if ((!s_img.empty() || !s_small_img.empty() || !s_large_url.empty()) && fn_set_assets && fn_assets_init) {
+    if ((!s_img.empty() || !s_small_img.empty() || !s_large_url.empty() || !is_playing) && fn_set_assets && fn_assets_init) {
         Discord_ActivityAssets assets{};
         fn_assets_init(&assets);
-        std::string buf_img, buf_small, buf_txt, buf_lurl;
+        std::string buf_img, buf_small, buf_small_txt, buf_txt, buf_lurl;
         if (!s_img.empty() && fn_assets_img) {
             Discord_String di = make_discord_string(s_img, buf_img);
             fn_assets_img(&assets, &di);
@@ -247,6 +263,10 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeSetActivity(
             Discord_String ds = make_discord_string(s_small_img, buf_small);
             fn_assets_small_img(&assets, &ds);
         }
+        if (!is_playing && fn_assets_small_txt) {
+            Discord_String dst = make_discord_string("Paused", buf_small_txt);
+            fn_assets_small_txt(&assets, &dst);
+        }
         if (!s_album.empty() && fn_assets_txt) {
             Discord_String dt = make_discord_string(s_album, buf_txt);
             fn_assets_txt(&assets, &dt);
@@ -255,7 +275,7 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeSetActivity(
         if (fn_assets_drop) fn_assets_drop(&assets);
     }
 
-    if (is_playing && start_timestamp_ms > 0 && fn_set_ts && fn_ts_init && fn_ts_start) {
+    if (start_timestamp_ms > 0 && fn_set_ts && fn_ts_init && fn_ts_start) {
         Discord_ActivityTimestamps ts{};
         fn_ts_init(&ts);
         fn_ts_start(&ts, static_cast<uint64_t>(start_timestamp_ms / 1000));
@@ -298,6 +318,14 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeClearActivity(
     if (!g_sdk_handle || !g_client_initialized) return;
     auto fn_clear = load_sym<decltype(&Discord_Client_ClearRichPresence)>("Discord_Client_ClearRichPresence");
     if (fn_clear) fn_clear(&g_client);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_discord_socialsdk_DiscordJniBridge_nativeConsumePresenceResult(
+    JNIEnv* /* env */,
+    jobject /* thiz */
+) {
+    return static_cast<jint>(g_last_presence_result.exchange(0));
 }
 
 JNIEXPORT void JNICALL

@@ -28,6 +28,7 @@ internal class PlayingNowPart(private val context: Context, private val services
         player.removeListener(this)
         now()?.let { store.publish(it.stopped()) }
         YtmServices.onPlayingNow?.invoke(context)
+        YtmServices.onDiscordPlayback?.invoke(context, null)
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
@@ -35,6 +36,7 @@ internal class PlayingNowPart(private val context: Context, private val services
                 Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED,
                 Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
                 Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                Player.EVENT_PLAYER_ERROR, Player.EVENT_PLAYBACK_STATE_CHANGED,
             )
         ) soon()
     }
@@ -46,18 +48,19 @@ internal class PlayingNowPart(private val context: Context, private val services
     }
 
     private fun publishNow() {
-        // An empty player keeps the last song: the saved queue is on its way back, or Play brings it.
+        // An empty player keeps the last song in PlayingNowStore: the saved queue is on its way back, or Play brings it.
         val now = now()
         if (now == null) {
-            if (player.mediaItemCount == 0 && store.now.value != null) {
-                store.publish(PlayingNow(id = "", title = "", artist = "", stopped = true))
-                YtmServices.onPlayingNow?.invoke(context)
-            }
+            YtmServices.onDiscordPlayback?.invoke(context, null)
             return
         }
-        if (now == store.now.value) return
+        if (now == store.now.value) {
+            YtmServices.onDiscordPlayback?.invoke(context, now)
+            return
+        }
         store.publish(now)
         YtmServices.onPlayingNow?.invoke(context)
+        YtmServices.onDiscordPlayback?.invoke(context, now)
     }
 
     private fun now(): PlayingNow? {

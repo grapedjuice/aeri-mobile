@@ -11,7 +11,7 @@ import java.lang.reflect.Method
  * Thin wrapper around the Discord Social SDK native library (`libdiscord_partner_sdk.so`).
  * Loads the component dynamically from [DiscordRuntimeManager] only when Discord RPC is enabled.
  */
-class DiscordSocialSdk {
+open class DiscordSocialSdk {
     @Volatile
     private var loaded = false
 
@@ -23,10 +23,11 @@ class DiscordSocialSdk {
     private var mIsReady: Method? = null
     private var mSetActivity: Method? = null
     private var mClearActivity: Method? = null
+    private var mConsumePresenceResult: Method? = null
     private var mRunCallbacks: Method? = null
     private var mDispose: Method? = null
 
-    fun load(context: Context): Boolean {
+    open fun load(context: Context): Boolean {
         if (loaded) return true
         val manager = DiscordRuntimeManager(context)
         if (!manager.isInstalled()) return false
@@ -48,6 +49,7 @@ class DiscordSocialSdk {
                 Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType,
             )
             mClearActivity = bridge.getMethod("nativeClearActivity")
+            mConsumePresenceResult = runCatching { bridge.getMethod("nativeConsumePresenceResult") }.getOrNull()
             mUpdateToken = runCatching { bridge.getMethod("nativeUpdateToken", ByteArray::class.java) }.getOrNull()
             mIsReady = runCatching { bridge.getMethod("nativeIsReady") }.getOrNull()
             mRunCallbacks = bridge.getMethod("nativeRunCallbacks")
@@ -64,7 +66,7 @@ class DiscordSocialSdk {
         }
     }
 
-    fun initialize(applicationId: Long): Boolean {
+    open fun initialize(applicationId: Long): Boolean {
         if (!loaded) return false
         if (initialized) return true
         initialized = try {
@@ -76,7 +78,7 @@ class DiscordSocialSdk {
         return initialized
     }
 
-    fun setActivity(
+    open fun setActivity(
         title: String,
         artist: String?,
         album: String?,
@@ -122,27 +124,32 @@ class DiscordSocialSdk {
         }
     }
 
-    fun updateToken(token: String) {
+    open fun updateToken(token: String) {
         if (!initialized) return
         try { mUpdateToken?.invoke(null, token.toByteArray(Charsets.UTF_8)) } catch (_: Throwable) {}
     }
 
-    fun isReady(): Boolean {
+    open fun isReady(): Boolean {
         if (!initialized) return false
         return runCatching { mIsReady?.invoke(null) as? Boolean ?: false }.getOrDefault(false)
     }
 
-    fun clearActivity() {
+    open fun clearActivity() {
         if (!initialized) return
         try { mClearActivity?.invoke(null) } catch (_: Throwable) {}
     }
 
-    fun runCallbacks() {
+    open fun consumePresenceResult(): Int {
+        if (!initialized) return 0
+        return runCatching { mConsumePresenceResult?.invoke(null) as? Int ?: 0 }.getOrDefault(0)
+    }
+
+    open fun runCallbacks() {
         if (!initialized) return
         try { mRunCallbacks?.invoke(null) } catch (_: Throwable) {}
     }
 
-    fun dispose() {
+    open fun dispose() {
         if (!initialized) return
         try { mDispose?.invoke(null) } catch (_: Throwable) {}
         initialized = false

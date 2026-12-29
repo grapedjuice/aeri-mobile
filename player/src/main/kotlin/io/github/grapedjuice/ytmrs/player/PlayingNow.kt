@@ -53,7 +53,7 @@ data class PlayingNow(
     }
 
     /** As it is once nothing plays: after the service is gone, or read from disk. */
-    fun stopped(): PlayingNow = copy(playing = false, moving = false)
+    fun stopped(): PlayingNow = copy(playing = false, moving = false, stopped = true)
 
     /** Whether [other] looks the same but for how far the song is. */
     fun sameButPlace(other: PlayingNow?): Boolean =
@@ -83,6 +83,7 @@ data class PlayingNow(
             liked = v["liked"].bool ?: false,
             positionMs = (v["position"].long ?: 0).coerceAtLeast(0),
             durationMs = (v["duration"].long ?: 0).coerceAtLeast(0),
+            stopped = true,
         )
     }
 }

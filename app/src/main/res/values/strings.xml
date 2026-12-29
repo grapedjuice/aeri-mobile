@@ -674,6 +674,37 @@
     <string name="discord_download_title">Download Discord component?</string>
     <string name="discord_download_body">Downloads the Discord Social SDK component (~9 MB) from GitHub to show Rich Presence.</string>
     <string name="discord_download_action">Download</string>
+    <string name="discord_connect">Connect</string>
+    <string name="discord_disconnect">Disconnect</string>
+    <string name="discord_sign_in_detail">Sign in with Discord</string>
+    <string name="discord_connected_as">Connected as %1$s</string>
+    <string name="discord_connected">Connected</string>
+    <string name="discord_listen_together_note">Anyone who sees your profile can join.</string>
+    <string name="discord_status_app_name">App name</string>
+    <string name="discord_status_line_1">Line 1 · Song title</string>
+    <string name="discord_status_line_2">Line 2 · Artist</string>
+    <string name="discord_status_both">Line 1 + Line 2</string>
+    <string name="discord_field_none">None</string>
+    <string name="discord_field_song_title">Song title</string>
+    <string name="discord_field_artist">Artist</string>
+    <string name="discord_field_album">Album</string>
+    <string name="discord_badge_none">None</string>
+    <string name="discord_badge_artist">Artist icon</string>
+    <string name="discord_badge_app">App icon</string>
+    <string name="discord_button_none">None</string>
+    <string name="discord_button_song">Song</string>
+    <string name="discord_button_song_label">Listen on YouTube Music</string>
+    <string name="discord_button_artist">Artist</string>
+    <string name="discord_button_artist_label">View Artist</string>
+    <string name="discord_button_album">Album</string>
+    <string name="discord_button_album_label">View Album</string>
+    <string name="discord_button_listen_together">Listen together</string>
+    <string name="discord_error_download_failed">Download failed</string>
+    <string name="discord_error_load_failed">Failed to load Discord component</string>
+    <string name="discord_error_state_mismatch">Discord sign-in state mismatch</string>
+    <string name="discord_error_sign_in_failed">Discord sign-in failed</string>
+    <string name="discord_error_session_expired">Discord session expired. Please sign in again.</string>
+    <string name="discord_error_no_browser">No browser found to sign in with Discord.</string>
 
     <!-- Settings > Updates. -->
     <string name="grp_updates">Updates</string>

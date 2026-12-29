@@ -44,8 +44,10 @@ class YtmApp : Application(), SingletonImageLoader.Factory {
         YtmServices.libraryOf = { context -> Likes.get(context) }
         YtmServices.onPlayingNow = { context ->
             Widgets.refresh(context)
+        }
+        YtmServices.onDiscordPlayback = { context, now ->
             if (BuildConfig.DISCORD_APP_ID != 0L) {
-                DiscordRpcService.get(context).updateFromPlayingNow(PlayingNowStore.get(context).now.value)
+                DiscordRpcService.get(context).updateFromPlayingNow(now)
             }
         }
         YtmServices.build = YtmServices.Build(

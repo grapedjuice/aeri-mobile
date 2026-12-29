@@ -259,9 +259,9 @@ tasks.register("packageDiscordComponent") {
         val cmakeName = if (isWin) "bin/cmake.exe" else "bin/cmake"
         val d8Name = if (isWin) "d8.bat" else "d8"
         val javacBin = if (isWin) "javac.exe" else "javac"
-        val cmakeBin = androidSdk.resolve("cmake").listFiles()?.filter { it.isDirectory }
+        val cmakeCmd = androidSdk.resolve("cmake").listFiles()?.filter { it.isDirectory }
             ?.sortedByDescending { it.name }?.firstOrNull()?.resolve(cmakeName)?.takeIf { it.canExecute() }
-            ?: file(if (isWin) "cmake.exe" else "cmake")
+            ?.absolutePath ?: if (isWin) "cmake.exe" else "cmake"
         val d8 = androidSdk.resolve("build-tools").listFiles()?.filter { it.isDirectory }
             ?.sortedByDescending { it.name }?.firstOrNull()?.resolve(d8Name)?.takeIf { it.canExecute() }
             ?: error("$d8Name not found in $androidSdk/build-tools")
@@ -310,6 +310,7 @@ tasks.register("packageDiscordComponent") {
                     long startTimestampMs, long endTimestampMs, int statusDisplayType, boolean isPlaying
                 );
                 public static native void nativeClearActivity();
+                public static native int nativeConsumePresenceResult();
                 public static native void nativeRunCallbacks();
                 public static native void nativeDispose();
             }
@@ -340,7 +341,7 @@ tasks.register("packageDiscordComponent") {
         for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")) {
             val buildDir = workDir.resolve("cmake-$abi")
             ProcessBuilder(
-                cmakeBin.absolutePath,
+                cmakeCmd,
                 "-S", file("src/main/cpp").absolutePath,
                 "-B", buildDir.absolutePath,
                 "-DCMAKE_TOOLCHAIN_FILE=${toolchain.absolutePath}",
@@ -349,7 +350,7 @@ tasks.register("packageDiscordComponent") {
                 "-DCMAKE_BUILD_TYPE=Release",
                 "-DDISCORD_SDK_DIR=${sdkDir.absolutePath}",
             ).inheritIO().start().waitFor().also { check(it == 0) { "cmake configure failed ($it)" } }
-            ProcessBuilder(cmakeBin.absolutePath, "--build", buildDir.absolutePath, "--config", "Release")
+            ProcessBuilder(cmakeCmd, "--build", buildDir.absolutePath, "--config", "Release")
                 .inheritIO().start().waitFor().also { check(it == 0) { "cmake build failed ($it)" } }
             val jniSo = buildDir.resolve("libdiscord_jni.so")
             val sdkSo = workDir.resolve("libdiscord_partner_sdk-$abi.so")

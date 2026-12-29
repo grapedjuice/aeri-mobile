@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  * Manages the on-demand Discord Social SDK component (`libdiscord_partner_sdk.so`,
  * `libdiscord_jni.so`, and `classes.dex`) outside the base APK.
  */
-class DiscordRuntimeManager(context: Context) {
+open class DiscordRuntimeManager(context: Context) {
     private val app = context.applicationContext
     private val abi: String = detectProcessAbi()
     val runtimeDir = File(app.filesDir, "discord/$abi")
@@ -32,7 +32,7 @@ class DiscordRuntimeManager(context: Context) {
 
     fun expectedSha256(): String? = COMPONENT_HASHES[abi]
 
-    fun isInstalled(): Boolean {
+    open fun isInstalled(): Boolean {
         val expected = expectedSha256() ?: return false
         if (!sdkLibraryFile.exists() || sdkLibraryFile.length() <= 0L) return false
         if (!jniLibraryFile.exists() || jniLibraryFile.length() <= 0L) return false

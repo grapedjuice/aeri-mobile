@@ -200,7 +200,12 @@ class PlaybackService : MediaLibraryService() {
         restoreQueue(player)
         services.jam.attach(player)
         // While in a jam the service stays up, paused or not, so the room is kept.
-        services.onJamChanged = { main.post { triggerNotificationUpdate() } }
+        services.onJamChanged = {
+            main.post {
+                triggerNotificationUpdate()
+                YtmServices.onDiscordPlayback?.invoke(applicationContext, PlayingNowStore.get(applicationContext).now.value)
+            }
+        }
         // And while it plays on a speaker, which fetches its songs from here.
         scope.launch(Dispatchers.Main) {
             services.casting.state.drop(1).collect {

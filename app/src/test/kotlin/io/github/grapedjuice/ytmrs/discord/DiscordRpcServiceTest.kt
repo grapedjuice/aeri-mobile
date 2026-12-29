@@ -2,22 +2,130 @@ package io.github.grapedjuice.ytmrs.discord
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import kotlinx.coroutines.runBlocking
+import io.github.grapedjuice.ytmrs.player.SecretVault
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.io.ByteArrayOutputStream
-import java.security.MessageDigest
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 class DiscordRpcServiceTest {
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
+
+    private data class RecordedActivity(
+        val title: String,
+        val artist: String?,
+        val album: String?,
+        val appName: String?,
+        val largeImageUrl: String?,
+        val smallImageUrl: String?,
+        val detailsUrl: String?,
+        val stateUrl: String?,
+        val largeUrl: String?,
+        val buttonLabel: String?,
+        val buttonUrl: String?,
+        val button2Label: String?,
+        val button2Url: String?,
+        val startTimestampMs: Long?,
+        val endTimestampMs: Long?,
+        val statusDisplayType: Int,
+        val isPlaying: Boolean,
+    )
+
+    private class FakeDiscordSdk : DiscordSocialSdk() {
+        val activities = mutableListOf<RecordedActivity>()
+        var clearCalls = 0
+        var ready = true
+
+        override fun load(context: Context): Boolean = true
+        override fun initialize(applicationId: Long): Boolean = true
+        override fun isReady(): Boolean = ready
+        override fun updateToken(token: String) {}
+        override fun runCallbacks() {}
+        override fun consumePresenceResult(): Int = 1
+        override fun dispose() {}
+
+        override fun clearActivity() {
+            clearCalls++
+        }
+
+        override fun setActivity(
+            title: String,
+            artist: String?,
+            album: String?,
+            appName: String?,
+            largeImageUrl: String?,
+            smallImageUrl: String?,
+            detailsUrl: String?,
+            stateUrl: String?,
+            largeUrl: String?,
+            buttonLabel: String?,
+            buttonUrl: String?,
+            button2Label: String?,
+            button2Url: String?,
+            startTimestampMs: Long?,
+            endTimestampMs: Long?,
+            statusDisplayType: Int,
+            isPlaying: Boolean,
+        ) {
+            activities += RecordedActivity(
+                title = title,
+                artist = artist,
+                album = album,
+                appName = appName,
+                largeImageUrl = largeImageUrl,
+                smallImageUrl = smallImageUrl,
+                detailsUrl = detailsUrl,
+                stateUrl = stateUrl,
+                largeUrl = largeUrl,
+                buttonLabel = buttonLabel,
+                buttonUrl = buttonUrl,
+                button2Label = button2Label,
+                button2Url = button2Url,
+                startTimestampMs = startTimestampMs,
+                endTimestampMs = endTimestampMs,
+                statusDisplayType = statusDisplayType,
+                isPlaying = isPlaying,
+            )
+        }
+    }
+
+    private fun newEnabledService(fakeSdk: FakeDiscordSdk): DiscordRpcService {
+        val prefs = context.getSharedPreferences("discord_rpc", Context.MODE_PRIVATE)
+        prefs.edit().clear()
+            .putBoolean("enabled", true)
+            .putString("user_name", "TestUser")
+            .putString("user_avatar", "https://example.com/avatar.png")
+            .commit()
+        val secrets = mapOf(
+            "discord_access_token" to "test-token",
+            "discord_token_expires_at" to (System.currentTimeMillis() + 7L * 24L * 3600L * 1000L).toString(),
+        )
+        val fakeRuntime = object : DiscordRuntimeManager(context) {
+            override fun isInstalled(): Boolean = true
+        }
+        return DiscordRpcService(
+            context,
+            applicationId = 12345L,
+            runtimeManager = fakeRuntime,
+            sdk = fakeSdk,
+            secretReader = { secrets[it] },
+        )
+    }
+
+    private fun waitUntil(timeoutMs: Long = 3_000L, predicate: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (predicate()) return
+            Thread.sleep(25L)
+        }
+        assertTrue("Timed out waiting for condition", predicate())
+    }
 
     @Test
     fun componentUrlUsesFixedTag() {
@@ -63,12 +171,14 @@ class DiscordRpcServiceTest {
 
     @Test
     fun updatePresenceHandlesPlayingPausedStoppedErrorUploadedAndHideDetails() {
-        val prefs = context.getSharedPreferences("discord_rpc", Context.MODE_PRIVATE)
-        prefs.edit().clear().commit()
+        val fakeSdk = FakeDiscordSdk()
+        val service = newEnabledService(fakeSdk)
+        service.setBadge(DiscordBadge.APP_ICON)
+        service.setLinkLine2(true)
+        service.setLinkArtwork(true)
+        service.setSecondButton(DiscordButton.ARTIST)
 
-        val service = DiscordRpcService(context, applicationId = 12345L)
-
-        // Playing
+        // 1. Playing
         service.updatePresence(
             title = "Song A",
             artist = "Artist A",
@@ -78,11 +188,32 @@ class DiscordRpcServiceTest {
             positionMs = 10_000L,
             durationMs = 180_000L,
             isPlaying = true,
+            moving = true,
+            speed = 2f,
+            artistId = "UC123",
         )
-        assertEquals("Song A", service.state.value.previewTitle)
-        assertEquals("Artist A", service.state.value.previewArtist)
+        waitUntil { fakeSdk.activities.isNotEmpty() }
+        val playing = fakeSdk.activities.last()
+        assertEquals("Song A", playing.title)
+        assertEquals("Artist A", playing.artist)
+        assertEquals("Aeri", playing.appName)
+        assertEquals("https://example.com/a.jpg", playing.largeImageUrl)
+        assertNotNull(playing.smallImageUrl)
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", playing.detailsUrl)
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", playing.stateUrl)
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", playing.largeUrl)
+        assertEquals("Listen on YouTube Music", playing.buttonLabel)
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", playing.buttonUrl)
+        assertEquals("View Artist", playing.button2Label)
+        assertEquals("https://music.youtube.com/channel/UC123", playing.button2Url)
+        assertNotNull(playing.startTimestampMs)
+        assertNotNull(playing.endTimestampMs)
+        assertEquals(90_000L, (playing.endTimestampMs!! - playing.startTimestampMs!!))
+        assertEquals(2, playing.statusDisplayType)
+        assertTrue(playing.isPlaying)
 
-        // Paused
+        // 2. Paused with showWhenPaused = false -> clears card
+        val clearsBeforePause = fakeSdk.clearCalls
         service.updatePresence(
             title = "Song A",
             artist = "Artist A",
@@ -92,9 +223,22 @@ class DiscordRpcServiceTest {
             positionMs = 10_000L,
             durationMs = 180_000L,
             isPlaying = false,
+            moving = false,
         )
+        waitUntil { fakeSdk.clearCalls > clearsBeforePause }
 
-        // Uploaded song
+        // 3. Paused with showWhenPaused = true -> far-future timer + paused badge
+        service.setShowWhenPaused(true)
+        val countBeforePausedShow = fakeSdk.activities.size
+        waitUntil { fakeSdk.activities.size > countBeforePausedShow }
+        val paused = fakeSdk.activities.last()
+        assertFalse(paused.isPlaying)
+        assertEquals(4_102_444_800_000L, paused.startTimestampMs)
+        assertEquals(4_102_444_800_000L + 180_000L, paused.endTimestampMs)
+        assertNotNull(paused.smallImageUrl)
+
+        // 4. Uploaded song -> no YouTube links or buttons
+        val countBeforeUploaded = fakeSdk.activities.size
         service.updatePresence(
             title = "Uploaded Track",
             artist = "Me",
@@ -104,14 +248,63 @@ class DiscordRpcServiceTest {
             positionMs = 0L,
             durationMs = 60_000L,
             isPlaying = true,
+            moving = true,
             uploaded = true,
         )
+        waitUntil { fakeSdk.activities.size > countBeforeUploaded }
+        val uploaded = fakeSdk.activities.last()
+        assertEquals("Uploaded Track", uploaded.title)
+        assertNull(uploaded.detailsUrl)
+        assertNull(uploaded.stateUrl)
+        assertNull(uploaded.largeUrl)
+        assertNull(uploaded.buttonLabel)
+        assertNull(uploaded.buttonUrl)
+        assertNull(uploaded.button2Label)
+        assertNull(uploaded.button2Url)
 
-        // Hidden details
+        // 5. Hidden details -> publish a populated normal track first, then verify hideDetails clears all fields
+        val countBeforePopulated = fakeSdk.activities.size
+        service.updatePresence(
+            title = "Song B",
+            artist = "Artist B",
+            album = "Album B",
+            artworkUrl = "https://example.com/b.jpg",
+            mediaId = "dQw4w9WgXcQ",
+            positionMs = 5_000L,
+            durationMs = 120_000L,
+            isPlaying = true,
+            moving = true,
+            artistId = "UC123",
+        )
+        waitUntil { fakeSdk.activities.size > countBeforePopulated }
+        val populated = fakeSdk.activities.last()
+        assertEquals("https://example.com/b.jpg", populated.largeImageUrl)
+        assertNotNull(populated.detailsUrl)
+        assertNotNull(populated.buttonLabel)
+        assertNotNull(populated.button2Label)
+
+        val countBeforeHide = fakeSdk.activities.size
         service.setHideDetails(true)
-        assertTrue(service.state.value.hideDetails)
+        waitUntil { fakeSdk.activities.size > countBeforeHide }
+        val hidden = fakeSdk.activities.last()
+        assertEquals("", hidden.title)
+        assertNull(hidden.artist)
+        assertNull(hidden.album)
+        assertNull(hidden.largeImageUrl)
+        assertNull(hidden.smallImageUrl)
+        assertNull(hidden.detailsUrl)
+        assertNull(hidden.stateUrl)
+        assertNull(hidden.largeUrl)
+        assertNull(hidden.buttonLabel)
+        assertNull(hidden.buttonUrl)
+        assertNull(hidden.button2Label)
+        assertNull(hidden.button2Url)
+        assertNull(hidden.startTimestampMs)
+        assertNull(hidden.endTimestampMs)
+        assertEquals(0, hidden.statusDisplayType)
 
-        // Stopped & Error
+        // 6. Stopped & Error -> clear card even with showWhenPaused = true
+        val clearsBeforeStop = fakeSdk.clearCalls
         service.updatePresence(
             title = "Song A",
             artist = "Artist A",
@@ -123,6 +316,9 @@ class DiscordRpcServiceTest {
             isPlaying = false,
             stopped = true,
         )
+        waitUntil { fakeSdk.clearCalls > clearsBeforeStop }
+
+        val clearsBeforeError = fakeSdk.clearCalls
         service.updatePresence(
             title = "Song A",
             artist = "Artist A",
@@ -134,5 +330,6 @@ class DiscordRpcServiceTest {
             isPlaying = false,
             error = true,
         )
+        waitUntil { fakeSdk.clearCalls > clearsBeforeError }
     }
 }

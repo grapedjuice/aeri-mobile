@@ -104,7 +104,7 @@ internal object BackupParts {
      * and the speakers around it. "last_cover" is only a cache of the colors to start in. "theme_site" is an older version's,
      * and nothing reads it any more.
      */
-    private val STAY = setOf("updates", "backup", "link", "casting", "last_cover", "theme_site")
+    private val STAY = setOf("updates", "backup", "link", "casting", "last_cover", "theme_site", "discord_rpc")
     private val SETTINGS_NAME = Regex("[a-z][A-Za-z_]{0,40}")
     private val LYRICS_NAME = Regex("[A-Za-z0-9_-]{1,40}\\.json\\.gz")
 
