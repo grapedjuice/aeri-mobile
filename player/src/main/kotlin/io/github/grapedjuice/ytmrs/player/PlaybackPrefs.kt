@@ -27,7 +27,7 @@ enum class Normalization {
     /** The same, to a level 5 dB lower. */
     Quiet;
 
-    /** How far a song [loudnessDb] above YouTube's target is turned up (over 0) or down (under it), in dB. */
+    /** How far a song [loudnessDb] over -14 LUFS is turned up (over 0) or down (under it), in dB. */
     fun db(loudnessDb: Float?): Float {
         if (this == Off) return 0f
         return (-(loudnessDb ?: 0f) - if (this == Quiet) QUIET_DB else 0f).coerceAtMost(MAX_UP_DB)
