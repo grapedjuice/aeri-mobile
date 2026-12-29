@@ -8,7 +8,13 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.NoSampleRenderer
 import androidx.media3.exoplayer.RenderersFactory
+import io.github.grapedjuice.ytmrs.innertube.ApiError
+import io.github.grapedjuice.ytmrs.innertube.AudioStream
 import io.github.grapedjuice.ytmrs.innertube.ChallengeSolver
+import io.github.grapedjuice.ytmrs.innertube.NeedsAccount
+import io.github.grapedjuice.ytmrs.innertube.NoStream
+import io.github.grapedjuice.ytmrs.innertube.Refused
+import io.github.grapedjuice.ytmrs.innertube.Unavailable
 import io.github.grapedjuice.ytmrs.innertube.InnerTube
 import io.github.grapedjuice.ytmrs.innertube.PlayerClient
 import io.github.grapedjuice.ytmrs.innertube.PlayerScript
@@ -38,6 +44,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.UnknownHostException
 import java.nio.ByteBuffer
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
@@ -45,6 +53,10 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
@@ -66,6 +78,9 @@ class StaleReplaceTest {
     /** Each request for a song's stream or file: the song, and who asked or which itag. */
     private val asked = CopyOnWriteArrayList<String>()
     private var player: ExoPlayer? = null
+
+    /** The network is gone for the players' requests. */
+    @Volatile private var down = false
 
     private val http = OkHttpClient.Builder().addInterceptor { chain ->
         val req = chain.request()
@@ -96,6 +111,7 @@ class StaleReplaceTest {
         val web = req.header("User-Agent") == PlayerClient.WEB_UA
         val first = asked.none { it == "$song web" }
         asked += "$song ${if (web) "web" else "plain"}"
+        if (down) throw UnknownHostException("no network")
         if (web && song == "b" && first) {
             held.await(30, TimeUnit.SECONDS)
             return text(503, "")
@@ -149,6 +165,13 @@ class StaleReplaceTest {
         fail("$what never came: $asked, ${player?.playbackState}, ${player?.playerError}, at ${player?.currentPosition} ms")
     }
 
+    /** No played songs are kept: a whole copy of the small file would stand in for the network. */
+    private fun YtmServices.keepNoSongs() {
+        until("the playing settings") { playingPrefs.loaded.isCompleted }
+        playingPrefs.setSongCacheMb(0)
+        assertEquals(0, playingPrefs.songCacheMb.value)
+    }
+
     @After
     fun stop() {
         held.countDown()
@@ -169,9 +192,8 @@ class StaleReplaceTest {
         }
     }
 
-    @Test
-    fun aProvisionalNextSongIsPreparedAgainInItsPlaceAndPlaysInHigh() {
-        val services = services()
+    /** A player whose songs find their streams as the app's do, with nothing to hear. */
+    private fun exoPlayer(services: YtmServices): ExoPlayer {
         // No audio renderer, so the position goes by the test's clock. The fake audio track takes
         // what it is given as played: on a slow machine the song is at its end at once.
         val silent = object : NoSampleRenderer() {
@@ -181,14 +203,20 @@ class StaleReplaceTest {
         // The player calls itself stuck when its position hasn't moved for so long by the test's
         // clock. That clock jumps, and a slow machine's playback thread has not reported one yet.
         val never = Int.MAX_VALUE
-        val exo = ExoPlayer.Builder(context, RenderersFactory { _, _, _, _, _ -> arrayOf(silent) })
+        return ExoPlayer.Builder(context, RenderersFactory { _, _, _, _, _ -> arrayOf(silent) })
             .setMediaSourceFactory(ResolvingMediaSource.Factory(services, scope))
             .setStuckPlayingDetectionTimeoutMs(never)
             .setStuckPlayingNotEndingTimeoutMs(never)
             .setStuckBufferingDetectionTimeoutMs(never)
             .setStuckSuppressedDetectionTimeoutMs(never)
             .build()
-        player = exo
+            .also { player = it }
+    }
+
+    @Test
+    fun aProvisionalNextSongIsPreparedAgainInItsPlaceAndPlaysInHigh() {
+        val services = services()
+        val exo = exoPlayer(services)
         val main = Handler(Looper.getMainLooper())
         val swap = SwapPlayer(exo, main)
         swap.setShuffleOrder(QueueShuffleOrder(IntArray(0)))
@@ -238,6 +266,76 @@ class StaleReplaceTest {
         until("the next song plays") { swap.currentMediaItemIndex == 1 && swap.playbackState == Player.STATE_READY && "b file 774" in asked }
         assertEquals(774, exo.stream(1)!!.stream.itag)
         stale.detach()
+    }
+
+    @Test
+    fun theNetworkDroppingWhileTheNextSongIsPreparedAgainLeavesItsStream() {
+        val services = services()
+        services.keepNoSongs()
+        val exo = exoPlayer(services)
+        val swap = SwapPlayer(exo, Handler(Looper.getMainLooper()))
+        val stale = StaleStreams(services, Handler(Looper.getMainLooper()))
+        stale.attach(swap, scope)
+        swap.setMediaItems(listOf("a", "b").map { Track(it, "Song $it").toMediaItem() })
+        swap.setPlaybackSpeed(0.001f)
+        swap.prepare()
+        swap.play()
+        until("the first song") { swap.playbackState == Player.STATE_READY && exo.stream(0) != null }
+        until("the next song is asked for") { "b web" in asked }
+        pass(12_000)
+        held.countDown()
+        until("its standard stream") { exo.stream(1)?.provisional == true }
+        down = true
+        until("it is asked for again") { asked.count { it == "b web" } == 2 }
+        until("a stream for it") { exo.stream(1) != null || exo.playerError != null }
+        assertEquals(251, exo.stream(1)!!.stream.itag)
+        assertEquals(true, exo.stream(1)!!.provisional, "still to be asked for again")
+        swap.seekToNextMediaItem()
+        until("the next song plays") { swap.currentMediaItemIndex == 1 && swap.playbackState == Player.STATE_READY && "b file 251" in asked }
+        stale.detach()
+    }
+
+    /** "c" alone, put in its place with a stream of [account]'s handed over, while the network is gone. */
+    private fun handedOver(account: String): ExoPlayer {
+        val services = services()
+        services.keepNoSongs()
+        val exo = exoPlayer(services)
+        val stream = AudioStream("https://rr1.googlevideo.com/videoplayback?song=c&itag=251", 251, file.size.toLong(), 40_000, null, "audio/webm", "agent")
+        val who = Session("SAPISID=$account", visitorData = "VISITOR").who
+        val had = Looked(Resolved.File(stream, Source.VisionOs, Want.Play, provisional = true), Want.High, who)
+        down = true
+        exo.setMediaItem(Track("c", "Song c").toMediaItem().buildUpon().setTag(Replacing(had)).build())
+        exo.prepare()
+        until("an outcome") { exo.stream(0) != null || exo.playerError != null }
+        return exo
+    }
+
+    @Test
+    fun aHandedOverStreamIsForTheFirstPrepareAlone() {
+        val exo = handedOver("abc123")
+        assertEquals(251, exo.stream(0)!!.stream.itag)
+        // As the player's own recovery does.
+        exo.stop()
+        exo.prepare()
+        until("its failure") { exo.playerError != null }
+    }
+
+    @Test
+    fun aStreamHandedOverByAnotherAccountIsNotPlayed() {
+        val exo = handedOver("def456")
+        assertNull(exo.stream(0))
+        assertNotNull(exo.playerError)
+    }
+
+    @Test
+    fun onlyTheNetworksTroubleLeavesTheOldStream() {
+        for (e in listOf(UnknownHostException(), IOException("cut"), ApiError(503, ""), ApiError(429, ""))) {
+            assertTrue(networkFailed(e), "$e")
+        }
+        val no = Refused("LOGIN_REQUIRED", "")
+        for (e in listOf(no, NeedsAccount(no), NoStream("none"), Unavailable(), ApiError(400, ""), IllegalStateException())) {
+            assertFalse(networkFailed(e), "$e")
+        }
     }
 
     private companion object {

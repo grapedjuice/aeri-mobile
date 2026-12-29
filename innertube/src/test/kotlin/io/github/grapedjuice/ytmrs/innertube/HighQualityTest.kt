@@ -272,7 +272,7 @@ class HighQualityTest {
     }
 
     @Test
-    fun aFailedPremiumCheckIsAskedAgainAfterThirtySeconds() = runBlocking {
+    fun aFailedPremiumCheckIsAskedAgainAfterAShortWhile() = runBlocking {
         var now = 0L
         var fail = true
         val http = FakeHttp { req ->
@@ -393,7 +393,7 @@ class HighQualityTest {
     }
 
     @Test
-    fun anUnreadableMenuIsAskedAgainAfterThirtySeconds() = runBlocking {
+    fun anUnreadableMenuIsAskedAgainAfterAShortWhile() = runBlocking {
         var now = 0L
         var menu = "{}"
         val http = FakeHttp { req -> 200 to if (req.isPage()) page else if (req.isMenu()) menu else premiumAnswer(false) }

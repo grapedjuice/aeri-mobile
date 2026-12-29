@@ -129,6 +129,12 @@ class StreamResolver(
      */
     @Volatile var premiumByHand: () -> Boolean = { false }
 
+    /**
+     * Whether an earlier check said the account has Premium: then its songs wait for this one even
+     * after a failure. It is not a yes by itself.
+     */
+    @Volatile var premiumKnown: () -> Boolean = { false }
+
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** The one warm-up of the player script there is at a time. */
@@ -139,8 +145,14 @@ class StreamResolver(
     /** The Premium check under way, and the account it is about: two that want to know at once ask once. */
     private var asking: Pair<Who, Deferred<Boolean?>>? = null
 
-    /** The account's Premium answer, kept for the account and channel it was asked for; a failure is asked again after thirty seconds. */
+    /** How many times [forgetPremium] ran: a check begun before the last one is not filed. */
+    private var forgotten = 0
+
+    /** The account's Premium answer, kept for the account and channel it was asked for; a failure is asked again after [PREMIUM_RETRY_MS]. */
     private class PremiumCheck(val who: Who, val premium: Boolean?, val at: Long)
+
+    /** The songs that ended without an answer to the Premium check, or went ahead without one as it had failed lately: asked again, they wait. */
+    private val letGo = ConcurrentHashMap.newKeySet<String>()
 
     private val refusals = ConcurrentHashMap<String, Long>()
 
@@ -320,15 +332,23 @@ class StreamResolver(
             return lower("refused lately")
         }
         // Asked before the script is waited for: without Premium there is nothing to wait for.
+        // A check that failed lately is likely to be slow to fail again: songs skipped through
+        // don't each wait for that. The one asked for again does, and has the answer, and so does
+        // any song of an account that had Premium before.
+        val failed = failedLately(session.who)
         val check = premiumCheck(session)
-        wait.on(check)
+        if (wait.full || !failed || premiumKnown() || !letGo.add(videoId)) wait.on(check)
         if (!check.isCompleted) {
-            passing(true)
+            letGo.add(videoId)
+            // A song that didn't wait because the check keeps failing doesn't wait for it in full
+            // later on either ([highAgain]).
+            passing(premiumKnown() || !failed)
             return lower("Premium check not answered yet")
         }
         when (check.await()) {
             false -> return lower("not Premium")
             null -> {
+                letGo.add(videoId)
                 passing(false)
                 return lower("Premium check failed")
             }
@@ -400,6 +420,19 @@ class StreamResolver(
     /** Whether [session]'s account has Premium (asked once per account and channel, again after a failed ask). */
     suspend fun isPremium(session: Session): Boolean = premiumCheck(session).await() == true
 
+    @Synchronized
+    private fun failedLately(who: Who): Boolean =
+        premium?.let { it.who == who && it.premium == null && clock() - it.at < PREMIUM_FAILED_MS } == true
+
+    /** Forgets what was said of Premium, also by a check still under way: for a sign-in or sign-out. */
+    @Synchronized
+    fun forgetPremium() {
+        forgotten++
+        premium = null
+        asking = null
+        letGo.clear()
+    }
+
     /**
      * What [isPremium] goes by, null for a check that failed, now or a moment ago: the answer
      * kept, else the one check under way for the account. It runs on its own, so it is finished
@@ -412,6 +445,7 @@ class StreamResolver(
         val kept = premium
         if (kept != null && kept.who == key && (kept.premium != null || clock() - kept.at < PREMIUM_RETRY_MS)) return CompletableDeferred(kept.premium)
         asking?.let { (who, check) -> if (who == key && check.isActive) return check }
+        val begun = forgotten
         return background.async {
             val answer = try {
                 api.isPremium(session)
@@ -422,8 +456,11 @@ class StreamResolver(
                 null
             }
             // An answer that comes after a switch of account does not take the new one's place.
-            val now = api.account?.who
-            if (now == null || now == key) premium = PremiumCheck(key, answer, clock())
+            synchronized(this@StreamResolver) {
+                val now = api.account?.who
+                if (begun == forgotten && (now == null || now == key)) premium = PremiumCheck(key, answer, clock())
+                if (answer != null) letGo.clear()
+            }
             answer
         }.also { asking = key to it }
     }
@@ -525,7 +562,10 @@ class StreamResolver(
     internal companion object {
         const val REFUSAL_KEPT_MS = 10 * 60 * 1000L
         const val UNPLAYABLE_RETRY_MS = 300L
-        const val PREMIUM_RETRY_MS = 30 * 1000L
+        /** Less than a prepared song waits before it is asked for again, so that this asks anew. */
+        const val PREMIUM_RETRY_MS = 4 * 1000L
+        /** How long after a failed check a song's first ask doesn't wait for the next one. */
+        const val PREMIUM_FAILED_MS = 30 * 1000L
         const val SCRIPT_WAIT_MS = 4_000L
 
         /** Premium's 256 kbps formats: Opus and AAC. */

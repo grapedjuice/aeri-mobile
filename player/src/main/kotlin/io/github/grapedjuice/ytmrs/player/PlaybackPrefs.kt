@@ -259,6 +259,12 @@ class PlaybackPrefs(context: Context) {
         if (premiumAnswers.put(key, has) != has) scope.launch { premiumPrefs.edit { putBoolean(key, has) } }
     }
 
+    /** Drops a saved no for [who], to be asked about anew; a yes stays. */
+    internal fun forgetSavedNo(who: Who) {
+        val key = premiumKey(who)
+        if (premiumAnswers.remove(key, false)) scope.launch { premiumPrefs.edit { remove(key) } }
+    }
+
     /** Drops every saved answer. */
     internal fun forgetSavedPremium() {
         premiumAnswers.clear()

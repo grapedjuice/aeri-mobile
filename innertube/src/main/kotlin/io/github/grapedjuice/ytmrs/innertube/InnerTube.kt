@@ -118,13 +118,14 @@ class InnerTube(
             .header("User-Agent", WEB_UA)
             .header("Cookie", CONSENT)
             .build()
-        http.newCall(req).await(20_000).use { resp ->
+        val call = http.newCall(req)
+        call.await(20_000).use { resp ->
             if (!resp.isSuccessful) throw ApiError(resp.code, "")
             // The visitor ID also arrives as a cookie; the page's ytcfg has it too.
             val cookie = resp.headers("Set-Cookie").firstNotNullOfOrNull { c ->
                 c.takeIf { it.startsWith("__Secure-YEC=") }?.removePrefix("__Secure-YEC=")?.substringBefore(';')?.takeIf { it.isNotEmpty() && it.fitsHeader() }
             }
-            val html = resp.body.wholeText()
+            val html = call.reading { resp.body.wholeText() }
             // The full page carries its region; the "not available" one is a short stub.
             if (!html.contains("\"INNERTUBE_CONTEXT_GL\"") && html.length < 100_000) throw Unavailable()
             val visitor = cookie ?: between(html, "\"VISITOR_DATA\":\"", "\"")?.takeIf { it.fitsHeader() } ?: throw IOException("no visitor data on the page")
@@ -234,9 +235,10 @@ class InnerTube(
             }
             .post(json.encodeToString(JsonObject.serializer(), payload).toRequestBody(JSON_TYPE).let { if (once) OneShot(it) else it })
             .build()
-        http.newCall(req).await(15_000).use { resp ->
+        val call = http.newCall(req)
+        call.await(15_000).use { resp ->
             if (session != null) keep(resp.headers("Set-Cookie"), session)
-            val text = resp.body.wholeText()
+            val text = call.reading { resp.body.wholeText() }
             if (!resp.isSuccessful) {
                 val msg = runCatching { json.parseToJsonElement(text)["error"]["message"].str }.getOrNull()
                 throw ApiError(resp.code, msg.orEmpty())
@@ -442,9 +444,10 @@ class InnerTube(
             .apply { sign(this, session, origin) }
             .post(json.encodeToString(JsonObject.serializer(), body).toRequestBody(JSON_TYPE))
             .build()
-        http.newCall(req).await(15_000).use { resp ->
+        val call = http.newCall(req)
+        call.await(15_000).use { resp ->
             keep(resp.headers("Set-Cookie"), session)
-            val text = resp.body.wholeText()
+            val text = call.reading { resp.body.wholeText() }
             if (!resp.isSuccessful) throw ApiError(resp.code, "")
             val logo = json.parseToJsonElement(text)["topbar"]["desktopTopbarRenderer"]["logo"]["topbarLogoRenderer"]
             val tooltip = logo["tooltipText"].toString().lowercase()

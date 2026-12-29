@@ -32,7 +32,12 @@ import androidx.media3.extractor.mkv.MatroskaExtractor
 import androidx.media3.extractor.mp4.FragmentedMp4Extractor
 import androidx.media3.extractor.mp4.Mp4Extractor
 import androidx.media3.extractor.text.SubtitleParser
+import io.github.grapedjuice.ytmrs.innertube.ApiError
+import io.github.grapedjuice.ytmrs.innertube.NeedsAccount
+import io.github.grapedjuice.ytmrs.innertube.NoStream
+import io.github.grapedjuice.ytmrs.innertube.Refused
 import io.github.grapedjuice.ytmrs.innertube.Resolved
+import io.github.grapedjuice.ytmrs.innertube.Unavailable
 import io.github.grapedjuice.ytmrs.innertube.Want
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +72,12 @@ class ResolvingMediaSource(
      * Without what an earlier prepare of it noted on it ([StaleStreams]).
      */
     @Volatile private var item: MediaItem = mediaItem.untagged()
+
+    /**
+     * The stream the player held for this item, when it was put in its own place again
+     * ([Replacing]). For the first prepare alone: a later one may follow a refusal of that very stream.
+     */
+    private var had: Looked? = (mediaItem.localConfiguration?.tag as? Replacing)?.had
     private var child: MediaSource? = null
 
     /** An audio provider's file, when that is what [child] plays, and how long it says it is. */
@@ -82,6 +93,8 @@ class ResolvingMediaSource(
         val handler: Handler = Util.createHandlerForCurrentLooper()
         val gen = ++generation
         val videoId = item.mediaId
+        val standby = had
+        had = null
         // A downloaded song plays from its file: no network, no account.
         services.offline.playable(videoId)?.let { d ->
             if (BuildConfig.DEBUG) Log.d(TAG, "playing $videoId from its download")
@@ -104,7 +117,7 @@ class ResolvingMediaSource(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Result.failure(e)
+                stillHad(standby, e)?.let { Result.success(it) } ?: Result.failure(e)
             }
             handler.post {
                 if (gen != generation) return@post
@@ -144,6 +157,16 @@ class ResolvingMediaSource(
             }
         }
         return found(item)
+    }
+
+    /** What plays [standby], when a new stream was not to be had because of the network; null otherwise. */
+    private fun stillHad(standby: Looked?, failure: Exception): Found? {
+        if (standby == null || !standby.askedAs(services.api.account?.who) || !networkFailed(failure)) return null
+        return try {
+            Found(item, standby, reading(item, standby.stream))
+        } catch (_: IOException) {
+            null
+        }
     }
 
     private suspend fun found(song: MediaItem): Found {
@@ -316,6 +339,11 @@ class ResolvingMediaSource(
         }
     }
 }
+
+/** Whether [e] is the network's or a server's passing trouble, and not an answer about the song or the account. */
+internal fun networkFailed(e: Exception): Boolean = e is IOException &&
+    e !is Refused && e !is NeedsAccount && e !is NoStream && e !is Unavailable &&
+    !(e is ApiError && e.status < 500 && e.status != 429)
 
 /** [this] without what was noted on it of a stream found before. */
 private fun MediaItem.untagged(): MediaItem = if (localConfiguration?.tag == null) this else buildUpon().setTag(null).build()

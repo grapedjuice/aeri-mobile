@@ -156,7 +156,10 @@ class YtmServices private constructor(context: Context) {
         wanted = {
             playbackPrefs.loaded.await()
             // A saved no is asked about whatever was picked since: it holds until a new answer.
-            playbackPrefs.qualityNeverPicked || api.account?.let { playbackPrefs.savedPremium(it.who) } == false
+            // High with nothing saved too: a sign-in drops a saved no, and the next launch needs an answer.
+            val answer = api.account?.let { playbackPrefs.savedPremium(it.who) }
+            val high = playbackPrefs.quality.value == Quality.High || playbackPrefs.mobileQuality.value == Quality.High
+            playbackPrefs.qualityNeverPicked || answer == false || (answer == null && high)
         },
         // A check that failed leaves the account not ruled out.
         ask = { if (resolver.isPremium(it)) true else if (resolver.mayHavePremium()) null else false },
@@ -237,6 +240,7 @@ class YtmServices private constructor(context: Context) {
         api.locale = YtLocale.fromSystem(l.language, l.country, l.script)
         // Before the account is read: that may already ask whether it has Premium.
         resolver.premiumByHand = { playbackPrefs.musicPremium.value }
+        resolver.premiumKnown = { api.account?.let { playbackPrefs.savedPremium(it.who) } == true }
         // Cookies Google replaced go to the vault at once (one write at a time, in order). A save
         // that comes after a sign-out (or a newer session) is dropped, so the file stays gone.
         api.onSessionUpdated = { s -> scope.launch { if (api.account === s) vault.save(s) } }
@@ -401,7 +405,11 @@ class YtmServices private constructor(context: Context) {
         accountUnread = false
         api.account = s
         api.signedOutSeen = false
-        premiumQuality.follow()
+        // Signed in anew, perhaps to the same account: what was said of Premium is asked again.
+        resolver.forgetPremium()
+        playbackPrefs.loaded.await()
+        playbackPrefs.forgetSavedNo(s.who)
+        premiumQuality.again()
         warmForHigh()
         saved
     }
@@ -414,6 +422,7 @@ class YtmServices private constructor(context: Context) {
         accountUnread = false
         api.account = null
         api.signedOutSeen = false
+        resolver.forgetPremium()
         premiumQuality.follow()
         vault.clear()
     }

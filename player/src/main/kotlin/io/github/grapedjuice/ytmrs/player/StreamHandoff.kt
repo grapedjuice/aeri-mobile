@@ -11,7 +11,16 @@ internal class Looked(val stream: Resolved, private val asked: Want, private val
      * quality or account, or when High could not be asked for yet.
      */
     fun fits(want: Want, now: Who? = null): Boolean = want == asked && now == who && !stream.provisional
+
+    /** Whether it was asked as the account [now]. */
+    fun askedAs(now: Who?): Boolean = now == who
 }
+
+/**
+ * The tag of an item put in its own place again ([StaleStreams]): [had] is the stream the player
+ * held for it, to play should a new one not be had for the network.
+ */
+internal class Replacing(val had: Looked)
 
 /**
  * A kept [copy] played because asking for the song failed, with [want] asked for: a lesser one
