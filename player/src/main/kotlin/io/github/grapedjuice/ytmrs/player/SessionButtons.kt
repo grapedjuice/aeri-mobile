@@ -43,6 +43,33 @@ internal class SessionButton(
     val command: SessionCommand get() = SessionCommand(action, Bundle.EMPTY)
 }
 
+/**
+ * Transport commands added to [MediaSession.ConnectionResult.DEFAULT_UNTRUSTED_PLAYER_COMMANDS]
+ * for external controllers (e.g. KDE Connect, watches): play/pause, stop, skip, and seek, without
+ * queue editing.
+ */
+internal val EXTERNAL_TRANSPORT_COMMANDS: IntArray = intArrayOf(
+    Player.COMMAND_PLAY_PAUSE,
+    Player.COMMAND_PREPARE,
+    Player.COMMAND_STOP,
+    Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
+    Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+    Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+    Player.COMMAND_SEEK_TO_PREVIOUS,
+    Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+    Player.COMMAND_SEEK_TO_NEXT,
+    Player.COMMAND_SEEK_BACK,
+    Player.COMMAND_SEEK_FORWARD,
+)
+
+private val EXTERNAL_PLAYER_COMMANDS: Player.Commands by lazy(::buildExternalPlayerCommands)
+
+@OptIn(UnstableApi::class)
+private fun buildExternalPlayerCommands(): Player.Commands =
+    MediaSession.ConnectionResult.DEFAULT_UNTRUSTED_PLAYER_COMMANDS.buildUpon()
+        .addAll(*EXTERNAL_TRANSPORT_COMMANDS)
+        .build()
+
 /** The session's buttons and commands, most wanted first: where there is no room, the last ones are left out. */
 internal fun sessionButtons(context: Context, services: YtmServices, controls: ServiceControls): List<SessionButton> =
     notificationButtons(context, services, controls)
@@ -88,7 +115,7 @@ internal class SessionButtons(
         session = null
     }
 
-    /** What [controller] may do: everything, with the buttons' commands, or only look ([hasFullAccess]). */
+    /** What [controller] may do: everything, with the buttons' commands, or transport controls only ([hasFullAccess]). */
     fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
         val full = hasFullAccess(
             controller.isTrusted, controller.packageName, controller.isPackageNameVerified,
@@ -97,8 +124,9 @@ internal class SessionButtons(
         val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
         if (!full) {
             // Set here and not left as it comes: an app that may only look would else read the library too.
+            // Transport controls stay open so external media controllers (like KDE Connect) can pause, skip, and seek.
             return result.setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_UNTRUSTED_SESSION_COMMANDS)
-                .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_UNTRUSTED_PLAYER_COMMANDS)
+                .setAvailablePlayerCommands(EXTERNAL_PLAYER_COMMANDS)
                 .build()
         }
         val all = if (session is MediaLibraryService.MediaLibrarySession) {

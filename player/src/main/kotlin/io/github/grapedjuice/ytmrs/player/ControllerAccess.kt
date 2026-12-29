@@ -12,10 +12,11 @@ internal val CAR_AND_VOICE = setOf(
 )
 
 /**
- * Whether an app that connects to the media session may control playback and read the library.
- * Any app on the phone can connect, so only these may: Aeri itself, the system and apps it lets
- * control media (all [trusted]), and Android Auto and the Assistant as they came with the phone.
- * A name alone is not enough, since any app can take the name of one that is not installed.
+ * Whether an app that connects to the media session may read the library, change the queue, and
+ * run custom commands. Any app on the phone can connect, so only these get full access: Aeri
+ * itself, the system and apps it lets control media (all [trusted]), and Android Auto and the
+ * Assistant as they came with the phone. A name alone is not enough, since any app can take the
+ * name of one that is not installed.
  */
 internal fun hasFullAccess(trusted: Boolean, packageName: String, nameVerified: Boolean, isSystemApp: () -> Boolean): Boolean =
     trusted || (packageName in CAR_AND_VOICE && nameVerified && isSystemApp())

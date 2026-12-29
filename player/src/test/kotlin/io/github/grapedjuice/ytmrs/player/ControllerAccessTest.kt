@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.player
 
+import androidx.media3.common.Player
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -34,5 +35,17 @@ class ControllerAccessTest {
         assertFalse(hasFullAccess(trusted = false, "com.vendor.weather", nameVerified = true) { true })
         assertFalse(hasFullAccess(trusted = false, "android.media.session.MediaController", nameVerified = false) { false })
         assertFalse(hasFullAccess(trusted = false, "", nameVerified = false) { false })
+    }
+
+    @Test
+    fun externalControllersCanControlPlaybackWithoutEditingQueue() {
+        val commands = EXTERNAL_TRANSPORT_COMMANDS.toSet()
+        assertTrue(Player.COMMAND_PLAY_PAUSE in commands)
+        assertTrue(Player.COMMAND_STOP in commands)
+        assertTrue(Player.COMMAND_SEEK_TO_NEXT in commands)
+        assertTrue(Player.COMMAND_SEEK_TO_PREVIOUS in commands)
+        assertTrue(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM in commands)
+        assertFalse(Player.COMMAND_SET_MEDIA_ITEM in commands)
+        assertFalse(Player.COMMAND_CHANGE_MEDIA_ITEMS in commands)
     }
 }
