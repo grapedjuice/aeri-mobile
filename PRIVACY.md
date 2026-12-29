@@ -14,7 +14,7 @@ Only when you use the feature:
 - **SponsorBlock:** the start of a hash of the video's ID, so it doesn't learn which video is playing.
 - **Recognize a song:** Shazam gets a fingerprint of what the microphone hears, never the recording. Nothing else uses the microphone.
 - **Last.fm and ListenBrainz:** what you play.
-- **Discord:** the Discord app on your phone gets what you're playing (title, artist, album, cover link and playback time, depending on your settings) to show on your profile. Turning it on downloads the Discord Social SDK component from GitHub.
+- **Discord:** if you sign in with Discord, your OAuth tokens are stored encrypted on your phone (never backed up) and revoked/deleted when you disconnect. Discord gets what you're playing (title, artist, album, cover link and playback time, depending on your settings) to show on your profile. Turning it on downloads the Discord Social SDK component from GitHub.
 - **Listen together:** my server at `jam.aerimusic.app` gets the room code, the queue, the place in the song and your name, which is your YouTube account name unless you type another. Others in the room see it. No audio goes through it.
 - **Audio sources you add:** the title and artist of your songs, at the address you gave.
 - **Links and playlist import:** Spotify, Apple, Shazam or TikTok, to read the link.

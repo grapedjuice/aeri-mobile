@@ -39,6 +39,10 @@ data class PlayingNow(
     val moving: Boolean = false,
     val at: Long = 0,
     val speed: Float = 1f,
+    val uploaded: Boolean = false,
+    val artistId: String? = null,
+    val stopped: Boolean = false,
+    val error: Boolean = false,
 ) {
     /** How far the song is at [now], 0 to 1; 0 when its length is not known. */
     fun progress(now: Long): Float {

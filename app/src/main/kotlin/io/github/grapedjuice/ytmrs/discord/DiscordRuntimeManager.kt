@@ -153,10 +153,10 @@ class DiscordRuntimeManager(context: Context) {
         private const val MAX_COMPONENT_BYTES = 20L * 1024 * 1024
 
         val COMPONENT_HASHES = mapOf(
-            "arm64-v8a" to "4f73b1444c64077c6e9e01c1eb8b68864d1cc50678a11419502752a769beaed8",
-            "armeabi-v7a" to "25cf82fdc47a84dd30e2b1bca44cc0a36c8b12bc32b210ab1a1e8aca91b59179",
-            "x86_64" to "a4fa3b006ecc3ad831c55fdd3c0ce53e9ff08023cd5f68cd6fb9d4c35b03bfa4",
-            "x86" to "61ca9d1c85b05e466d88dd8d5485e9d90d10ae355614572e63b3d84a4e65b6bc",
+            "arm64-v8a" to "1f68da728d38305ed73251939ea47dd447fd1bf403761538f46bb8695da00089",
+            "armeabi-v7a" to "a59c7b403d4b48eca7dff33c4689a5a7b5dd555ae075ce1d0f5dbbe80e269592",
+            "x86_64" to "ffc58ba608bec9eec3736380e6ceec74b48aa5d870b337666fe56baeede32766",
+            "x86" to "b31cb47cd74075f784a05f784a05f7122365d24c730163c0b303b9c249c63bc0c4cd85b",
         )
 
         fun componentUrl(abi: String): String =

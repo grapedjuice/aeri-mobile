@@ -47,7 +47,14 @@ internal class PlayingNowPart(private val context: Context, private val services
 
     private fun publishNow() {
         // An empty player keeps the last song: the saved queue is on its way back, or Play brings it.
-        val now = now() ?: return
+        val now = now()
+        if (now == null) {
+            if (player.mediaItemCount == 0 && store.now.value != null) {
+                store.publish(PlayingNow(id = "", title = "", artist = "", stopped = true))
+                YtmServices.onPlayingNow?.invoke(context)
+            }
+            return
+        }
         if (now == store.now.value) return
         store.publish(now)
         YtmServices.onPlayingNow?.invoke(context)
@@ -70,6 +77,10 @@ internal class PlayingNowPart(private val context: Context, private val services
             moving = player.isPlaying,
             at = SystemClock.elapsedRealtime(),
             speed = player.playbackParameters.speed,
+            uploaded = track.uploaded,
+            artistId = track.artists.firstOrNull { it.id != null }?.id,
+            stopped = player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED,
+            error = player.playerError != null,
         )
     }
 }

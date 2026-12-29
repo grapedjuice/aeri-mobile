@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
         // reopened from Recents, which hands over the intent the task was first started with.
         freshLaunch = AppLinks.fresh(savedInstanceState != null, intent?.flags ?: 0)
         if (freshLaunch) {
+            readDiscordAuth(intent)
             readJamLink(intent)
             readLink(intent)
             readUpdate(intent)
@@ -82,8 +83,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun readDiscordAuth(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (BuildConfig.DISCORD_APP_ID != 0L && data.scheme == "discord-${BuildConfig.DISCORD_APP_ID}") {
+            io.github.grapedjuice.ytmrs.discord.DiscordRpcService.get(this).handleOAuthCallback(data)
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        readDiscordAuth(intent)
         if (!AppLinks.fresh(false, intent.flags)) return
         readJamLink(intent)
         readLink(intent)

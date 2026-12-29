@@ -136,6 +136,7 @@ android {
         buildConfigField("String", "LYRICS_KEY_PAD", "\"${lyricsKey.second}\"")
         buildConfigField("boolean", "RELEASE_WORKFLOW", "$releaseWorkflow")
         buildConfigField("long", "DISCORD_APP_ID", "${discordAppId}L")
+        manifestPlaceholders["discordScheme"] = "discord-$discordAppId"
     }
 
     signingConfigs {
@@ -300,6 +301,8 @@ tasks.register("packageDiscordComponent") {
                     DiscordSocialSdkInit.setEngineActivity(activity);
                 }
                 public static native boolean nativeInit(long applicationId);
+                public static native void nativeUpdateToken(byte[] token);
+                public static native boolean nativeIsReady();
                 public static native void nativeSetActivity(
                     byte[] title, byte[] artist, byte[] album, byte[] appName,
                     byte[] largeImageUrl, byte[] smallImageUrl, byte[] detailsUrl, byte[] stateUrl, byte[] largeUrl,
@@ -354,6 +357,14 @@ tasks.register("packageDiscordComponent") {
                 val entry = zip.getEntry("jni/$abi/libdiscord_partner_sdk.so")
                     ?: error("jni/$abi/libdiscord_partner_sdk.so not found in $aar")
                 zip.getInputStream(entry).use { input -> sdkSo.outputStream().use { input.copyTo(it) } }
+            }
+            val stripBin = ndkDir.resolve("toolchains/llvm/prebuilt").listFiles()
+                ?.firstOrNull { it.isDirectory }
+                ?.resolve("bin")
+                ?.let { bin -> bin.resolve("llvm-strip").takeIf { it.exists() } ?: bin.resolve("llvm-strip.exe").takeIf { it.exists() } }
+            if (stripBin != null) {
+                ProcessBuilder(stripBin.absolutePath, "--strip-unneeded", jniSo.absolutePath, sdkSo.absolutePath)
+                    .inheritIO().start().waitFor()
             }
             val zipFile = outDir.resolve("discord-rpc-$abi.zip")
             ZipOutputStream(zipFile.outputStream()).use { zos ->

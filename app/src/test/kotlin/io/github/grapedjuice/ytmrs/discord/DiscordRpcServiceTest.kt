@@ -60,4 +60,79 @@ class DiscordRpcServiceTest {
         assertFalse(second.state.value.showWhenPaused)
         assertEquals("", second.state.value.appName)
     }
+
+    @Test
+    fun updatePresenceHandlesPlayingPausedStoppedErrorUploadedAndHideDetails() {
+        val prefs = context.getSharedPreferences("discord_rpc", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+
+        val service = DiscordRpcService(context, applicationId = 12345L)
+
+        // Playing
+        service.updatePresence(
+            title = "Song A",
+            artist = "Artist A",
+            album = "Album A",
+            artworkUrl = "https://example.com/a.jpg",
+            mediaId = "dQw4w9WgXcQ",
+            positionMs = 10_000L,
+            durationMs = 180_000L,
+            isPlaying = true,
+        )
+        assertEquals("Song A", service.state.value.previewTitle)
+        assertEquals("Artist A", service.state.value.previewArtist)
+
+        // Paused
+        service.updatePresence(
+            title = "Song A",
+            artist = "Artist A",
+            album = "Album A",
+            artworkUrl = "https://example.com/a.jpg",
+            mediaId = "dQw4w9WgXcQ",
+            positionMs = 10_000L,
+            durationMs = 180_000L,
+            isPlaying = false,
+        )
+
+        // Uploaded song
+        service.updatePresence(
+            title = "Uploaded Track",
+            artist = "Me",
+            album = null,
+            artworkUrl = null,
+            mediaId = "dQw4w9WgXcQ",
+            positionMs = 0L,
+            durationMs = 60_000L,
+            isPlaying = true,
+            uploaded = true,
+        )
+
+        // Hidden details
+        service.setHideDetails(true)
+        assertTrue(service.state.value.hideDetails)
+
+        // Stopped & Error
+        service.updatePresence(
+            title = "Song A",
+            artist = "Artist A",
+            album = null,
+            artworkUrl = null,
+            mediaId = "dQw4w9WgXcQ",
+            positionMs = 0L,
+            durationMs = 0L,
+            isPlaying = false,
+            stopped = true,
+        )
+        service.updatePresence(
+            title = "Song A",
+            artist = "Artist A",
+            album = null,
+            artworkUrl = null,
+            mediaId = "dQw4w9WgXcQ",
+            positionMs = 0L,
+            durationMs = 0L,
+            isPlaying = false,
+            error = true,
+        )
+    }
 }

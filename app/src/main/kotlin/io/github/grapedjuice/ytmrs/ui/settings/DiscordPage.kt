@@ -2,6 +2,7 @@ package io.github.grapedjuice.ytmrs.ui.settings
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,8 +78,8 @@ internal fun DiscordPage(model: AppModel) {
     val artistArt = rememberSmallCover(discordState.artistPicUrl)
     val accountState by model.account.state.collectAsState()
     val accountInfo = (accountState as? io.github.grapedjuice.ytmrs.ui.AccountState.SignedIn)?.info
-    val userPhoto = rememberSmallCover(accountInfo?.photo)
-    val userName = accountInfo?.name?.takeIf { it.isNotBlank() } ?: "Aeri"
+    val userPhoto = rememberSmallCover(discordState.accountAvatar ?: accountInfo?.photo)
+    val userName = discordState.accountName ?: accountInfo?.name?.takeIf { it.isNotBlank() } ?: "Aeri"
     var confirmDownload by remember { mutableStateOf(false) }
     if (confirmDownload) {
         ModalBottomSheet(
@@ -108,6 +110,50 @@ internal fun DiscordPage(model: AppModel) {
     }
     Column {
         Group(stringResource(R.string.discord)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.discord), color = Ytm.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        if (discordState.authenticated) {
+                            discordState.accountName?.let { "Connected as $it" } ?: "Connected"
+                        } else {
+                            "Sign in with Discord"
+                        },
+                        color = Ytm.dim,
+                        fontSize = 13.sp,
+                    )
+                }
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (discordState.authenticated) Ytm.menu else Ytm.accent)
+                        .clickable {
+                            if (discordState.authenticated) {
+                                c.discord.disconnect()
+                            } else if (!discordState.runtimeInstalled) {
+                                confirmDownload = true
+                            } else {
+                                c.discord.startOAuth()
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (discordState.authenticated) "Disconnect" else "Connect",
+                        color = if (discordState.authenticated) Ytm.text else Color.Black,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            Divider()
             val detail = when {
                 discordState.busy -> stringResource(R.string.discord_downloading)
                 discordState.error != null -> discordState.error
@@ -379,7 +425,7 @@ internal fun DiscordPage(model: AppModel) {
                             Text(userName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             if (!discordState.hideDetails) {
                                 val memberText = when (discordState.statusText) {
-                                    DiscordStatusText.APP_NAME -> "Listening to $appLabel"
+                                    DiscordStatusText.APP_NAME -> appLabel
                                     DiscordStatusText.LINE_1 -> "♫ ${line1Text ?: appLabel}"
                                     DiscordStatusText.LINE_2 -> "♫ ${line2Text ?: appLabel}"
                                     DiscordStatusText.BOTH -> "♫ ${
@@ -419,10 +465,19 @@ internal fun DiscordPage(model: AppModel) {
                         if (discordState.appName.isEmpty()) {
                             Text("Aeri", color = Ytm.faint, fontSize = 14.sp)
                         }
+                        val appNameState = androidx.compose.foundation.text.input.rememberTextFieldState(discordState.appName)
+                        LaunchedEffect(discordState.appName) {
+                            if (appNameState.text.toString() != discordState.appName) {
+                                appNameState.edit { replace(0, length, discordState.appName) }
+                            }
+                        }
+                        LaunchedEffect(appNameState.text) {
+                            val t = appNameState.text.toString()
+                            if (t != discordState.appName) c.discord.setAppName(t)
+                        }
                         BasicTextField(
-                            value = discordState.appName,
-                            onValueChange = { c.discord.setAppName(it) },
-                            singleLine = true,
+                            state = appNameState,
+                            lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                             textStyle = androidx.compose.ui.text.TextStyle(color = Ytm.text, fontSize = 14.sp),
                             cursorBrush = SolidColor(Ytm.accent),
                             modifier = Modifier.fillMaxWidth(),

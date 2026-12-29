@@ -19,6 +19,8 @@ class DiscordSocialSdk {
     private var initialized = false
 
     private var mInit: Method? = null
+    private var mUpdateToken: Method? = null
+    private var mIsReady: Method? = null
     private var mSetActivity: Method? = null
     private var mClearActivity: Method? = null
     private var mRunCallbacks: Method? = null
@@ -46,6 +48,8 @@ class DiscordSocialSdk {
                 Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType,
             )
             mClearActivity = bridge.getMethod("nativeClearActivity")
+            mUpdateToken = runCatching { bridge.getMethod("nativeUpdateToken", ByteArray::class.java) }.getOrNull()
+            mIsReady = runCatching { bridge.getMethod("nativeIsReady") }.getOrNull()
             mRunCallbacks = bridge.getMethod("nativeRunCallbacks")
             mDispose = bridge.getMethod("nativeDispose")
             activityRef?.get()?.let { activity ->
@@ -55,7 +59,7 @@ class DiscordSocialSdk {
             true
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to load Discord Social SDK component", t)
-            runCatching { manager.removeSync() }
+            try { manager.removeSync() } catch (_: Throwable) {}
             false
         }
     }
@@ -118,19 +122,29 @@ class DiscordSocialSdk {
         }
     }
 
+    fun updateToken(token: String) {
+        if (!initialized) return
+        try { mUpdateToken?.invoke(null, token.toByteArray(Charsets.UTF_8)) } catch (_: Throwable) {}
+    }
+
+    fun isReady(): Boolean {
+        if (!initialized) return false
+        return runCatching { mIsReady?.invoke(null) as? Boolean ?: false }.getOrDefault(false)
+    }
+
     fun clearActivity() {
         if (!initialized) return
-        runCatching { mClearActivity?.invoke(null) }
+        try { mClearActivity?.invoke(null) } catch (_: Throwable) {}
     }
 
     fun runCallbacks() {
         if (!initialized) return
-        runCatching { mRunCallbacks?.invoke(null) }
+        try { mRunCallbacks?.invoke(null) } catch (_: Throwable) {}
     }
 
     fun dispose() {
         if (!initialized) return
-        runCatching { mDispose?.invoke(null) }
+        try { mDispose?.invoke(null) } catch (_: Throwable) {}
         initialized = false
     }
 

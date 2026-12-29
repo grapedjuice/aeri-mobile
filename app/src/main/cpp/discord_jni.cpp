@@ -14,11 +14,25 @@ namespace {
 void* g_sdk_handle = nullptr;
 Discord_Client g_client{};
 bool g_client_initialized = false;
+bool g_client_ready = false;
 
 template <typename T>
 T load_sym(const char* name) {
     if (!g_sdk_handle) return nullptr;
     return reinterpret_cast<T>(dlsym(g_sdk_handle, name));
+}
+
+void on_status_changed(Discord_Client_Status status, Discord_Client_Error error, int32_t errorDetail, void* /* userData */) {
+    g_client_ready = (status == Discord_Client_Status_Ready);
+    LOGI("Discord_Client status=%d error=%d detail=%d", static_cast<int>(status), static_cast<int>(error), errorDetail);
+}
+
+void on_token_updated(Discord_ClientResult* result, void* /* userData */) {
+    auto fn_connect = load_sym<decltype(&Discord_Client_Connect)>("Discord_Client_Connect");
+    if (fn_connect && g_client_initialized) {
+        fn_connect(&g_client);
+        LOGI("Discord_Client_Connect called from UpdateToken callback (result=%p)", static_cast<void*>(result));
+    }
 }
 
 Discord_String make_discord_string(const std::string& s, std::string& storage) {
@@ -44,9 +58,6 @@ void on_presence_updated(Discord_ClientResult* result, void* /* user_data */) {
         }
     }
     LOGI("on_presence_updated: ok=%d code=%d err=%s", ok ? 1 : 0, code, errMsg.c_str());
-}
-void on_token_updated(Discord_ClientResult* result, void* /* user_data */) {
-    LOGI("on_token_updated called (result=%p)", result);
 }
 } // namespace
 
@@ -76,12 +87,42 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeInit(
             LOGE("Failed to resolve Discord_Client_* symbols");
             return JNI_FALSE;
         }
+        auto fn_status_cb = load_sym<decltype(&Discord_Client_SetStatusChangedCallback)>("Discord_Client_SetStatusChangedCallback");
         fn_init(&g_client);
         fn_set_app(&g_client, static_cast<uint64_t>(application_id));
+        if (fn_status_cb) {
+            fn_status_cb(&g_client, on_status_changed, nullptr, nullptr);
+        }
         g_client_initialized = true;
-        LOGI("Discord_Client initialized without auth (appId=%lld)", static_cast<long long>(application_id));
+        LOGI("Discord_Client initialized (appId=%lld)", static_cast<long long>(application_id));
     }
     return JNI_TRUE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_discord_socialsdk_DiscordJniBridge_nativeUpdateToken(
+    JNIEnv* env,
+    jclass /* clazz */,
+    jbyteArray token_bytes
+) {
+    if (!g_client_initialized || !token_bytes) return;
+    auto fn_update = load_sym<decltype(&Discord_Client_UpdateToken)>("Discord_Client_UpdateToken");
+    if (!fn_update) return;
+    jsize len = env->GetArrayLength(token_bytes);
+    if (len <= 0) return;
+    std::string s_token(static_cast<size_t>(len), '\0');
+    env->GetByteArrayRegion(token_bytes, 0, len, reinterpret_cast<jbyte*>(&s_token[0]));
+    std::string buf_token;
+    Discord_String ds_token = make_discord_string(s_token, buf_token);
+    fn_update(&g_client, Discord_AuthorizationTokenType_Bearer, ds_token, on_token_updated, nullptr, nullptr);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_discord_socialsdk_DiscordJniBridge_nativeIsReady(
+    JNIEnv* /* env */,
+    jclass /* clazz */
+) {
+    return g_client_ready ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
