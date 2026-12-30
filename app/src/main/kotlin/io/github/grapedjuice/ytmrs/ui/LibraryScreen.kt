@@ -215,7 +215,8 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     // The progress is read where it is drawn; here only what comes and goes.
     val uploading = lib.uploader.state.collectAsState()
     val arrivals = lib.arrivals.collectAsState()
-    val uploadRows by remember { derivedStateOf { UploadRows(uploading.value, arrivals.value) } }
+    val deletion = lib.deletion.collectAsState()
+    val uploadRows by remember { derivedStateOf { UploadRows(uploading.value, arrivals.value, deletion.value) } }
     val songFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { ui.upload(it) }
     // Opened on a chip from outside (the app icon's shortcut).
     LaunchedEffect(Unit) {
@@ -234,6 +235,8 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
         }
     }
     LaunchedEffect(chip, signedIn) { if (chip == LibChip.Uploads) lib.loadUploads() }
+    // The songs were picked further down: how far it is, and Stop, are at the top.
+    LaunchedEffect(uploadRows.deletion) { if (chip == LibChip.Uploads && uploadRows.deletion != null) list.animateScrollToItem(0) }
     // Again after the library was cleared for another account.
     LaunchedEffect(chip, remote.podcasts) { if (chip == LibChip.Podcasts && remote.podcasts is Load.Loading) lib.loadPodcasts() }
 
@@ -561,7 +564,8 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
             LibChip.Songs -> if (downloadsShown) null else ({ l -> ui.unlikeAll(l) })
             LibChip.Downloaded -> ({ l -> ui.removeDownloads(l.map { it.id }, ui.plural(R.plurals.remove_n_downloads_body, l.size, l.size)) })
             // Deleting needs the account too, and the downloaded uploads show without it.
-            LibChip.Uploads -> if (downloadsShown) null else ({ l -> ui.deleteUploads(l) })
+            // Picked songs already on their way out come first.
+            LibChip.Uploads -> if (downloadsShown || uploadRows.deletion != null) null else ({ l -> ui.deleteUploads(l) })
             else -> null
         },
     )

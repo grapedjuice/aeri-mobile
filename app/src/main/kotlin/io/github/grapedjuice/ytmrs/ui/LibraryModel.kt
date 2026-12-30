@@ -3,12 +3,16 @@ package io.github.grapedjuice.ytmrs.ui
 import android.content.Context
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.AddResult
+import io.github.grapedjuice.ytmrs.innertube.ApiError
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.HistoryShelf
 import io.github.grapedjuice.ytmrs.innertube.Dedupe
 import io.github.grapedjuice.ytmrs.innertube.Podcasts
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.innertube.UploadProblem
 import io.github.grapedjuice.ytmrs.innertube.savedPodcasts
+import io.github.grapedjuice.ytmrs.innertube.uploadProblem
+import io.github.grapedjuice.ytmrs.innertube.who
 import io.github.grapedjuice.ytmrs.player.Uploader
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.home.HomePrefs
@@ -80,6 +84,18 @@ internal suspend fun loadRemoteParts(
 /** The waits before each look for songs that were uploaded, in ms. */
 private val ARRIVAL_WAITS = listOf(10_000L, 20_000L, 40_000L, 60_000L)
 
+/** Several uploads being deleted, one after the other: [done] of [total] are over with. */
+internal class Deletion(val total: Int) {
+    val done = MutableStateFlow(0)
+}
+
+/**
+ * Whether the songs after an upload whose delete ended with [e] would fail as well: there is no
+ * network or no answer, YouTube Music asks to slow down, or who asked is no longer signed in.
+ */
+internal fun endsDeleting(e: Exception): Boolean = (e as? ApiError)?.status == 429 ||
+    uploadProblem(e) in setOf(UploadProblem.Offline, UploadProblem.SignedOut, UploadProblem.OtherAccount)
+
 /** Where a song can be added: a playlist on the phone or on the account. */
 data class PlaylistChoice(val id: String, val name: String, val local: Boolean)
 
@@ -131,6 +147,10 @@ class LibraryModel(
     internal val arrivals: StateFlow<Arrivals> = _arrivals.asStateFlow()
     private var arrivalsJob: Job? = null
 
+    /** The songs picked in Library › Uploads on their way out, for as long as they are to go. */
+    private val _deletion = MutableStateFlow<Deletion?>(null)
+    internal val deletion: StateFlow<Deletion?> = _deletion.asStateFlow()
+
     /** Songs liked on the account, as far as this run knows (the Liked list, and likes made here). */
     private val remoteLiked = likes.onAccount
     private val remoteDisliked = likes.dislikedOnAccount
@@ -169,6 +189,7 @@ class LibraryModel(
                 uploadsJob?.cancel()
                 _uploads.value = null
                 forgetArrivals()
+                stopDeleting()
                 uploader.accountChanged()
                 if (account.signedIn) loadRemote()
             }
@@ -309,26 +330,43 @@ class LibraryModel(
     }
 
     /**
-     * Deletes the uploads [tracks] from the account, one after the other. Each leaves the list as it
-     * goes, and one that is refused doesn't keep the rest. [done] hears the ids of those that went.
+     * Deletes the uploads [tracks] from the account, one after the other. Each leaves the list and
+     * the phone as it goes, and one that is refused doesn't keep the rest. [done] hears how many went.
      */
-    fun deleteUploads(tracks: List<Track>, done: (List<String>) -> Unit) {
+    fun deleteUploads(tracks: List<Track>, done: (Int) -> Unit) {
+        val who = api.who ?: return done(0)
+        val several = if (tracks.size > 1) Deletion(tracks.size) else null
+        if (several != null) _deletion.value = several
         scope.launch {
-            val gone = mutableListOf<String>()
+            var gone = 0
             for (t in tracks) {
                 val entity = t.uploadEntity ?: continue
-                try {
-                    io { api.deleteUpload(entity) }
+                val went = try {
+                    io { api.deleteUpload(who, entity) }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
-                    continue
+                } catch (e: Exception) {
+                    if (endsDeleting(e)) break
+                    false
                 }
-                gone += t.id
-                _uploads.update { l -> (l as? Load.Ready)?.let { r -> Load.Ready(r.value.filter { it.id != t.id }) } ?: l }
+                if (went) {
+                    gone++
+                    services.offline.remove(listOf(t.id))
+                    _uploads.update { l -> (l as? Load.Ready)?.let { r -> Load.Ready(r.value.filter { it.id != t.id }) } ?: l }
+                }
+                if (several != null) {
+                    several.done.value++
+                    if (_deletion.value !== several) break
+                }
             }
+            if (several != null) _deletion.compareAndSet(several, null)
             done(gone)
         }
+    }
+
+    /** Leaves the uploads that are still to be deleted. The one being deleted goes, as it was asked for already. */
+    fun stopDeleting() {
+        _deletion.value = null
     }
 
     /** Fills in the titles of likes an older version kept as bare ids. */

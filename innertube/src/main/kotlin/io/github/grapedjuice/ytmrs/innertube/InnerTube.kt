@@ -522,10 +522,12 @@ class InnerTube(
         return tracks
     }
 
-    /** Deletes an upload from the account, by its [Track.uploadEntity]. */
-    suspend fun deleteUpload(entityId: String) {
-        write("music/delete_privately_owned_entity", Uploads.deleteBody(entityId))
-    }
+    /**
+     * Deletes an upload from [who]'s account, by its [Track.uploadEntity]; whether YouTube Music took
+     * it. With another account signed in by then, nothing is sent and it fails with [OtherAccount].
+     */
+    suspend fun deleteUpload(who: Who, entityId: String): Boolean =
+        AccountParse.succeeded(callAsWho(who, "music/delete_privately_owned_entity", Uploads.deleteBody(entityId)))
 
     /** One of your uploaded albums: only the account sees it, so it is asked for as the account. */
     private suspend fun uploadedAlbum(id: String): AlbumPage {

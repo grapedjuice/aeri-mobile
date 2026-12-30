@@ -41,8 +41,7 @@ fun Ui.deleteUpload(track: Track, done: () -> Unit = {}) {
     if (track.uploadEntity == null) return
     ask(ConfirmAsk(string(R.string.delete_upload_title), string(R.string.delete_upload_body, track.title), string(R.string.delete_upload)) {
         library.deleteUploads(listOf(track)) { gone ->
-            if (gone.isNotEmpty()) {
-                offline.remove(gone)
+            if (gone > 0) {
                 toast(string(R.string.toast_upload_deleted))
                 done()
             } else {
@@ -54,12 +53,12 @@ fun Ui.deleteUpload(track: Track, done: () -> Unit = {}) {
 
 /** The same for several songs, asked about once. */
 fun Ui.deleteUploads(tracks: List<Track>) {
-    val n = tracks.size
+    val songs = tracks.filter { it.uploadEntity != null }
+    val n = songs.size
+    if (n == 0) return
     ask(ConfirmAsk(string(R.string.delete_uploads_title), plural(R.plurals.delete_n_uploads_body, n, n), string(R.string.delete_uploads)) {
-        library.deleteUploads(tracks) { gone ->
-            offline.remove(gone)
-            val failed = n - gone.size
-            toast(if (failed == 0) string(R.string.toast_upload_deleted) else plural(R.plurals.uploads_delete_failed, n, failed, n))
+        library.deleteUploads(songs) { gone ->
+            toast(if (gone == n) string(R.string.toast_upload_deleted) else plural(R.plurals.uploads_not_deleted, n, n - gone, n))
         }
     })
 }

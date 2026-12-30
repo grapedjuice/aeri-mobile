@@ -253,7 +253,12 @@ class Offline internal constructor(private val context: Context, private val ser
         for (id in ids) {
             _states.value = _states.value - id
             index.remove(id)
-            DownloadService.sendRemoveDownload(context, DownloadsService::class.java, id, false)
+            try {
+                DownloadService.sendRemoveDownload(context, DownloadsService::class.java, id, false)
+            } catch (_: IllegalStateException) {
+                // Not from the background, where uploads may still be going one by one: it goes without the service.
+                manager.removeDownload(id)
+            }
         }
         pruneLists()
         showWaiting()

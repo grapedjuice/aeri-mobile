@@ -3,8 +3,11 @@ package io.github.grapedjuice.ytmrs.ui
 import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import io.github.grapedjuice.ytmrs.innertube.ApiError
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.InnerTube
+import io.github.grapedjuice.ytmrs.innertube.NotSignedIn
+import io.github.grapedjuice.ytmrs.innertube.OtherAccount
 import io.github.grapedjuice.ytmrs.innertube.Session
 import io.github.grapedjuice.ytmrs.innertube.Target
 import io.github.grapedjuice.ytmrs.innertube.Track
@@ -29,6 +32,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -41,7 +45,9 @@ import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ProxySelector
 import java.net.SocketAddress
+import java.net.SocketTimeoutException
 import java.net.URI
+import java.net.UnknownHostException
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -322,31 +328,100 @@ class LibraryReloadTest {
 
     // ------------------------------------------------------------------ deleting uploads
 
-    /** Deletes [songs], which are what Library › Uploads lists, and waits for the answer: the ids of those that went. */
-    private fun delete(songs: List<Track>): List<String> {
-        flow<Load<List<Track>>?>(library, "_uploads").value = Load.Ready(songs)
-        var gone: List<String>? = null
-        library.deleteUploads(songs) { gone = it }
+    /** Deletes [songs], which are what Library › Uploads lists and are on the phone too, and waits for the answer: how many went. [meanwhile] runs once the second is asked for. */
+    private fun delete(vararg songs: Track, meanwhile: (() -> Unit)? = null): Int {
+        flow<Load<List<Track>>?>(library, "_uploads").value = Load.Ready(songs.toList())
+        val index = model.services.offline.index
+        runBlocking { index.loaded() }
+        for (t in songs) index.add(t, null, 1)
+        if (meanwhile != null) server.hold("delete entity-b/one")
+        var gone: Int? = null
+        library.deleteUploads(songs.toList()) { gone = it }
+        if (meanwhile != null) {
+            until("The second was not asked for") { "delete entity-b/one" in server.asked }
+            meanwhile()
+            server.release("delete entity-b/one")
+        }
         until("The delete did not end") { gone != null }
+        assertNull(library.deletion.value)
         return gone!!
     }
 
     private fun upload(id: String) = Track(id, id, uploadEntity = "entity-$id")
 
+    private fun deletes() = server.asked.filter { it.startsWith("delete") }
+
+    private fun onPhone() = model.services.offline.index.entries.value.map { it.track.id }.sorted()
+
     @Test
     fun severalUploadsAreDeletedEachByItsOwnEntity() {
         openLoaded()
-        assertEquals(listOf("a", "b"), delete(listOf(upload("a"), upload("b"))))
-        assertEquals(listOf("delete entity-a/one", "delete entity-b/one"), server.asked.filter { it.startsWith("delete") })
+        assertEquals(2, delete(upload("a"), upload("b")))
+        assertEquals(listOf("delete entity-a/one", "delete entity-b/one"), deletes())
         assertEquals(emptyList<String>(), ids(uploads))
+        assertEquals(emptyList<String>(), onPhone())
     }
 
     @Test
     fun anUploadThatIsRefusedStaysAndTheRestStillGo() {
         openLoaded()
         server.refused += "delete entity-b"
-        assertEquals(listOf("a", "c"), delete(listOf(upload("a"), upload("b"), Track("d", "No entity"), upload("c"))))
-        assertEquals(listOf("b", "d"), ids(uploads))
+        assertEquals(2, delete(upload("a"), upload("b"), upload("c")))
+        assertEquals(listOf("b"), ids(uploads))
+        assertEquals(listOf("b"), onPhone())
+    }
+
+    @Test
+    fun aDownloadGoesWithItsSongAndTheProgressSaysHowFarItIs() {
+        openLoaded()
+        delete(upload("a"), upload("b"), upload("c")) {
+            assertEquals(listOf("b", "c"), onPhone())
+            assertEquals(1, library.deletion.value?.done?.value)
+            assertEquals(3, library.deletion.value?.total)
+        }
+    }
+
+    @Test
+    fun withoutANetworkTheRestAreNotTried() {
+        openLoaded()
+        server.broken += "delete entity-b"
+        assertEquals(1, delete(upload("a"), upload("b"), upload("c")))
+        assertEquals(listOf("delete entity-a/one", "delete entity-b/one"), deletes())
+        assertEquals(listOf("b", "c"), ids(uploads))
+        assertEquals(listOf("b", "c"), onPhone())
+    }
+
+    @Test
+    fun stopLeavesTheSongsAfterTheOneBeingDeleted() {
+        openLoaded()
+        assertEquals(2, delete(upload("a"), upload("b"), upload("c")) { library.stopDeleting() })
+        assertEquals(listOf("c"), ids(uploads))
+        assertEquals(listOf("c"), onPhone())
+    }
+
+    @Test
+    fun anotherChannelEndsTheDeleting() {
+        openLoaded()
+        assertEquals(2, delete(upload("a"), upload("b"), upload("c")) { switchChannel() })
+        assertEquals(listOf("delete entity-a/one", "delete entity-b/one"), deletes())
+    }
+
+    @Test
+    fun signingOutEndsTheDeleting() {
+        openLoaded()
+        assertEquals(2, delete(upload("a"), upload("b"), upload("c")) {
+            val before = model.account.epoch.value
+            model.account.signOut()
+            until("Not signed out") { model.account.epoch.value != before }
+        })
+        assertEquals(listOf("delete entity-a/one", "delete entity-b/one"), deletes())
+    }
+
+    /** A 429 and a timeout are first asked again for some seconds: here only what follows. */
+    @Test
+    fun onlyWhatTheOthersWouldRunIntoEndsTheDeleting() {
+        for (e in listOf(ApiError(429, ""), SocketTimeoutException(), UnknownHostException(), NotSignedIn(), OtherAccount(), ApiError(401, ""))) assertTrue("$e", endsDeleting(e))
+        for (e in listOf(ApiError(404, ""), ApiError(400, ""), ApiError(500, ""))) assertFalse("$e", endsDeleting(e))
     }
 
     // ------------------------------------------------------------------ a network is back
@@ -580,6 +655,9 @@ private class MadeUpServer : Interceptor {
     /** Parts that are turned down while in here. */
     val refused: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    /** Parts whose request doesn't get through while in here. */
+    val broken: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     @Volatile var edition = "first"
 
     private val gates = ConcurrentHashMap<String, CountDownLatch>()
@@ -612,6 +690,7 @@ private class MadeUpServer : Interceptor {
             val gate = gates["$part/$who"]
             asked += "$part/$who"
             gate?.await(10, TimeUnit.SECONDS)
+            if (part in broken) throw UnknownHostException("made up")
         }
         val text = when {
             part != null -> answer(part, "$who $edition")

@@ -30,7 +30,9 @@ import coil3.request.SuccessResult
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Card
+import io.github.grapedjuice.ytmrs.innertube.InnerTube
 import io.github.grapedjuice.ytmrs.innertube.Link
+import io.github.grapedjuice.ytmrs.innertube.Session
 import io.github.grapedjuice.ytmrs.innertube.Target
 import io.github.grapedjuice.ytmrs.innertube.Thumb
 import io.github.grapedjuice.ytmrs.innertube.Track
@@ -57,6 +59,11 @@ import io.github.grapedjuice.ytmrs.ui.rememberUi
 import io.github.grapedjuice.ytmrs.ui.uiFont
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -390,6 +397,38 @@ class OfflineLibraryTest : OfflineScreens() {
         assertEquals("2 songs are deleted from your YouTube Music uploads. This can't be undone.", ui.confirm?.body)
         // Nothing goes before the answer.
         screen.onNodeWithText("Attic Tape").assertExists()
+    }
+
+    /** The question answered with yes: one is refused, one goes with its download, and one that can't be deleted wasn't counted. */
+    @Test
+    fun theAnswerDeletesThePickedUploadsAndSaysWhatIsLeft() {
+        val services = YtmServices.get(ApplicationProvider.getApplicationContext())
+        until("The saved session was not read") { services.accountLoaded.isCompleted }
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val body = request.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }.orEmpty()
+            val page = """{"INNERTUBE_CONTEXT_GL":"US","VISITOR_DATA":"made-up","INNERTUBE_CLIENT_VERSION":"1.0"}"""
+            okhttp3.Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("made up")
+                .code(if ("entity-Porch Demo" in body) 404 else 200)
+                .body((if (request.url.encodedPath == "/") page else "{}").toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        field(services, "api").set(services, InnerTube(client).apply { account = Session(cookie = "SAPISID=made-up") })
+        app(downloads = false)
+        online(true)
+        val songs = listOf("Attic Tape", "Porch Demo").map { Track(it, it, uploadEntity = "entity-$it") }
+        keep(*songs.toTypedArray())
+        flow<Load<List<Track>>?>(model.library, "_uploads").value = Load.Ready(songs + Track("Slow Ferry", "Slow Ferry"))
+        val ui = uploads()
+        selectAll()
+        screen.onNodeWithContentDescription("Remove").performClick()
+        settle()
+        assertEquals("2 songs are deleted from your YouTube Music uploads. This can't be undone.", ui.confirm?.body)
+        screen.runOnIdle { ui.confirm!!.run() }
+        until("Nothing was said") { ui.toast != null }
+        settle()
+        assertEquals("1 of 2 songs weren't deleted", ui.toast?.text)
+        assertEquals(listOf("Porch Demo"), services.offline.index.entries.value.map { it.track.id })
+        assertTrue(!there("Attic Tape") && there("Porch Demo") && there("Slow Ferry"))
     }
 
     @Test
