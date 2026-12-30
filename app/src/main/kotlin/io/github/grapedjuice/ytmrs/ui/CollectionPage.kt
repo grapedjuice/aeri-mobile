@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -496,11 +495,7 @@ fun CollectionScreen(
                                         t, isNow,
                                         onClick = { playRow(i) },
                                         lead = if (c.numbered) Lead.Number(t.trackNr ?: (i + 1)) else Lead.Cover,
-                                        sub = when {
-                                            c.numbered -> linkedText(t.artistLine, t.artists)
-                                            c.episodes -> episodeLine(t, c.source.browseId)
-                                            else -> null
-                                        },
+                                        sub = if (c.episodes) episodeLine(t, c.source.browseId) else null,
                                         menuTrack = if (isNow && now != null) now else t,
                                         dimmed = filter.dims(t),
                                         pick = pick(i),
@@ -875,10 +870,9 @@ fun Description(text: String) {
 
 /** The line under an episode on [page], a list of them: its show, unless the page is that show's, when it came out and how long it is. */
 @Composable
-private fun episodeLine(t: Track, page: String?): AnnotatedString {
+private fun episodeLine(t: Track, page: String?): String {
     val by = t.artistLine.takeIf { it.isNotEmpty() && (page == null || t.show?.id != page) }
-    val line = listOfNotNull(by, t.published, t.duration?.takeIf { it > 0 }?.let { durationWords(it) }).joinToString(" · ")
-    return linkedText(line, if (by != null) t.artists else emptyList())
+    return listOfNotNull(by, t.published, t.duration?.takeIf { it > 0 }?.let { durationWords(it) }).joinToString(" · ")
 }
 
 /** "1 hr 5 min" or "36 min". */

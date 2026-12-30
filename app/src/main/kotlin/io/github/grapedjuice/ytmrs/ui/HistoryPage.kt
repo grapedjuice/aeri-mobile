@@ -192,7 +192,7 @@ private fun LazyListScope.historyRows(
                 if (times > 1) ui.plural(R.plurals.plays_times, times, times) else null,
             ).joinToString(" · ")
             Box(Modifier.arrive(arrival, first + i + 1)) {
-                SongRow(t, first + i == playingAt, onClick = { play(first + i) }, sub = linkedText(line, t.artists), onRemove = remove?.let { r -> { r(row) } })
+                SongRow(t, first + i == playingAt, onClick = { play(first + i) }, sub = line, onRemove = remove?.let { r -> { r(row) } })
             }
         }
     }
