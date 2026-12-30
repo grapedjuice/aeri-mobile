@@ -699,6 +699,8 @@
     <string name="discord_button_album">Album</string>
     <string name="discord_button_album_label">View Album</string>
     <string name="discord_button_listen_together">Listen together</string>
+    <string name="discord_paused">Paused</string>
+    <string name="discord_listening_to">Listening to %1$s</string>
     <string name="discord_error_download_failed">Download failed</string>
     <string name="discord_error_load_failed">Failed to load Discord component</string>
     <string name="discord_error_state_mismatch">Discord sign-in state mismatch</string>

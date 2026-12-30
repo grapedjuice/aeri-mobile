@@ -203,7 +203,8 @@ class PlaybackService : MediaLibraryService() {
         services.onJamChanged = {
             main.post {
                 triggerNotificationUpdate()
-                YtmServices.onDiscordPlayback?.invoke(applicationContext, PlayingNowStore.get(applicationContext).now.value)
+                val now = if (player.currentMediaItem == null) null else PlayingNowStore.get(applicationContext).now.value
+                YtmServices.onDiscordPlayback?.invoke(applicationContext, now)
             }
         }
         // And while it plays on a speaker, which fetches its songs from here.

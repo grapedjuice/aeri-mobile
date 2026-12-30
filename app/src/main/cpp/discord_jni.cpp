@@ -150,6 +150,7 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeSetActivity(
     jbyteArray app_name,
     jbyteArray large_image_url,
     jbyteArray small_image_url,
+    jbyteArray small_text,
     jbyteArray details_url,
     jbyteArray state_url,
     jbyteArray large_url,
@@ -210,6 +211,7 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeSetActivity(
     std::string s_app_name = to_std(app_name);
     std::string s_img = to_std(large_image_url);
     std::string s_small_img = to_std(small_image_url);
+    std::string s_small_txt = to_std(small_text);
     std::string s_details_url = to_std(details_url);
     std::string s_state_url = to_std(state_url);
     std::string s_large_url = to_std(large_url);
@@ -247,7 +249,7 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeSetActivity(
         fn_set_state_url(&activity, &su);
     }
 
-    if ((!s_img.empty() || !s_small_img.empty() || !s_large_url.empty() || !is_playing) && fn_set_assets && fn_assets_init) {
+    if ((!s_img.empty() || !s_small_img.empty() || !s_small_txt.empty() || !s_large_url.empty()) && fn_set_assets && fn_assets_init) {
         Discord_ActivityAssets assets{};
         fn_assets_init(&assets);
         std::string buf_img, buf_small, buf_small_txt, buf_txt, buf_lurl;
@@ -263,8 +265,8 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeSetActivity(
             Discord_String ds = make_discord_string(s_small_img, buf_small);
             fn_assets_small_img(&assets, &ds);
         }
-        if (!is_playing && fn_assets_small_txt) {
-            Discord_String dst = make_discord_string("Paused", buf_small_txt);
+        if (!s_small_txt.empty() && fn_assets_small_txt) {
+            Discord_String dst = make_discord_string(s_small_txt, buf_small_txt);
             fn_assets_small_txt(&assets, &dst);
         }
         if (!s_album.empty() && fn_assets_txt) {
@@ -348,6 +350,8 @@ Java_com_discord_socialsdk_DiscordJniBridge_nativeDispose(
         if (fn_drop) fn_drop(&g_client);
         g_client_initialized = false;
     }
+    g_client_ready = false;
+    g_last_presence_result.store(0);
     g_sdk_handle = nullptr;
 }
 

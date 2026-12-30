@@ -11,6 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 class DiscordRpcServiceTest {
@@ -24,6 +26,7 @@ class DiscordRpcServiceTest {
         val appName: String?,
         val largeImageUrl: String?,
         val smallImageUrl: String?,
+        val smallText: String?,
         val detailsUrl: String?,
         val stateUrl: String?,
         val largeUrl: String?,
@@ -38,9 +41,9 @@ class DiscordRpcServiceTest {
     )
 
     private class FakeDiscordSdk : DiscordSocialSdk() {
-        val activities = mutableListOf<RecordedActivity>()
-        var clearCalls = 0
-        var ready = true
+        val activities = CopyOnWriteArrayList<RecordedActivity>()
+        val clearCalls = AtomicInteger(0)
+        @Volatile var ready = true
 
         override fun load(context: Context): Boolean = true
         override fun initialize(applicationId: Long): Boolean = true
@@ -51,7 +54,7 @@ class DiscordRpcServiceTest {
         override fun dispose() {}
 
         override fun clearActivity() {
-            clearCalls++
+            clearCalls.incrementAndGet()
         }
 
         override fun setActivity(
@@ -61,6 +64,7 @@ class DiscordRpcServiceTest {
             appName: String?,
             largeImageUrl: String?,
             smallImageUrl: String?,
+            smallText: String?,
             detailsUrl: String?,
             stateUrl: String?,
             largeUrl: String?,
@@ -80,6 +84,7 @@ class DiscordRpcServiceTest {
                 appName = appName,
                 largeImageUrl = largeImageUrl,
                 smallImageUrl = smallImageUrl,
+                smallText = smallText,
                 detailsUrl = detailsUrl,
                 stateUrl = stateUrl,
                 largeUrl = largeUrl,
@@ -134,6 +139,10 @@ class DiscordRpcServiceTest {
             DiscordRuntimeManager.componentUrl("arm64-v8a"),
         )
         assertEquals(4, DiscordRuntimeManager.COMPONENT_HASHES.size)
+        val sha256Regex = Regex("^[0-9a-f]{64}$")
+        DiscordRuntimeManager.COMPONENT_HASHES.forEach { (abi, hash) ->
+            assertTrue("Invalid SHA-256 for $abi: $hash", sha256Regex.matches(hash))
+        }
     }
 
 
@@ -199,6 +208,7 @@ class DiscordRpcServiceTest {
         assertEquals("Aeri", playing.appName)
         assertEquals("https://example.com/a.jpg", playing.largeImageUrl)
         assertNotNull(playing.smallImageUrl)
+        assertEquals("Aeri", playing.smallText)
         assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", playing.detailsUrl)
         assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", playing.stateUrl)
         assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", playing.largeUrl)
@@ -213,7 +223,7 @@ class DiscordRpcServiceTest {
         assertTrue(playing.isPlaying)
 
         // 2. Paused with showWhenPaused = false -> clears card
-        val clearsBeforePause = fakeSdk.clearCalls
+        val clearsBeforePause = fakeSdk.clearCalls.get()
         service.updatePresence(
             title = "Song A",
             artist = "Artist A",
@@ -225,7 +235,7 @@ class DiscordRpcServiceTest {
             isPlaying = false,
             moving = false,
         )
-        waitUntil { fakeSdk.clearCalls > clearsBeforePause }
+        waitUntil { fakeSdk.clearCalls.get() > clearsBeforePause }
 
         // 3. Paused with showWhenPaused = true -> far-future timer + paused badge
         service.setShowWhenPaused(true)
@@ -304,7 +314,7 @@ class DiscordRpcServiceTest {
         assertEquals(0, hidden.statusDisplayType)
 
         // 6. Stopped & Error -> clear card even with showWhenPaused = true
-        val clearsBeforeStop = fakeSdk.clearCalls
+        val clearsBeforeStop = fakeSdk.clearCalls.get()
         service.updatePresence(
             title = "Song A",
             artist = "Artist A",
@@ -316,9 +326,9 @@ class DiscordRpcServiceTest {
             isPlaying = false,
             stopped = true,
         )
-        waitUntil { fakeSdk.clearCalls > clearsBeforeStop }
+        waitUntil { fakeSdk.clearCalls.get() > clearsBeforeStop }
 
-        val clearsBeforeError = fakeSdk.clearCalls
+        val clearsBeforeError = fakeSdk.clearCalls.get()
         service.updatePresence(
             title = "Song A",
             artist = "Artist A",
@@ -330,6 +340,6 @@ class DiscordRpcServiceTest {
             isPlaying = false,
             error = true,
         )
-        waitUntil { fakeSdk.clearCalls > clearsBeforeError }
+        waitUntil { fakeSdk.clearCalls.get() > clearsBeforeError }
     }
 }

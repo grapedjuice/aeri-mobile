@@ -305,7 +305,7 @@ tasks.register("packageDiscordComponent") {
                 public static native boolean nativeIsReady();
                 public static native void nativeSetActivity(
                     byte[] title, byte[] artist, byte[] album, byte[] appName,
-                    byte[] largeImageUrl, byte[] smallImageUrl, byte[] detailsUrl, byte[] stateUrl, byte[] largeUrl,
+                    byte[] largeImageUrl, byte[] smallImageUrl, byte[] smallText, byte[] detailsUrl, byte[] stateUrl, byte[] largeUrl,
                     byte[] buttonLabel, byte[] buttonUrl, byte[] button2Label, byte[] button2Url,
                     long startTimestampMs, long endTimestampMs, int statusDisplayType, boolean isPlaying
                 );

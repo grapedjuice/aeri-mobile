@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 enum class DiscordStatusText(@StringRes val labelRes: Int) {
@@ -123,14 +124,69 @@ class DiscordRpcService(
         val error: Boolean = false,
     )
 
+    private data class SentActivity(
+        val title: String,
+        val artist: String?,
+        val album: String?,
+        val appName: String?,
+        val largeImageUrl: String?,
+        val smallImageUrl: String?,
+        val smallText: String?,
+        val detailsUrl: String?,
+        val stateUrl: String?,
+        val largeUrl: String?,
+        val buttonLabel: String?,
+        val buttonUrl: String?,
+        val button2Label: String?,
+        val button2Url: String?,
+        val startTimestampMs: Long?,
+        val endTimestampMs: Long?,
+        val statusDisplayType: Int,
+        val isPlaying: Boolean,
+    ) {
+        fun same(other: SentActivity): Boolean {
+            fun near(a: Long?, b: Long?): Boolean = when {
+                a == null && b == null -> true
+                a != null && b != null -> kotlin.math.abs(a - b) < 2000L
+                else -> false
+            }
+            return title == other.title &&
+                artist == other.artist &&
+                album == other.album &&
+                appName == other.appName &&
+                largeImageUrl == other.largeImageUrl &&
+                smallImageUrl == other.smallImageUrl &&
+                smallText == other.smallText &&
+                detailsUrl == other.detailsUrl &&
+                stateUrl == other.stateUrl &&
+                largeUrl == other.largeUrl &&
+                buttonLabel == other.buttonLabel &&
+                buttonUrl == other.buttonUrl &&
+                button2Label == other.button2Label &&
+                button2Url == other.button2Url &&
+                near(startTimestampMs, other.startTimestampMs) &&
+                near(endTimestampMs, other.endTimestampMs) &&
+                statusDisplayType == other.statusDisplayType &&
+                isPlaying == other.isPlaying
+        }
+    }
+
     private var callbackJob: Job? = null
     private var downloadJob: Job? = null
+    private var downloadRetryJob: Job? = null
     private var refreshJob: Job? = null
     private var retryJob: Job? = null
     private var retryDelayMs = INITIAL_RETRY_DELAY_MS
+    private var downloadRetryDelayMs = INITIAL_DOWNLOAD_RETRY_MS
+    private var reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
+    private var nextReconnectAtMs = 0L
+    private var tokenRetryDelayMs = INITIAL_TOKEN_RETRY_MS
+    private var nextTokenCheckAtMs = 0L
+    private var nextTokenRenewalAttemptAtMs = 0L
     @Volatile
     private var sessionGeneration = 0L
     private var lastPlayback: PlaybackSnapshot? = null
+    private var lastSentActivity: SentActivity? = null
 
     val isConfigured: Boolean get() = applicationId != 0L
 
@@ -138,20 +194,32 @@ class DiscordRpcService(
     val state: StateFlow<DiscordRpcState> = _state.asStateFlow()
 
     init {
-        if (isConfigured && _state.value.enabled) {
-            ensureComponentAndStart()
+        if (isConfigured) {
+            scope.launch {
+                val authenticated = readSecret(VAULT_ACCESS_TOKEN) != null
+                val enabled = authenticated && prefs.getBoolean(KEY_ENABLED, false)
+                _state.update {
+                    it.copy(
+                        authenticated = authenticated,
+                        enabled = enabled,
+                        runtimeInstalled = runtimeManager.isInstalled(),
+                    )
+                }
+                if (enabled) {
+                    ensureComponentAndStart()
+                }
+            }
         }
     }
 
     private fun loadState(): DiscordRpcState {
-        val authenticated = isConfigured && readSecret(VAULT_ACCESS_TOKEN) != null
         return DiscordRpcState(
             configured = isConfigured,
-            authenticated = authenticated,
+            authenticated = false,
             accountName = prefs.getString(KEY_USER_NAME, null)?.takeIf { it.isNotBlank() && it != "null" },
             accountAvatar = prefs.getString(KEY_USER_AVATAR, null)?.takeIf { it.isNotBlank() && it != "null" },
-            enabled = authenticated && prefs.getBoolean(KEY_ENABLED, false),
-            runtimeInstalled = runtimeManager.isInstalled(),
+            enabled = false,
+            runtimeInstalled = false,
             showWhenPaused = prefs.getBoolean(KEY_SHOW_WHEN_PAUSED, false),
             hideDetails = prefs.getBoolean(KEY_HIDE_DETAILS, false),
             statusText = readEnum(KEY_STATUS_TEXT, DiscordStatusText.LINE_1),
@@ -181,6 +249,8 @@ class DiscordRpcService(
         if (!enabled) {
             downloadJob?.cancel()
             downloadJob = null
+            downloadRetryJob?.cancel()
+            downloadRetryJob = null
             prefs.edit().putBoolean(KEY_ENABLED, false).apply()
             _state.update { it.copy(enabled = false, busy = false, downloadProgress = null, error = null) }
             stop()
@@ -189,6 +259,9 @@ class DiscordRpcService(
         if (!_state.value.authenticated) return
         if (downloadJob?.isActive == true) return
         sessionGeneration++
+        downloadRetryJob?.cancel()
+        downloadRetryJob = null
+        downloadRetryDelayMs = INITIAL_DOWNLOAD_RETRY_MS
         prefs.edit().putBoolean(KEY_ENABLED, true).apply()
         _state.update { it.copy(enabled = true, error = null) }
         ensureComponentAndStart()
@@ -226,6 +299,7 @@ class DiscordRpcService(
     }
 
     private fun ensureComponentAndStart() {
+        if (downloadJob?.isActive == true) return
         val gen = sessionGeneration
         downloadJob = scope.launch {
             if (!runtimeManager.isInstalled()) {
@@ -236,10 +310,8 @@ class DiscordRpcService(
                     }
                 }.getOrElse { e ->
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    prefs.edit().putBoolean(KEY_ENABLED, false).apply()
                     _state.update {
                         it.copy(
-                            enabled = false,
                             busy = false,
                             downloadProgress = null,
                             error = e.message ?: app.getString(R.string.discord_error_download_failed),
@@ -248,15 +320,34 @@ class DiscordRpcService(
                     false
                 }
                 _state.update { it.copy(busy = false, downloadProgress = null, runtimeInstalled = runtimeManager.isInstalled()) }
-                if (!installed || sessionGeneration != gen) return@launch
+                if (!installed) {
+                    if (sessionGeneration == gen && _state.value.enabled) {
+                        scheduleComponentRetry(gen)
+                    }
+                    return@launch
+                }
+                downloadRetryDelayMs = INITIAL_DOWNLOAD_RETRY_MS
+                if (sessionGeneration != gen) return@launch
             }
             if (startIfReady()) {
                 refreshPresenceInternal()
                 delay(1500L)
                 refreshPresenceInternal()
-            } else if (_state.value.error == null) {
-                prefs.edit().putBoolean(KEY_ENABLED, false).apply()
-                _state.update { it.copy(enabled = false, error = app.getString(R.string.discord_error_load_failed)) }
+            } else if (_state.value.error == null && _state.value.enabled && sessionGeneration == gen) {
+                scheduleComponentRetry(gen)
+            }
+        }
+    }
+
+    private fun scheduleComponentRetry(gen: Long) {
+        if (downloadRetryJob?.isActive == true) return
+        val delayMs = downloadRetryDelayMs
+        downloadRetryDelayMs = (downloadRetryDelayMs * 2L).coerceAtMost(MAX_RETRY_DELAY_MS)
+        downloadRetryJob = scope.launch {
+            delay(delayMs)
+            downloadRetryJob = null
+            if (sessionGeneration == gen && _state.value.enabled) {
+                ensureComponentAndStart()
             }
         }
     }
@@ -358,11 +449,22 @@ class DiscordRpcService(
     }
 
     fun resetPreferences() {
-        prefs.edit().clear().putBoolean(KEY_ENABLED, _state.value.enabled).apply()
+        val prev = _state.value
+        val savedName = prefs.getString(KEY_USER_NAME, null)
+        val savedAvatar = prefs.getString(KEY_USER_AVATAR, null)
+        prefs.edit().clear().apply {
+            putBoolean(KEY_ENABLED, prev.enabled)
+            if (savedName != null) putString(KEY_USER_NAME, savedName)
+            if (savedAvatar != null) putString(KEY_USER_AVATAR, savedAvatar)
+        }.apply()
         _state.value = loadState().copy(
-            previewTitle = _state.value.previewTitle,
-            previewArtist = _state.value.previewArtist,
-            previewAlbum = _state.value.previewAlbum,
+            authenticated = prev.authenticated,
+            enabled = prev.enabled,
+            runtimeInstalled = prev.runtimeInstalled,
+            previewTitle = prev.previewTitle,
+            previewArtist = prev.previewArtist,
+            previewAlbum = prev.previewAlbum,
+            artistPicUrl = prev.artistPicUrl,
         )
         refreshPresence()
     }
@@ -472,54 +574,58 @@ class DiscordRpcService(
 
     fun startOAuth() {
         if (!isConfigured) return
-        val bytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
-        val verifier = android.util.Base64.encodeToString(
-            bytes,
-            android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
-        )
-        val stateBytes = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
-        val oauthState = android.util.Base64.encodeToString(
-            stateBytes,
-            android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
-        )
-        saveSecret(VAULT_PKCE_VERIFIER, verifier)
-        saveSecret(VAULT_PKCE_STATE, oauthState)
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
-            .digest(verifier.toByteArray(Charsets.US_ASCII))
-        val challenge = android.util.Base64.encodeToString(
-            digest,
-            android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
-        )
-        val redirect = android.net.Uri.encode("discord-$applicationId://authorize/callback")
-        val url = "https://discord.com/oauth2/authorize" +
-            "?client_id=$applicationId" +
-            "&response_type=code" +
-            "&redirect_uri=$redirect" +
-            "&scope=sdk.social_layer_presence" +
-            "&code_challenge=$challenge" +
-            "&code_challenge_method=S256" +
-            "&state=$oauthState"
-        if (!openInBrowser(app, url)) {
-            _state.update { it.copy(error = app.getString(R.string.discord_error_no_browser)) }
+        scope.launch {
+            val bytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+            val verifier = android.util.Base64.encodeToString(
+                bytes,
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+            )
+            val stateBytes = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+            val oauthState = android.util.Base64.encodeToString(
+                stateBytes,
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+            )
+            saveSecret(VAULT_PKCE_VERIFIER, verifier)
+            saveSecret(VAULT_PKCE_STATE, oauthState)
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(verifier.toByteArray(Charsets.US_ASCII))
+            val challenge = android.util.Base64.encodeToString(
+                digest,
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+            )
+            val redirect = android.net.Uri.encode("discord-$applicationId://authorize/callback")
+            val url = "https://discord.com/oauth2/authorize" +
+                "?client_id=$applicationId" +
+                "&response_type=code" +
+                "&redirect_uri=$redirect" +
+                "&scope=sdk.social_layer_presence" +
+                "&code_challenge=$challenge" +
+                "&code_challenge_method=S256" +
+                "&state=$oauthState"
+            val opened = withContext(Dispatchers.Main) { openInBrowser(app, url) }
+            if (!opened) {
+                _state.update { it.copy(error = app.getString(R.string.discord_error_no_browser)) }
+            }
         }
     }
 
     private enum class TokenExchangeResult {
         OK,
         UNAUTHORIZED,
+        STORAGE_ERROR,
         NETWORK_ERROR,
     }
 
     fun handleOAuthCallback(uri: android.net.Uri) {
         val code = uri.getQueryParameter("code") ?: return
         val returnedState = uri.getQueryParameter("state") ?: return
-        val expectedState = readSecret(VAULT_PKCE_STATE)
-        val verifier = readSecret(VAULT_PKCE_VERIFIER)
-        if (expectedState == null || verifier == null || returnedState != expectedState) {
-            _state.update { it.copy(error = app.getString(R.string.discord_error_state_mismatch)) }
-            return
-        }
         scope.launch {
+            val expectedState = readSecret(VAULT_PKCE_STATE)
+            val verifier = readSecret(VAULT_PKCE_VERIFIER)
+            if (expectedState == null || verifier == null || returnedState != expectedState) {
+                _state.update { it.copy(error = app.getString(R.string.discord_error_state_mismatch)) }
+                return@launch
+            }
             val gen = sessionGeneration
             _state.update { it.copy(busy = true, error = null) }
             val result = exchangeToken(
@@ -587,6 +693,10 @@ class DiscordRpcService(
                 (refreshToken != null && !saveSecret(VAULT_REFRESH_TOKEN, refreshToken))
             ) {
                 clearTokens()
+                return TokenExchangeResult.STORAGE_ERROR
+            }
+            if (expectedGen != null && sessionGeneration != expectedGen) {
+                clearTokens()
                 return TokenExchangeResult.NETWORK_ERROR
             }
             fetchDiscordUser(accessToken, expectedGen)
@@ -631,20 +741,37 @@ class DiscordRpcService(
         }
     }
 
-    private fun renewTokenIfNeeded(): Boolean {
+    private fun renewTokenIfNeeded(expectedGen: Long? = null): Boolean {
         val access = readSecret(VAULT_ACCESS_TOKEN) ?: return false
         val expiresAt = readSecret(VAULT_EXPIRES_AT)?.toLongOrNull() ?: 0L
-        if (expiresAt - System.currentTimeMillis() > TOKEN_RENEW_WINDOW_MS) return true
-        val refresh = readSecret(VAULT_REFRESH_TOKEN) ?: return true
+        val nowMs = System.currentTimeMillis()
+        val nowElapsed = SystemClock.elapsedRealtime()
+        if (expiresAt - nowMs > TOKEN_RENEW_WINDOW_MS) {
+            tokenRetryDelayMs = INITIAL_TOKEN_RETRY_MS
+            nextTokenRenewalAttemptAtMs = 0L
+            nextTokenCheckAtMs = nowElapsed + TOKEN_CHECK_INTERVAL_MS
+            return true
+        }
+        val refresh = readSecret(VAULT_REFRESH_TOKEN) ?: return expiresAt > nowMs
+        if (nowElapsed < nextTokenRenewalAttemptAtMs) {
+            return expiresAt > nowMs
+        }
         return when (
             exchangeToken(
                 "client_id=$applicationId" +
                     "&grant_type=refresh_token" +
                     "&refresh_token=${java.net.URLEncoder.encode(refresh, "UTF-8")}",
+                expectedGen = expectedGen,
             )
         ) {
-            TokenExchangeResult.OK -> true
-            TokenExchangeResult.UNAUTHORIZED -> {
+            TokenExchangeResult.OK -> {
+                tokenRetryDelayMs = INITIAL_TOKEN_RETRY_MS
+                nextTokenRenewalAttemptAtMs = 0L
+                nextTokenCheckAtMs = SystemClock.elapsedRealtime() + TOKEN_CHECK_INTERVAL_MS
+                true
+            }
+            TokenExchangeResult.UNAUTHORIZED, TokenExchangeResult.STORAGE_ERROR -> {
+                if (expectedGen != null && sessionGeneration != expectedGen) return false
                 clearTokens()
                 _state.update {
                     it.copy(
@@ -658,26 +785,36 @@ class DiscordRpcService(
                 false
             }
             TokenExchangeResult.NETWORK_ERROR -> {
-                // Offline or transient error: keep tokens and retry later.
-                access.isNotEmpty()
+                // Offline or transient error: keep tokens and retry with backoff.
+                val backoff = tokenRetryDelayMs
+                tokenRetryDelayMs = (tokenRetryDelayMs * 2L).coerceAtMost(TOKEN_CHECK_INTERVAL_MS)
+                val retryAt = SystemClock.elapsedRealtime() + backoff
+                nextTokenRenewalAttemptAtMs = retryAt
+                nextTokenCheckAtMs = retryAt
+                expiresAt > nowMs
             }
         }
     }
 
     fun disconnect() {
-        val access = readSecret(VAULT_ACCESS_TOKEN)
-        sessionGeneration++
+        val gen = ++sessionGeneration
         downloadJob?.cancel()
         downloadJob = null
+        downloadRetryJob?.cancel()
+        downloadRetryJob = null
         refreshJob?.cancel()
         refreshJob = null
         retryJob?.cancel()
         retryJob = null
         callbackJob?.cancel()
         callbackJob = null
-        clearTokens()
         lastPlayback = null
-        prefs.edit().putBoolean(KEY_ENABLED, false).apply()
+        lastSentActivity = null
+        prefs.edit()
+            .putBoolean(KEY_ENABLED, false)
+            .remove(KEY_USER_NAME)
+            .remove(KEY_USER_AVATAR)
+            .apply()
         _state.update {
             it.copy(
                 authenticated = false,
@@ -689,13 +826,9 @@ class DiscordRpcService(
                 error = null,
             )
         }
-        scope.launch {
-            sdk.clearActivity()
-            repeat(3) {
-                sdk.runCallbacks()
-                delay(100L)
-            }
-            sdk.dispose()
+        CoroutineScope(Dispatchers.IO).launch {
+            val access = readSecret(VAULT_ACCESS_TOKEN)
+            clearTokens()
             if (access != null) {
                 var conn: java.net.HttpURLConnection? = null
                 try {
@@ -715,9 +848,23 @@ class DiscordRpcService(
                 }
             }
         }
+        scope.launch {
+            if (sessionGeneration == gen) {
+                sdk.clearActivity()
+                repeat(3) {
+                    if (sessionGeneration != gen) return@repeat
+                    sdk.runCallbacks()
+                    delay(100L)
+                }
+                if (sessionGeneration == gen) {
+                    sdk.dispose()
+                }
+            }
+        }
     }
 
     private suspend fun clearAndStopCallbacks() {
+        lastSentActivity = null
         sdk.clearActivity()
         repeat(3) {
             sdk.runCallbacks()
@@ -818,12 +965,17 @@ class DiscordRpcService(
         }
         val b1 = resolveButton(current.firstButton)
         val b2 = resolveButton(current.secondButton)
-        val configuredBadge = if (current.hideDetails) null else when (current.badge) {
-            DiscordBadge.NONE -> null
-            DiscordBadge.ARTIST_PICTURE -> resolveArtistPic(snap) ?: snap.artworkUrl
-            DiscordBadge.APP_ICON -> APP_ICON_URL
+        val smallImg = if (!snap.isPlaying && !current.hideDetails) {
+            PAUSED_ICON_URL
+        } else if (current.hideDetails) {
+            null
+        } else {
+            when (current.badge) {
+                DiscordBadge.NONE -> null
+                DiscordBadge.ARTIST_PICTURE -> resolveArtistPic(snap) ?: snap.artworkUrl
+                DiscordBadge.APP_ICON -> APP_ICON_URL
+            }
         }
-        val smallImg = if (!snap.isPlaying && !current.hideDetails) configuredBadge ?: APP_ICON_URL else configuredBadge
         val statusDisplayType = when {
             current.hideDetails -> 0
             !snap.isPlaying -> if (line2Text != null) 1 else 0
@@ -836,18 +988,32 @@ class DiscordRpcService(
         }
         val songUrl = if (isPublicYouTube) "https://music.youtube.com/watch?v=${snap.mediaId}" else null
         if (!sdk.isReady()) {
+            lastSentActivity = null
             scheduleRetry()
             return
         }
         retryJob?.cancel()
         retryJob = null
-        sdk.setActivity(
-            title = line1Text.orEmpty(),
+        val titleToSend = if (!current.hideDetails && current.statusText == DiscordStatusText.BOTH) {
+            clamp(listOfNotNull(line1Text, line2Text).joinToString(" - ")) ?: line1Text.orEmpty()
+        } else {
+            line1Text.orEmpty()
+        }
+        val smallText = when {
+            current.hideDetails -> null
+            !snap.isPlaying -> app.getString(R.string.discord_paused)
+            current.badge == DiscordBadge.ARTIST_PICTURE -> clamp(snap.artist)
+            current.badge == DiscordBadge.APP_ICON -> clamp(current.appName) ?: DEFAULT_APP_NAME
+            else -> null
+        }
+        val candidate = SentActivity(
+            title = titleToSend,
             artist = line2Text,
             album = if (current.hideDetails) null else resolveField(current.line3),
             appName = clamp(current.appName) ?: DEFAULT_APP_NAME,
             largeImageUrl = if (!current.hideDetails && current.showArtwork) snap.artworkUrl else null,
             smallImageUrl = smallImg,
+            smallText = smallText,
             detailsUrl = if (!current.hideDetails && current.linkLine1) songUrl else null,
             stateUrl = if (!current.hideDetails && current.linkLine2) songUrl else null,
             largeUrl = if (!current.hideDetails && current.showArtwork && current.linkArtwork) songUrl else null,
@@ -859,6 +1025,28 @@ class DiscordRpcService(
             endTimestampMs = endMs,
             statusDisplayType = statusDisplayType,
             isPlaying = snap.isPlaying,
+        )
+        if (lastSentActivity?.same(candidate) == true) return
+        lastSentActivity = candidate
+        sdk.setActivity(
+            title = candidate.title,
+            artist = candidate.artist,
+            album = candidate.album,
+            appName = candidate.appName,
+            largeImageUrl = candidate.largeImageUrl,
+            smallImageUrl = candidate.smallImageUrl,
+            smallText = candidate.smallText,
+            detailsUrl = candidate.detailsUrl,
+            stateUrl = candidate.stateUrl,
+            largeUrl = candidate.largeUrl,
+            buttonLabel = candidate.buttonLabel,
+            buttonUrl = candidate.buttonUrl,
+            button2Label = candidate.button2Label,
+            button2Url = candidate.button2Url,
+            startTimestampMs = candidate.startTimestampMs,
+            endTimestampMs = candidate.endTimestampMs,
+            statusDisplayType = candidate.statusDisplayType,
+            isPlaying = candidate.isPlaying,
         )
         sdk.runCallbacks()
     }
@@ -880,7 +1068,9 @@ class DiscordRpcService(
         if (callbackJob?.isActive == true) return
         callbackJob = scope.launch {
             var wasReady = false
-            var lastTokenCheckMs = SystemClock.elapsedRealtime()
+            nextTokenCheckAtMs = SystemClock.elapsedRealtime() + TOKEN_CHECK_INTERVAL_MS
+            nextReconnectAtMs = SystemClock.elapsedRealtime() + INITIAL_RECONNECT_DELAY_MS
+            reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
             while (isActive) {
                 sdk.runCallbacks()
                 when (sdk.consumePresenceResult()) {
@@ -889,13 +1079,17 @@ class DiscordRpcService(
                         retryJob?.cancel()
                         retryJob = null
                     }
-                    -1 -> scheduleRetry()
+                    -1 -> {
+                        lastSentActivity = null
+                        scheduleRetry()
+                    }
                 }
                 val nowElapsed = SystemClock.elapsedRealtime()
-                if (nowElapsed - lastTokenCheckMs >= TOKEN_CHECK_INTERVAL_MS) {
-                    lastTokenCheckMs = nowElapsed
+                if (nowElapsed >= nextTokenCheckAtMs) {
+                    nextTokenCheckAtMs = nowElapsed + TOKEN_CHECK_INTERVAL_MS
+                    val gen = sessionGeneration
                     val prevAccess = readSecret(VAULT_ACCESS_TOKEN)
-                    if (_state.value.authenticated && renewTokenIfNeeded()) {
+                    if (_state.value.authenticated && renewTokenIfNeeded(gen) && sessionGeneration == gen) {
                         val nextAccess = readSecret(VAULT_ACCESS_TOKEN)
                         if (nextAccess != null && nextAccess != prevAccess) {
                             sdk.updateToken(nextAccess)
@@ -903,9 +1097,22 @@ class DiscordRpcService(
                     }
                 }
                 val ready = sdk.isReady()
-                if (ready && !wasReady && lastPlayback != null) {
-                    retryDelayMs = INITIAL_RETRY_DELAY_MS
-                    refreshPresenceInternal()
+                if (ready) {
+                    reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
+                    nextReconnectAtMs = nowElapsed + INITIAL_RECONNECT_DELAY_MS
+                    if (!wasReady && lastPlayback != null) {
+                        lastSentActivity = null
+                        retryDelayMs = INITIAL_RETRY_DELAY_MS
+                        refreshPresenceInternal()
+                    }
+                } else if (_state.value.authenticated && nowElapsed >= nextReconnectAtMs) {
+                    val gen = sessionGeneration
+                    val delayMs = reconnectDelayMs
+                    reconnectDelayMs = (reconnectDelayMs * 2L).coerceAtMost(MAX_RETRY_DELAY_MS)
+                    nextReconnectAtMs = nowElapsed + delayMs
+                    if (renewTokenIfNeeded(gen) && sessionGeneration == gen) {
+                        readSecret(VAULT_ACCESS_TOKEN)?.let { sdk.updateToken(it) }
+                    }
                 }
                 wasReady = ready
                 delay(CALLBACK_INTERVAL_MS)
@@ -915,8 +1122,10 @@ class DiscordRpcService(
 
     private fun startIfReady(): Boolean {
         val current = _state.value
+        val gen = sessionGeneration
         if (!isConfigured || !current.enabled) return false
-        if (current.authenticated && !renewTokenIfNeeded()) return false
+        if (current.authenticated && !renewTokenIfNeeded(gen)) return false
+        if (sessionGeneration != gen) return false
         if (!sdk.load(app) || !sdk.initialize(applicationId)) return false
         _state.update { it.copy(runtimeInstalled = true) }
         readSecret(VAULT_ACCESS_TOKEN)?.let { token ->
@@ -942,6 +1151,7 @@ class DiscordRpcService(
 
     private fun stop() {
         val gen = ++sessionGeneration
+        lastSentActivity = null
         refreshJob?.cancel()
         refreshJob = null
         retryJob?.cancel()
@@ -1007,9 +1217,6 @@ class DiscordRpcService(
                 instance ?: DiscordRpcService(context).also { instance = it }
             }
 
-        fun componentUrl(abi: String): String =
-            "https://github.com/grapedjuice/aeri-mobile/releases/latest/download/discord-rpc-$abi.zip"
-
         private const val PREFS_NAME = "discord_rpc"
         private const val KEY_ENABLED = "enabled"
         private const val KEY_SHOW_WHEN_PAUSED = "show_when_paused"
@@ -1036,13 +1243,16 @@ class DiscordRpcService(
         private const val VAULT_PKCE_VERIFIER = "discord_pkce_verifier"
         private const val VAULT_PKCE_STATE = "discord_pkce_state"
         private const val TOKEN_RENEW_WINDOW_MS = 24L * 60L * 60L * 1000L
+        private const val INITIAL_TOKEN_RETRY_MS = 30_000L
         private const val TOKEN_CHECK_INTERVAL_MS = 15L * 60L * 1000L
         private const val CALLBACK_INTERVAL_MS = 250L
         private const val INITIAL_RETRY_DELAY_MS = 1_000L
+        private const val INITIAL_DOWNLOAD_RETRY_MS = 5_000L
+        private const val INITIAL_RECONNECT_DELAY_MS = 5_000L
         private const val MAX_RETRY_DELAY_MS = 60_000L
         private const val MAX_FIELD_LEN = 128
-        private val YOUTUBE_ID_RE = Regex("^[A-Za-z0-9_-]{11}$")
         private const val DEFAULT_APP_NAME = "Aeri"
         private const val APP_ICON_URL = "https://raw.githubusercontent.com/grapedjuice/aeri-mobile/main/docs/readme/icon.png"
+        private const val PAUSED_ICON_URL = "https://img.icons8.com/ios-filled/100/ffffff/pause--v1.png"
     }
 }

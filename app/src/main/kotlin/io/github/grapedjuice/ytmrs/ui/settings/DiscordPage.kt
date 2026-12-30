@@ -197,9 +197,9 @@ internal fun DiscordPage(model: AppModel) {
             NavRow(Icons.Refresh, stringResource(R.string.discord_reset), stringResource(R.string.discord_reset_detail)) { c.discord.resetPreferences() }
         }
         Group(stringResource(R.string.discord_preview)) {
-                val sampleTitle = playerState.title ?: "Song title"
-                val sampleArtist = playerState.artist ?: "Artist"
-                val sampleAlbum = discordState.previewAlbum?.ifBlank { null } ?: "Album"
+                val sampleTitle = playerState.title ?: stringResource(R.string.discord_field_song_title)
+                val sampleArtist = playerState.artist ?: stringResource(R.string.discord_field_artist)
+                val sampleAlbum = discordState.previewAlbum?.ifBlank { null } ?: stringResource(R.string.discord_field_album)
                 fun fieldText(field: DiscordLineField): String? = when (field) {
                     DiscordLineField.NONE -> null
                     DiscordLineField.SONG_TITLE -> sampleTitle
@@ -209,8 +209,8 @@ internal fun DiscordPage(model: AppModel) {
                 val line1Text = fieldText(discordState.line1)
                 val line2Text = fieldText(discordState.line2)
                 val line3Text = fieldText(discordState.line3)
-                val appLabel = discordState.appName.ifBlank { "Aeri" }
-                val headerText = "Listening to $appLabel"
+                val appLabel = discordState.appName.ifBlank { stringResource(R.string.app_name) }
+                val headerText = stringResource(R.string.discord_listening_to, appLabel)
                 var posMs by remember(playerState.mediaId, playerState.isPlaying) { mutableStateOf(ui.player.positionMs().coerceAtLeast(0L)) }
                 LaunchedEffect(playerState.mediaId, playerState.isPlaying) {
                     while (true) {

@@ -51,6 +51,12 @@ internal class PlayingNowPart(private val context: Context, private val services
         // An empty player keeps the last song in PlayingNowStore: the saved queue is on its way back, or Play brings it.
         val now = now()
         if (now == null) {
+            store.now.value?.stopped()?.let { stopped ->
+                if (stopped != store.now.value) {
+                    store.publish(stopped)
+                    YtmServices.onPlayingNow?.invoke(context)
+                }
+            }
             YtmServices.onDiscordPlayback?.invoke(context, null)
             return
         }
