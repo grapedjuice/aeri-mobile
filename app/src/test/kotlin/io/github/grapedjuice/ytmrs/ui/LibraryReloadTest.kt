@@ -581,6 +581,167 @@ class LibraryReloadTest {
     // ------------------------------------------------------------------ liked songs
 
     @Test
+    fun likedSongsShowBeforeTheLastPageAndRetryWhereTheyStopped() {
+        server.paged = true
+        server.hold("more/one")
+        server.refused += "more"
+        open()
+        until("No continuation") { server.times("more/one") == 1 }
+        model.services.offline.likedIds.set(listOf("kept"))
+        assertEquals(Load.Loading, remote.liked)
+        assertEquals(listOf("one-first-liked"), remote.likedPreview?.map { it.id })
+        assertTrue(likes.isLiked("one-first-liked"))
+        assertEquals(false, field(likes, "listed").get(likes))
+        server.release("more/one")
+        loaded("remoteJob")
+        assertTrue(remote.liked is Load.Failed)
+        assertEquals(listOf("kept"), keptLiked())
+        assertEquals(listOf("one-first-liked"), remote.likedPreview?.map { it.id })
+
+        server.refused -= "more"
+        library.retryFailed()
+        loaded("remoteJob")
+        val all = listOf("one-first-liked", "one-first-last")
+        assertEquals(all, ids(remote.liked))
+        assertEquals(all, keptLiked())
+        assertNull(remote.likedPreview)
+        assertEquals(1, server.times("liked/one"))
+        assertEquals(2, server.times("more/one"))
+    }
+
+    @Test
+    fun confirmedEditsWinOverALateLikedPage() {
+        server.paged = true
+        server.hold("more/one")
+        open()
+        until("No continuation") { server.times("more/one") == 1 }
+        ended(started(scopeOf(likes)) { library.toggleLike(Track("one-first-liked", "Old")) {} })
+        ended(started(scopeOf(likes)) { library.toggleLike(Track("new", "New")) {} })
+        until("Edits missing") { remote.likedPreview?.map { it.id } == listOf("new") }
+        server.release("more/one")
+        loaded("remoteJob")
+        val all = listOf("new", "one-first-last")
+        assertEquals(all, ids(remote.liked))
+        assertEquals(all.toSet(), likes.onAccount.value)
+        assertEquals(all, keptLiked())
+    }
+
+    @Test
+    fun aLikedPageOverridesAnEarlierNegativeLookup() {
+        server.paged = true
+        server.hold("liked/one", "more/one")
+        open()
+        val id = "one-first-liked"
+        ended(started(scopeOf(likes)) { likes.lookUpLike(id) })
+        assertEquals(1, server.times("lookup/one"))
+        assertTrue(!likes.isLiked(id))
+        server.release("liked/one")
+        until("No continuation") { server.times("more/one") == 1 }
+        assertTrue(likes.isLiked(id))
+        server.releaseAll()
+        loaded("remoteJob")
+        assertTrue(likes.isLiked(id))
+    }
+
+    @Test
+    fun aDislikeDuringTheReadStaysOutOfTheListAndOfflineIds() {
+        server.paged = true
+        server.hold("more/one")
+        open()
+        until("No continuation") { server.times("more/one") == 1 }
+        val song = remote.likedPreview!!.single()
+        ended(started(scopeOf(likes)) { library.toggleDislike(song, {}) })
+        assertEquals(1, server.times("dislike/one"))
+        assertTrue(remote.likedPreview!!.isEmpty())
+        server.releaseAll()
+        loaded("remoteJob")
+        assertEquals(listOf("one-first-last"), ids(remote.liked))
+        assertEquals(listOf("one-first-last"), keptLiked())
+        assertTrue(!likes.isLiked(song.id) && likes.isDisliked(song.id))
+    }
+
+    @Test
+    fun aLongListContinuesPastFiftyContinuationsWithoutRetry() {
+        server.paged = true
+        server.extraPages = InnerTube.MAX_PLAYLIST_PAGES
+        openLoaded()
+        assertEquals(InnerTube.MAX_PLAYLIST_PAGES + 1, server.times("more/one"))
+        assertEquals(InnerTube.MAX_PLAYLIST_PAGES + 2, ids(remote.liked)?.size)
+        assertEquals(ids(remote.liked), keptLiked())
+    }
+
+    @Test
+    fun aRefusedLikeLetsTheNextPageSetTheHeart() {
+        server.paged = true
+        server.hold("more/one")
+        open()
+        until("No continuation") { server.times("more/one") == 1 }
+        val song = Track("one-first-last", "Last")
+        server.refused += "like"
+        ended(started(scopeOf(likes)) { library.toggleLike(song) {} })
+        assertTrue(!likes.isLiked(song.id))
+        server.releaseAll()
+        loaded("remoteJob")
+        assertTrue(likes.isLiked(song.id))
+    }
+
+    @Test
+    fun twoRefusedEditsRestoreTheLastConfirmedState() {
+        openLoaded()
+        val song = Track("new", "New")
+        server.refused += "like"
+        server.hold("like/one")
+        val edits = started(scopeOf(likes)) {
+            library.toggleLike(song) {}
+            library.toggleLike(song) {}
+        }
+        server.releaseAll()
+        ended(edits)
+        assertTrue(!likes.isLiked(song.id))
+        likes.accountPage(listOf(song.id))
+        assertTrue(likes.isLiked(song.id))
+    }
+
+    @Test
+    fun aFailedLikeCannotUndoANewerDislikeOrLetAPageOverrideIt() {
+        openLoaded()
+        val song = Track("new", "New")
+        server.refused += "like"
+        server.hold("like/one", "dislike/one")
+        val edits = started(scopeOf(likes)) {
+            library.toggleLike(song) {}
+            library.toggleDislike(song, {})
+        }
+        server.release("like/one")
+        until("No dislike") { server.times("dislike/one") == 1 }
+        likes.accountPage(listOf(song.id))
+        assertTrue(likes.isDisliked(song.id) && !likes.isLiked(song.id))
+        server.releaseAll()
+        ended(edits)
+        likes.accountPage(listOf(song.id))
+        assertTrue(likes.isDisliked(song.id) && !likes.isLiked(song.id))
+    }
+
+    @Test
+    fun aChannelSwitchCancelsTheContinuationAndDropsThePreview() {
+        server.paged = true
+        server.hold("more/one", "liked/two")
+        open()
+        until("No continuation") { server.times("more/one") == 1 }
+        val old = job("remoteJob")!!
+        switchChannel()
+        assertTrue(old.isCancelled)
+        assertNull(remote.likedPreview)
+        server.paged = false
+        server.releaseAll()
+        loaded("remoteJob")
+        ended(listOf(old))
+        assertEquals(listOf("two-first-liked"), ids(remote.liked))
+        assertEquals(listOf("two-first-liked"), keptLiked())
+        assertEquals(setOf("two-first-liked"), likes.onAccount.value)
+    }
+
+    @Test
     fun aSavedSessionReadLateKeepsTheLikedIds() {
         open(signedIn = false)
         model.services.offline.likedIds.set(listOf("kept-liked"))
@@ -649,7 +810,7 @@ class LibraryReloadTest {
  * ("one", the account's own, or "two") and [edition]. What it was asked for is in [asked] as
  * "part/channel".
  */
-private class MadeUpServer : Interceptor {
+internal class MadeUpServer : Interceptor {
     val asked = CopyOnWriteArrayList<String>()
 
     /** Parts that are turned down while in here. */
@@ -658,6 +819,9 @@ private class MadeUpServer : Interceptor {
     /** Parts whose request doesn't get through while in here. */
     val broken: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    @Volatile var paged = false
+    @Volatile var offline = false
+    @Volatile var extraPages = 0
     @Volatile var edition = "first"
 
     private val gates = ConcurrentHashMap<String, CountDownLatch>()
@@ -692,7 +856,12 @@ private class MadeUpServer : Interceptor {
             gate?.await(10, TimeUnit.SECONDS)
             if (part in broken) throw UnknownHostException("made up")
         }
+        if (part == "more" && offline) throw java.net.ConnectException()
         val text = when {
+            part == "more" && times("more/$who") <= extraPages -> {
+                val n = times("more/$who")
+                """{"continuationContents":{"musicPlaylistShelfContinuation":{"contents":[${row("song-$n")}],"continuations":[{"nextContinuationData":{"continuation":"liked-more-$n"}}]}}}"""
+            }
             part != null -> answer(part, "$who $edition")
             request.url.host == "music.youtube.com" && request.url.encodedPath == "/" -> PAGE
             else -> "{}"
@@ -708,12 +877,15 @@ private class MadeUpServer : Interceptor {
     }
 
     private fun part(path: String, body: String): String? = when {
+        path.endsWith("/next") && "one-first-liked" in body -> "lookup"
+        path.endsWith("/like/dislike") -> "dislike"
         path.endsWith("/like/like") || path.endsWith("/like/removelike") -> "like"
         path.endsWith("/delete_privately_owned_entity") -> "delete " + body.substringAfter("\"entityId\":\"").substringBefore('"')
         !path.endsWith("/browse") -> null
         "4qmFsgIrEhdGRW11c2ljX2xpa2VkX3BsYXlsaXN0cx" in body -> "playlists"
         "4qmFsgIoEhRGRW11c2ljX2xpa2VkX2FsYnVtcx" in body -> "albums"
         "\"VLLM\"" in body -> "liked"
+        "liked-more" in body -> "more"
         "\"FEmusic_library_corpus_artists\"" in body -> "artists"
         "\"FEmusic_history\"" in body -> "history"
         "\"${Uploads.TRACKS}\"" in body -> "uploads"
@@ -724,10 +896,13 @@ private class MadeUpServer : Interceptor {
     /** [from] is the channel and the edition, as in "one first". */
     private fun answer(part: String, from: String): String {
         val id = from.replace(' ', '-')
+        val next = if (paged) ""","continuations":[{"nextContinuationData":{"continuation":"liked-more"}}]""" else ""
         return when (part) {
+            "lookup" -> """{"playerOverlays":{"playerOverlayRenderer":{"actions":[{"likeButtonRenderer":{"target":{"videoId":"one-first-liked"},"likeStatus":"INDIFFERENT"}}]}}}"""
+            "more" -> """{"continuationContents":{"musicPlaylistShelfContinuation":{"contents":[${row("$id-liked")},${row("$id-last")}]}}}"""
             "liked" -> """{"contents":{"twoColumnBrowseResultsRenderer":{""" +
                 tabs("""{"musicResponsiveHeaderRenderer":{"title":${runs("Liked Music")}}}""") +
-                ""","secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"contents":[${row("$id-liked")}]}}]}}}}}"""
+                ""","secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"contents":[${row("$id-liked")}]$next}}]}}}}}"""
             "playlists", "albums" -> """{"continuationContents":{"sectionListContinuation":{"contents":[""" +
                 """{"gridRenderer":{"items":[${card("$from ${part.removeSuffix("s")}")}]}}]}}}"""
             "uploads" -> """{"contents":{"singleColumnBrowseResultsRenderer":{""" +

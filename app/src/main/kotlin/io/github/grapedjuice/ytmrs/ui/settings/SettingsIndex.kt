@@ -153,6 +153,8 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Theme, R.string.theme_motion, "moving background blurred cover flowing animation"),
     SettingEntry(SettingsPage.Theme, R.string.dim_bright, "cover art darker white pictures"),
     SettingEntry(SettingsPage.Theme, R.string.hide_covers, "cover art pictures images text only"),
+    SettingEntry(SettingsPage.Theme, R.string.animated_covers, "cover moving motion video clips album art"),
+    SettingEntry(SettingsPage.Theme, R.string.clips_on_wifi, "animated covers clips video wifi mobile data cellular", under = R.string.animated_covers, or = R.string.animated_covers),
 
     // Motion
     SettingEntry(SettingsPage.Motion, R.string.animation_speed, "animations faster slower off"),

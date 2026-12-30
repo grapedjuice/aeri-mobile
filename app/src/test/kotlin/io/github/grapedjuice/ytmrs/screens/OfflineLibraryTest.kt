@@ -683,6 +683,32 @@ class OfflineLibraryTest : OfflineScreens() {
         assertTrue(!there(retry))
     }
 
+    /** The Downloads playlist is on this tab from the first download on, and opens its page. */
+    @Test
+    fun theDownloadsPlaylist() {
+        app(playlists = false, likes = false)
+        library(LibChip.Playlists)
+        pick(LibChip.Playlists)
+        assertTrue("It says nothing is downloaded over the Downloads playlist", !there(nothing))
+        screen.onNodeWithText(string(R.string.offline_notice)).assertExists()
+        // On a network without internet nothing asks again by itself.
+        online(true)
+        failAll(R.string.error_offline)
+        settle()
+        screen.onNodeWithText(line).assertExists()
+        screen.onNodeWithText(retry).assertExists()
+        screen.onNodeWithText("Downloads").performClick()
+        assertEquals(Route.Downloads, model.nav.top.route)
+    }
+
+    @Test
+    fun noDownloadsPlaylistWithoutDownloads() {
+        app(signedIn = false, downloads = false)
+        library(LibChip.Playlists)
+        pick(LibChip.Playlists)
+        assertTrue(!there("Downloads"))
+    }
+
     /** Liked songs is one of the lists on this tab, and two of its songs are on the phone. */
     @Test
     fun likedSongsOnThePhoneAreNotNothing() {

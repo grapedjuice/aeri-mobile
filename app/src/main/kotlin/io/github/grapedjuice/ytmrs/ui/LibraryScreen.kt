@@ -255,7 +255,9 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val uploadsLoad = shown.uploads
     // The chip shows downloads, and whether there are any of its kind.
     val downloadsShown = chip in shown.off
-    val noneKept = chip in shown.none
+    // The Downloads playlist's songs.
+    val onPhone = remember(downloaded, content) { content.tracks(downloaded.map { it.track }) }
+    val noneKept = chip in shown.none && !(chip == LibChip.Playlists && onPhone.isNotEmpty())
     val retry: () -> Unit = {
         when (chip) {
             LibChip.Podcasts -> lib.loadPodcasts(again = true)
@@ -434,6 +436,20 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                             ) { ui.go(Route.Liked) },
                         )
                     }
+                    // Nothing to open before the first download.
+                    if (onPhone.isNotEmpty() && matches(ui.string(R.string.shortcut_downloads))) {
+                        add(
+                            LibItem(
+                                "downloads", ui.string(R.string.shortcut_downloads),
+                                ui.string(R.string.auto_playlist_count, ui.plural(R.plurals.songs_count, onPhone.size, onPhone.size)),
+                                emptyList(), art = { m -> DownloadsArt(m) }, onPhone = phone.all(onPhone),
+                                onLong = {
+                                    val name = ui.string(R.string.shortcut_downloads)
+                                    ui.openActions(songsMenu(ui, name, onPhone, PlaySource(SourceKind.Playlist, name)) { m -> DownloadsArt(m) })
+                                },
+                            ) { ui.go(Route.Downloads) },
+                        )
+                    }
                     if (matches(ui.string(R.string.history))) {
                         add(
                             LibItem(
@@ -609,7 +625,7 @@ private class RowNames {
     fun at(item: Int): String? = names.getOrNull(item - first)
 
     private companion object {
-        val OWN = setOf("new", "liked", "history")
+        val OWN = setOf("new", "liked", "downloads", "history")
     }
 }
 
@@ -841,6 +857,14 @@ private val LikedViolet = Color(0xFF9B6BFF)
 /** What it has under the status bar: at the right it is half way to its second color. */
 private val LikedTop = UnderBar.Painted(LikedPink, Palette.mix(LikedPink, LikedViolet, 0.5f))
 
+/** The Downloads playlist's art: the arrow on the accent's soft color. */
+@Composable
+private fun DownloadsArt(modifier: Modifier) {
+    Box(modifier.background(Ytm.accentSoft), contentAlignment = Alignment.Center) {
+        Icon(Icons.Download, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.fillMaxSize(0.42f))
+    }
+}
+
 /** Recently played's art: the clock on the accent's soft color. */
 @Composable
 fun HistoryArt(modifier: Modifier) {
@@ -946,14 +970,20 @@ fun LikedPage(entry: Entry, model: AppModel) {
     val off = signedIn && offlinePart(remote.liked, online)
     val down = remember(kept, likedIds, off) { if (off) kept.liked(likedIds) else emptyList() }
     ReloadWhenBack(signedIn && remote.liked is Load.Failed) { lib.retryFailed() }
+    // Offline, the playable list comes from the saved ids, even beyond the preview.
+    val preview = remote.likedPreview?.takeIf { signedIn && down.isEmpty() }
     val load: Load<List<Track>> = when {
         !signedIn -> Load.Ready(local)
-        down.isNotEmpty() -> Load.Ready(down)
+        down.isNotEmpty() && remote.likedPreview == null -> Load.Ready(down)
+        !online && remote.liked is Load.Failed -> Load.Failed(R.string.error_offline)
         else -> remote.liked
     }
-    val tracks = (load as? Load.Ready)?.value
+    val tracks = down.ifEmpty { preview ?: (load as? Load.Ready)?.value }
     val title = stringResource(R.string.liked_songs)
-    val meta = tracks?.let { listOf(stringResource(R.string.auto_playlist), pluralString(R.plurals.songs_count, it.size, it.size)).joinToString(" · ") }.orEmpty()
+    val meta = tracks?.let {
+        val kind = stringResource(R.string.auto_playlist)
+        if (preview != null) kind else "$kind · ${pluralString(R.plurals.songs_count, it.size, it.size)}"
+    }.orEmpty()
     val c = tracks?.let { l ->
         Collection(
             title = title, thumbs = emptyList(), by = emptyList(), meta = meta, description = null,
@@ -969,11 +999,53 @@ fun LikedPage(entry: Entry, model: AppModel) {
             empty = stringResource(R.string.no_liked_songs),
             emptyTitle = stringResource(R.string.no_liked_yet),
             emptyIcon = Icons.Heart,
-            download = Downloadable(if (signedIn) "LM" else null) { l },
+            download = if (preview != null) null else Downloadable(if (signedIn) "LM" else null) { l },
             downloadsOnly = down.isNotEmpty(),
         )
     }
-    CollectionScreen(entry, title, emptyList(), c, load, hasMore = false, failedMore = false, busy = false, onMore = {}, onRetry = { lib.loadRemote() })
+    // A previous account's selection and asynchronously sorted rows belong to that account.
+    val epoch by model.account.epoch.collectAsState()
+    androidx.compose.runtime.key(epoch, down.isNotEmpty()) {
+        CollectionScreen(
+            entry, title, emptyList(), c, load,
+            hasMore = preview != null, failedMore = remote.likedPreview != null && load is Load.Failed,
+            busy = preview != null && load is Load.Loading,
+            onMore = { lib.retryFailed() }, onRetry = { lib.loadRemote() }, preview = preview != null,
+        )
+    }
+}
+
+/** Every downloaded song as one playlist, the latest first: swipe one away to take it off the phone. */
+@Composable
+fun DownloadsPage(entry: Entry, model: AppModel) {
+    val ui = LocalUi.current
+    val ready by ui.offline.ready.collectAsState()
+    val downloaded by ui.offline.index.entries.collectAsState()
+    val online by model.services.online.collectAsState()
+    val content = LocalContentFilter.current.withVideos()
+    val tracks = remember(downloaded, content) { content.tracks(downloaded.map { it.track }) }
+    val title = stringResource(R.string.shortcut_downloads)
+    val c = if (!ready) null else Collection(
+        title = title, thumbs = emptyList(), by = emptyList(),
+        meta = listOf(stringResource(R.string.auto_playlist), pluralString(R.plurals.songs_count, tracks.size, tracks.size)).joinToString(" · "),
+        description = null, tracks = tracks, numbered = false, more = emptyList(),
+        source = PlaySource(SourceKind.Playlist, title),
+        sortId = "downloads",
+        radio = null, shareUrl = null,
+        art = { m -> DownloadsArt(m) },
+        editing = Editing(
+            remove = { _, t -> ui.removeDownload(t) },
+            removeAll = { l -> ui.removeDownloads(l.map { it.id }, ui.plural(R.plurals.remove_n_downloads_body, l.size, l.size)) },
+            move = null,
+        ),
+        empty = stringResource(R.string.no_downloads),
+        emptyTitle = stringResource(R.string.no_downloads_yet),
+        emptyIcon = Icons.Download,
+        download = Downloadable(null, removeBody = pluralString(R.plurals.remove_all_downloads_body, tracks.size, tracks.size)) { tracks },
+        downloadsOnly = !online,
+    )
+    val load: Load<Unit> = if (ready) Load.Ready(Unit) else Load.Loading
+    CollectionScreen(entry, title, emptyList(), c, load, hasMore = false, failedMore = false, busy = false, onMore = {}, onRetry = {})
 }
 
 /** A playlist on the phone: swipe a song away (with Undo), drag its grip to move it, rename or delete it from the menu. */

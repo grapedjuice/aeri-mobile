@@ -52,7 +52,7 @@ private fun StoragePage(model: AppModel) {
     val dlQuality by prefs.downloadQuality.collectAsState()
     val dlLiked by prefs.downloadLiked.collectAsState()
     LaunchedEffect(round) {
-        images = withContext(Dispatchers.IO) { SingletonImageLoader.get(context).diskCache?.size ?: 0L }
+        images = withContext(Dispatchers.IO) { SingletonImageLoader.get(context).diskCache?.size ?: 0L } + model.coverClips.bytes()
         lyrics = model.lyrics.cacheBytes()
     }
     // Again once removed files are gone from the disk (that lands after the list changes).
@@ -97,6 +97,7 @@ private fun StoragePage(model: AppModel) {
                         val loader = SingletonImageLoader.get(context)
                         loader.memoryCache?.clear()
                         withContext(Dispatchers.IO) { loader.diskCache?.clear() }
+                        model.coverClips.clear()
                         round++
                         ui.toast(ui.string(R.string.toast_cache_cleared))
                     }
