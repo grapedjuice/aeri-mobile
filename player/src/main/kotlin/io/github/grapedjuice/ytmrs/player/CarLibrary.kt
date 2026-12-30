@@ -24,6 +24,38 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** The songs of a list, all of them ([CarFilter] says which the car has), and what the queue says it plays from. [own]: the listener put it together. */
 internal class CarSongs(val tracks: List<Track>, val source: PlaySource?, val own: Boolean = false)
 
+/** One group of what the car lists for a search, under the string [title]: songs, or else cards. */
+internal class SearchGroup(val title: Int, val songs: List<Track> = emptyList(), val cards: List<Card> = emptyList())
+
+private const val SONGS_FOUND = 20
+private const val CARDS_FOUND = 6
+
+/**
+ * What [r] found, in the groups and the order the car lists them. YouTube Music's Top result, when
+ * [limits] offers it, is first in its group, and that group goes first.
+ */
+internal fun searchGroups(r: SearchResults, limits: CarFilter): List<SearchGroup> {
+    val lead = r.lead?.takeIf { limits.offers(it) }
+    val song = (lead?.target as? Target.Song)?.track
+    fun cards(title: Int, found: List<Card>, top: Card?) =
+        SearchGroup(title, cards = (listOfNotNull(top) + found.filter { it.target != top?.target }).take(CARDS_FOUND))
+    val groups = listOf(
+        SearchGroup(R.string.car_songs, songs = (listOfNotNull(song) + r.songs.filter { limits.offers(it) && it.id != song?.id }).take(SONGS_FOUND)),
+        cards(R.string.car_artists, r.artists, lead?.takeIf { it.target is Target.Artist }),
+        cards(R.string.car_albums, r.albums, lead?.takeIf { it.target is Target.Album }),
+        cards(R.string.car_playlists, (r.playlists + r.community).distinctBy { it.target }, lead?.takeIf { it.target is Target.Playlist }),
+    )
+    val first = when (lead?.target) {
+        null -> null
+        is Target.Song -> R.string.car_songs
+        is Target.Artist -> R.string.car_artists
+        is Target.Album -> R.string.car_albums
+        is Target.Playlist -> R.string.car_playlists
+    }
+    // The sort keeps the order of the others.
+    return groups.filter { it.songs.isNotEmpty() || it.cards.isNotEmpty() }.sortedByDescending { it.title == first }
+}
+
 /**
  * What the car browses: Home, the library, the liked songs and the downloads, and the lists in
  * them. It asks YouTube Music only for what the car opens. Signed out, or with no connection,
@@ -176,8 +208,8 @@ internal class CarLibrary(private val context: Context, private val services: Yt
 
     /** The songs of [list], as many as the car lists ([CarPages.MOST]); [everything] has the rest. */
     suspend fun songs(list: String): CarSongs =
-        // Home's shelves are kept already, and what is left out of them can change meanwhile.
-        if (list == CarIds.HOME) read(list) else lists.get(list, if (CarIds.kind(list) in ON_THE_PHONE) SOON_MS else KEEP_MS) { read(list) }
+        // Home's shelves are kept already, and what is left out of them can change meanwhile. So is a search, when it may be.
+        if (list == CarIds.HOME || CarIds.kind(list) == CarIds.SEARCH) read(list) else lists.get(list, if (CarIds.kind(list) in ON_THE_PHONE) SOON_MS else KEEP_MS) { read(list) }
 
     private suspend fun read(list: String): CarSongs {
         settled()
@@ -206,7 +238,11 @@ internal class CarLibrary(private val context: Context, private val services: Yt
             CarIds.ALBUM -> api.album(id).let { CarSongs(it.tracks, PlaySource(SourceKind.Album, it.title, id, it.artists)) }
             CarIds.ARTIST -> artistPage(id).let { CarSongs(it.topSongs, PlaySource(SourceKind.Artist, it.name, it.id, listOf(Link(it.name, it.id)))) }
             CarIds.HOME -> limits.let { l -> CarSongs(shelves().flatMap { songsOf(it) }.filter { l.offers(it) }, null) }
-            CarIds.SEARCH -> CarSongs(search(id).songs, null)
+            // The Top result's song is one of them, so a press finds it.
+            CarIds.SEARCH -> search(id).let { r ->
+                val top = (r.lead?.target as? Target.Song)?.track
+                CarSongs(listOfNotNull(top) + r.songs.filter { it.id != top?.id }, null)
+            }
             else -> CarSongs(emptyList(), null)
         }
     }
@@ -285,13 +321,18 @@ internal class CarLibrary(private val context: Context, private val services: Yt
     suspend fun search(query: String): SearchResults {
         val q = query.trim()
         if (q.isEmpty() || !services.online.value) return SearchResults(q, downloads(q), emptyList(), emptyList(), emptyList(), emptyList())
-        return searches.get(q, KEEP_MS) { api.search(q) }
+        // Without its own answer there may be a Top result still: the next time asks again.
+        return searches.get(q, KEEP_MS, keep = { it.answered }) { api.search(q) }
     }
 
     private suspend fun downloads(query: String): List<Track> {
         val words = SpokenNames.words(query)
         if (words.isEmpty()) return emptyList()
-        return songs(CarIds.DOWNLOADS).tracks.filter { t -> SpokenNames.words("${t.title} ${t.artistLine} ${t.album?.name.orEmpty()}").let { has -> words.all { w -> has.any { it.startsWith(w) } } } }
+        return songs(CarIds.DOWNLOADS).tracks.filter { t ->
+            SpokenNames.words("${t.title} ${t.artistLine} ${t.album?.name.orEmpty()}").let { has -> words.all { w -> has.any { it.startsWith(w) } } } ||
+                // A name written with other spaces: "new jeans" is NewJeans.
+                (t.artists.map { it.name } + t.title + t.album?.name.orEmpty()).any { SpokenNames.same(it, query) }
+        }
     }
 
     /** What [query] found, as the car lists it. */
@@ -299,10 +340,10 @@ internal class CarLibrary(private val context: Context, private val services: Yt
         settled()
         val r = search(query)
         val list = CarIds.list(CarIds.SEARCH, query.trim())
-        val limits = limits
-        fun rows(l: List<Card>, title: Int) = l.take(CARDS_FOUND).map { items.card(it, list, context.getString(title)) }
-        return r.songs.filter { limits.offers(it) }.take(SONGS_FOUND).map { items.song(list, it, context.getString(R.string.car_songs)) } +
-            rows(r.artists, R.string.car_artists) + rows(r.albums, R.string.car_albums) + rows(r.playlists, R.string.car_playlists)
+        return searchGroups(r, limits).flatMap { g ->
+            val title = context.getString(g.title)
+            g.songs.map { items.song(list, it, title) } + g.cards.map { items.card(it, list, title) }
+        }
     }
 
     // ------------------------------------------------------------------ the library's lists
@@ -358,8 +399,5 @@ internal class CarLibrary(private val context: Context, private val services: Yt
 
         /** Songs of each kind Home has with no connection. */
         const val ON_PHONE = 50
-
-        const val SONGS_FOUND = 20
-        const val CARDS_FOUND = 6
     }
 }

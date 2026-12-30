@@ -356,9 +356,17 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
             val covered = Modifier.then(if (ui.nowPlayingOpen) Modifier.clearAndSetSemantics {} else Modifier)
             CompositionLocalProvider(LocalDockHeight provides dockHeight) {
                 Box(covered.nestedScroll(hideScroll).glassSource(glass?.pages)) {
-                    // At a tab's first page: Back clears a search, then goes to Home.
+                    // At a tab's first page: Back goes from one kind of result to all of them, then clears the search, then goes to Home.
                     val rootBack: () -> Unit = {
-                        if (nav.tab == Tab.Search && model.searched.value != null) model.clearResults() else nav.select(Tab.Home)
+                        val searched = model.searched.value
+                        when {
+                            nav.tab != Tab.Search || searched == null -> nav.select(Tab.Home)
+                            backToAll(model.searchField.text.toString(), searched, model.searchTabs.shown.value.scope, model.filter.value) -> {
+                                model.setFilter(SearchFilter.All)
+                                searchList.requestScrollToItem(0)
+                            }
+                            else -> model.clearResults()
+                        }
                     }
                     PageHost(nav, ui, rootBack) { e ->
                         CompositionLocalProvider(LocalStepsPage provides e.key) {

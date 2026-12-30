@@ -1,6 +1,7 @@
 package io.github.grapedjuice.ytmrs.innertube
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -640,17 +641,29 @@ class InnerTube(
 
     suspend fun homeMore(token: String): HomePage = Parse.homeMore(call("browse", buildJsonObject { put("continuation", token) }))
 
-    /** Search terms for [input], and the songs, artists and albums it most likely means. */
+    /**
+     * Search terms for [input], and the songs, artists and albums it most likely means. Signed in, the
+     * account's matching past searches come first, and an empty [input] gives just those.
+     */
     suspend fun searchSuggestions(input: String): Pair<List<Suggestion>, List<Card>> {
         val v = call("music/get_search_suggestions", buildJsonObject { put("input", input) })
         return Parse.suggestions(v) to Parse.suggestedHits(v)
+    }
+
+    /** Removes a past search from the account's history, by its [Suggestion.forget] token. */
+    suspend fun forgetSearch(token: String) {
+        val v = callSignedIn("feedback", buildJsonObject { put("feedbackTokens", JsonArray(listOf(JsonPrimitive(token)))) })
+        if (v["feedbackResponses"][0]["isProcessed"].bool != true) throw IOException("YouTube Music didn't remove it")
     }
 
     enum class Filter(val params: String) {
         Songs("EgWKAQIIAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
         Albums("EgWKAQIYAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
         Artists("EgWKAQIgAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
+        /** Playlists made by YouTube Music. */
         Playlists("EgeKAQQoADgBahIQAxAEEAkQDhAKEAUQERAQEBU%3D"),
+        /** Playlists made by its listeners, which the site keeps on a shelf of their own. */
+        Community("EgeKAQQoAEABahIQAxAEEAkQDhAKEAUQERAQEBU%3D"),
         Videos("EgWKAQIQAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
         Podcasts("EgWKAQJQAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
         Episodes("EgWKAQJIAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
@@ -674,17 +687,70 @@ class InnerTube(
     /** Albums, artists or playlists for [query]. */
     suspend fun searchCards(query: String, filter: Filter): List<Card> = Parse.cardRows(search(query, filter))
 
-    /** Every kind at once, one filtered search each, as the desktop app shows them. */
+    /** The unfiltered search for [query], for what leads it. */
+    suspend fun searchLead(query: String): SearchLead = Parse.lead(call("search", buildJsonObject { put("query", query) }))
+
+    /** What [ask] finds, or [fallback] when it fails; a cancelled search stays cancelled. */
+    internal suspend fun <T> otherwise(fallback: T, ask: suspend () -> T): T = try {
+        ask()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        fallback
+    }
+
+    /**
+     * Songs, videos, albums, artists and playlists for [query], asked at once (podcast shows and episodes too
+     * when those are shown), with the Top result and spelling of the search's own answer. Only the songs must arrive.
+     */
     suspend fun search(query: String): SearchResults = coroutineScope {
-        val songs = async { searchSongs(query) }
-        val albums = async { runCatching { searchCards(query, Filter.Albums) }.getOrDefault(emptyList()) }
-        val artists = async { runCatching { searchCards(query, Filter.Artists) }.getOrDefault(emptyList()) }
-        val playlists = async { runCatching { searchCards(query, Filter.Playlists) }.getOrDefault(emptyList()) }
-        val videos = async { runCatching { searchVideos(query).tracks }.getOrDefault(emptyList()) }
+        // The songs and the search's own answer are sent first.
+        val songs = async(start = CoroutineStart.UNDISPATCHED) { searchSongs(query) }
+        val lead = async(start = CoroutineStart.UNDISPATCHED) { otherwise<SearchLead?>(null) { searchLead(query) } }
+        val videos = async { otherwise(emptyList()) { searchVideos(query).tracks } }
+        val albums = async { otherwise(emptyList()) { searchCards(query, Filter.Albums) } }
+        val artists = async { otherwise(emptyList()) { searchCards(query, Filter.Artists) } }
+        val playlists = async { otherwise(emptyList()) { searchCards(query, Filter.Playlists) } }
+        val community = async { otherwise(emptyList()) { searchCards(query, Filter.Community) } }
         val shown = Podcasts.shown
-        val podcasts = async { if (shown) runCatching { searchCards(query, Filter.Podcasts) }.getOrDefault(emptyList()) else emptyList<Card>() }
-        val episodes = async { if (shown) runCatching { searchTracks(query, Filter.Episodes).tracks }.getOrDefault(emptyList()) else emptyList<Track>() }
-        SearchResults(query, songs.await().tracks, albums.await(), artists.await(), playlists.await(), videos.await(), podcasts.await(), episodes.await(), songs.await().corrected)
+        val podcasts = async { if (shown) otherwise(emptyList()) { searchCards(query, Filter.Podcasts) } else emptyList<Card>() }
+        val episodes = async { if (shown) otherwise(emptyList()) { searchTracks(query, Filter.Episodes).tracks } else emptyList<Track>() }
+        val page = songs.await()
+        val answer = lead.await()
+        val ranked = answer ?: SearchLead()
+        // A shelf is what the search's own answer ranked of its kind; where it ranked none, the search of that kind.
+        SearchResults(
+            query = query,
+            songs = page.tracks,
+            albums = ranked.albums.ifEmpty { albums.await() },
+            artists = ranked.artists.ifEmpty { artists.await() },
+            playlists = ranked.playlists.ifEmpty { playlists.await() },
+            videos = videos.await(),
+            podcasts = podcasts.await(),
+            episodes = episodes.await(),
+            spelling = if (answer == null) page.spelling else answer.spelling,
+            lead = ranked.top,
+            // Only playlists, should the answer carry another kind of shelf too.
+            community = if (ranked.playlists.isEmpty()) community.await().filter { it.target is Target.Playlist } else emptyList(),
+            answered = answer != null,
+        )
+    }
+
+    /**
+     * [search] of only your library or only your uploads, as the account (so the query goes into its search
+     * history, as on the website). [SearchScope.Everywhere] is [search] itself.
+     */
+    suspend fun searchIn(query: String, scope: SearchScope): SearchResults {
+        val params = when (scope) {
+            SearchScope.Everywhere -> return search(query)
+            SearchScope.Library -> "agIYBA%3D%3D"
+            SearchScope.Uploads -> "agIYAw%3D%3D"
+        }
+        val v = callSignedIn("search", buildJsonObject {
+            put("query", query)
+            put("params", params)
+        })
+        return Parse.scoped(v, query, scope)
     }
 
     /** A song's radio, as YouTube Music's own autoplay continues it: at least [limit] songs when it has them. */
