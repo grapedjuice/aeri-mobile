@@ -116,7 +116,7 @@ private fun ComputerPage(model: AppModel) {
     }
 }
 
-/** One paired computer: how it stands, what is kept the same, sharing the sources and the history with it, and forgetting it. */
+/** One paired computer: how it stands, what is kept the same, sharing the settings, the sources and the history with it, and forgetting it. */
 @Composable
 private fun ComputerGroup(model: AppModel, c: ComputerState) {
     val ui = LocalUi.current
@@ -143,6 +143,21 @@ private fun ComputerGroup(model: AppModel, c: ComputerState) {
             Service(stringResource(R.string.link_in_sync), kinds.joinToString(", ").replaceFirstChar { it.uppercase() }) {
                 if (c.on) SheetButton(stringResource(R.string.link_sync_now), filled = false, enabled = true) { link.syncNow() }
             }
+        }
+        Divider()
+        Box(Modifier.found(stringResource(R.string.find_share_settings))) {
+            Toggle(
+                stringResource(R.string.link_share_settings, name),
+                listOfNotNull(
+                    stringResource(R.string.link_share_settings_detail),
+                    when {
+                        !c.computer.shareSettings -> stringResource(R.string.link_share_settings_off, name)
+                        c.on && LinkCaps.SETTINGS !in c.caps -> stringResource(R.string.link_share_settings_there, name)
+                        else -> null
+                    },
+                ).joinToString(" "),
+                c.computer.shareSettings,
+            ) { link.shareSettings(id, it) }
         }
         Divider()
         val left = sources.count { onThisPhone(it.url) }
@@ -187,6 +202,7 @@ private val KINDS = listOf(
     LinkCaps.HIDDEN to R.string.link_kind_hidden,
     LinkCaps.SOURCES to R.string.link_kind_sources,
     LinkCaps.PLAYS to R.string.link_kind_plays,
+    LinkCaps.SETTINGS to R.string.link_kind_settings,
 )
 
 /** The computers that say they are there, and a field for the address of one that isn't found. */

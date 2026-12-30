@@ -35,6 +35,11 @@ android {
         buildConfig = true
     }
 
+    // The solver's logging does nothing in the JVM tests.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

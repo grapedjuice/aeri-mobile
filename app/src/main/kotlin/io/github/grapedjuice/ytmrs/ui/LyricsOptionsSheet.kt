@@ -156,7 +156,7 @@ fun LyricsOptionsSheet(ui: Ui, state: PlayerState) {
                     }
                     Spacer(Modifier.width(12.dp))
                     Text(sourceName(s.provider, s.sync, sources.count { it.provider.family() == s.provider.family() } > 1), color = Ytm.text, style = tight(14.5.sp, FontWeight.SemiBold), modifier = Modifier.weight(1f))
-                    SyncBadge(s.sync, Ytm.text)
+                    SyncBadge(s.sync, s.provider, Ytm.text)
                 }
             }
         }
@@ -235,7 +235,7 @@ private fun sourceName(provider: LyricsProvider, sync: LyricsSync, shared: Boole
     if (!shared) return name
     return stringResource(
         when (sync) {
-            LyricsSync.Word -> R.string.source_word
+            LyricsSync.Word -> if (provider.syllable) R.string.source_syllable else R.string.source_word
             LyricsSync.Line -> R.string.source_synced
             LyricsSync.None -> R.string.source_plain
         },

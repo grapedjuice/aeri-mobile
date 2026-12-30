@@ -45,11 +45,13 @@ internal fun hasDiscord(@Suppress("UNUSED_PARAMETER") model: AppModel) = BuildCo
 internal val settingEntries: List<SettingEntry> = listOf(
     // Account
     SettingEntry(SettingsPage.Account, R.string.sign_in, "log in login google account youtube", shown = ::signedOut),
+    SettingEntry(SettingsPage.Account, R.string.sign_in_phone_account, "log in login google account email address device pick choose", or = R.string.sign_in, shown = ::signedOut),
     SettingEntry(SettingsPage.Account, R.string.sign_out, "log out logout google account", shown = { !signedOut(it) }),
     SettingEntry(SettingsPage.Account, R.string.grp_channels, "channel brand account switch", shown = ::severalChannels),
 
     // Audio quality
     SettingEntry(SettingsPage.AudioQuality, R.string.audio_quality, "sound bitrate kbps 256 128 high standard premium data saver streaming"),
+    SettingEntry(SettingsPage.AudioQuality, R.string.music_premium, "youtube account subscription 256 high not detected", shown = { !signedOut(it) }),
     SettingEntry(SettingsPage.AudioQuality, R.string.audio_quality_mobile, "wifi sound bitrate cellular lte 5g data saver streaming"),
     SettingEntry(SettingsPage.AudioQuality, R.string.normalization, "volume loudness even level normal quiet"),
 
@@ -155,6 +157,8 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Theme, R.string.theme_motion, "moving background blurred cover flowing animation"),
     SettingEntry(SettingsPage.Theme, R.string.dim_bright, "cover art darker white pictures"),
     SettingEntry(SettingsPage.Theme, R.string.hide_covers, "cover art pictures images text only"),
+    SettingEntry(SettingsPage.Theme, R.string.animated_covers, "cover moving motion video clips album art"),
+    SettingEntry(SettingsPage.Theme, R.string.clips_on_wifi, "animated covers clips video wifi mobile data cellular", under = R.string.animated_covers, or = R.string.animated_covers),
 
     // Motion
     SettingEntry(SettingsPage.Motion, R.string.animation_speed, "animations faster slower off"),
@@ -184,6 +188,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Discord, R.string.discord_second_button, "discord rich presence rpc button", shown = ::hasDiscord),
     SettingEntry(SettingsPage.Computer, R.string.link_page, "aeri link desktop pc mac pair remote control sync forget unpair", shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.link_pair, "aeri link desktop pc mac connect code address", shown = ::hasLink),
+    SettingEntry(SettingsPage.Computer, R.string.find_share_settings, "aeri link desktop pc sync settings preferences crossfade gapless autoplay", or = R.string.link_pair, shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.find_share_sources, "aeri link desktop pc sync sources", or = R.string.link_pair, shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.find_share_plays, "aeri link desktop pc sync listening history plays", or = R.string.link_pair, shown = ::hasLink),
 

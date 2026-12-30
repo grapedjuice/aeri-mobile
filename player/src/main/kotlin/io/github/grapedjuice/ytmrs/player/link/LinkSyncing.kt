@@ -44,10 +44,11 @@ internal class LinkSyncing(
     /** What follows the changes of each kind. */
     private val following = HashMap<String, Job>()
 
-    /** The kinds to share with a computer now: the sources and the listening history only when they are switched on for it. */
+    /** The kinds to share with a computer now: the sources, the listening history and the settings only when they are switched on for it. */
     fun offers(c: Computer): Set<String> = kinds.filter { it.ready && when (it.name) {
         LinkCaps.SOURCES -> c.shareSources
         LinkCaps.PLAYS -> c.sharePlays
+        LinkCaps.SETTINGS -> c.shareSettings
         else -> true
     } }.mapTo(HashSet()) { it.name }
 

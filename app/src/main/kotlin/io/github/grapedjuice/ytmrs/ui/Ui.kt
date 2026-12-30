@@ -9,6 +9,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -207,6 +208,12 @@ class Ui(
 
     /** How far over the screen's bottom Now Playing's title block ends, in px: messages go there, above the controls. */
     var npToastRoom by mutableFloatStateOf(0f)
+
+    /** The clip that plays in place of the big cover, or null for the cover as it is. */
+    internal var coverClip by mutableStateOf<ShownClip?>(null)
+
+    /** How wide the big cover is in Now Playing, in px; 0 until it has been laid out. */
+    internal var coverSide by mutableIntStateOf(0)
 
     var fly by mutableStateOf<Fly?>(null)
         internal set
@@ -461,7 +468,8 @@ class Ui(
                 val now = states.filterValues { it.status == DownloadStatus.Done }.keys
                 val before = done
                 done = now
-                if (before != null) keepCovers((now - before).mapNotNull { offline.index[it]?.track })
+                // The song's too, for a music video kept as its song: that is what shows as it plays.
+                if (before != null) keepCovers((now - before).flatMap { id -> offline.index[id]?.let { listOfNotNull(it.track, it.song) }.orEmpty() })
             }
         }
     }

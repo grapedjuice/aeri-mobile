@@ -162,7 +162,7 @@ class LyricsLooksTest : OfflineScreens() {
     private fun names(tag: Boolean, gap: Int = 0, rtl: Boolean = false) {
         val dp = screen.density.density
         val next = screen.onNodeWithContentDescription(string(R.string.lyrics_sideways)).fetchSemanticsNode().boundsInRoot.center.x.let { if (rtl) -it else it } - 20 * dp
-        val synced = string(R.string.sync_word)
+        val synced = string(R.string.sync_syllable)
         for (words in listOfNotNull(track.title, ARTIST, synced.takeIf { tag })) {
             val node = screen.onNodeWithText(words, useUnmergedTree = true).assertIsDisplayed()
             val laid = ArrayList<TextLayoutResult>()

@@ -41,6 +41,10 @@ data class Computer(
     val sharePlays: Boolean = false,
     /** Since when both do, in ms; 0 while they don't. */
     val playsSince: Long = 0,
+    /** Keep how songs play, and what lists show, the same as on it: off until switched on. */
+    val shareSettings: Boolean = false,
+    /** Since when both do, in ms; 0 while they don't. */
+    val settingsSince: Long = 0,
 ) {
     /**
      * Since when things of [kind] are kept the same with it. All times are by this phone's own
@@ -49,12 +53,13 @@ data class Computer(
     fun since(kind: String): Long = when (kind) {
         LinkCaps.SOURCES -> maxOf(added, sourcesSince)
         LinkCaps.PLAYS -> maxOf(added, playsSince)
+        LinkCaps.SETTINGS -> maxOf(added, settingsSince)
         else -> added
     }
 
     /**
-     * As a session with it starts [now], in which it [offers] these: the sources and the plays
-     * start anew when they were not shared in the one before. Switched on here, but not read
+     * As a session with it starts [now], in which it [offers] these: the sources, the plays and
+     * the settings start anew when they were not shared in the one before. Switched on here, but not read
      * yet, they stay as they were.
      */
     fun met(offers: Set<String>, shared: Set<String>, now: Long): Computer {
@@ -66,6 +71,7 @@ data class Computer(
         return copy(
             sourcesSince = of(LinkCaps.SOURCES, shareSources, sourcesSince),
             playsSince = of(LinkCaps.PLAYS, sharePlays, playsSince),
+            settingsSince = of(LinkCaps.SETTINGS, shareSettings, settingsSince),
         )
     }
 
@@ -74,8 +80,11 @@ data class Computer(
      * changes until then would count as from before the two were paired.
      */
     fun asOf(now: Long): Computer =
-        if (added <= now && sourcesSince <= now && playsSince <= now) this
-        else copy(added = minOf(added, now), sourcesSince = minOf(sourcesSince, now), playsSince = minOf(playsSince, now))
+        if (maxOf(added, sourcesSince, playsSince, settingsSince) <= now) this
+        else copy(
+            added = minOf(added, now), sourcesSince = minOf(sourcesSince, now),
+            playsSince = minOf(playsSince, now), settingsSince = minOf(settingsSince, now),
+        )
 }
 
 /** A paired [computer] with the [key] its sessions are made from, which never leaves this package. */
@@ -160,6 +169,8 @@ internal class LinkStore(context: Context, private val vault: Credentials) {
                     if (c.sourcesSince > 0) put("sources_since", c.sourcesSince)
                     if (c.sharePlays) put("share_plays", true)
                     if (c.playsSince > 0) put("plays_since", c.playsSince)
+                    if (c.shareSettings) put("share_settings", true)
+                    if (c.settingsSince > 0) put("settings_since", c.settingsSince)
                 }
             },
         ).toString()
@@ -172,7 +183,13 @@ internal class LinkStore(context: Context, private val vault: Credentials) {
             val port = v["port"].long?.toInt()?.takeIf { it in 1..65535 } ?: LinkAddress.PORT
             val name = LinkWire.name(v["name"].str, "Computer")
             val addresses = listOf(LinkAddress(host, port)) + v["others"].items.mapNotNull { a -> a.str?.let(LinkAddress::parse) }
-            Kept(Computer(id, name, addresses, v["added"].long ?: 0, v["share_sources"].bool ?: false, v["sources_since"].long ?: 0, v["share_plays"].bool ?: false, v["plays_since"].long ?: 0), key)
+            val computer = Computer(
+                id, name, addresses, v["added"].long ?: 0,
+                v["share_sources"].bool ?: false, v["sources_since"].long ?: 0,
+                v["share_plays"].bool ?: false, v["plays_since"].long ?: 0,
+                v["share_settings"].bool ?: false, v["settings_since"].long ?: 0,
+            )
+            Kept(computer, key)
         }
     }
 }

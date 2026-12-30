@@ -1,14 +1,20 @@
 package io.github.grapedjuice.ytmrs.innertube
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.ConnectionSpec
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import okhttp3.ResponseBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -23,6 +29,8 @@ fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
     .readTimeout(20, TimeUnit.SECONDS)
     .writeTimeout(10, TimeUnit.SECONDS)
     .pingInterval(10, TimeUnit.SECONDS)
+    // A search asks one host up to nine things at once.
+    .dispatcher(Dispatcher().apply { maxRequestsPerHost = 10 })
     .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
     .build()
 
@@ -48,6 +56,27 @@ suspend fun Call.await(timeoutMs: Long? = null): Response {
                 if (!cont.isCancelled) cont.resumeWithException(e)
             }
         })
+    }
+}
+
+/**
+ * Runs [block], which reads this call's answer. Cancelling the coroutine meanwhile cancels the
+ * request, which cuts the read short; [await] only reaches as far as the answer's headers.
+ */
+suspend fun <T> Call.reading(block: () -> T): T = coroutineScope {
+    val over = AtomicBoolean()
+    val watch = launch(start = CoroutineStart.UNDISPATCHED) {
+        suspendCancellableCoroutine<Unit> { it.invokeOnCancellation { if (!over.get()) this@reading.cancel() } }
+    }
+    try {
+        block()
+    } catch (e: IOException) {
+        // Cut short by the cancel: that, and not a failure of the network.
+        ensureActive()
+        throw e
+    } finally {
+        over.set(true)
+        watch.cancel()
     }
 }
 

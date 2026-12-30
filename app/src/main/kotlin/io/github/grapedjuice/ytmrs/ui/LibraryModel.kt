@@ -8,6 +8,7 @@ import io.github.grapedjuice.ytmrs.innertube.HistoryShelf
 import io.github.grapedjuice.ytmrs.innertube.Dedupe
 import io.github.grapedjuice.ytmrs.innertube.Podcasts
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.innertube.TrackPage
 import io.github.grapedjuice.ytmrs.innertube.savedPodcasts
 import io.github.grapedjuice.ytmrs.player.Uploader
 import io.github.grapedjuice.ytmrs.player.YtmServices
@@ -38,6 +39,8 @@ data class RemoteLibrary(
     val history: Load<List<HistoryShelf>> = Load.Loading,
     /** Saved shows: read only once they are looked at ([LibraryModel.loadPodcasts]). */
     val podcasts: Load<List<Card>> = Load.Loading,
+    /** Only for LikedPage. Downloads and other whole-list readers wait for [liked]. */
+    val likedPreview: List<Track>? = null,
 )
 
 /** As it looks while what is not there is asked for again: what is loaded stays. */
@@ -70,7 +73,10 @@ internal suspend fun loadRemoteParts(
     history: suspend () -> Load<List<HistoryShelf>>,
 ) = coroutineScope {
     val there = into.value
-    if (there.liked !is Load.Ready) launch { val l = liked(); into.update { it.copy(liked = l) } }
+    if (there.liked !is Load.Ready) launch {
+        val l = liked()
+        into.update { it.copy(liked = l, likedPreview = if (l is Load.Ready) null else it.likedPreview) }
+    }
     if (there.playlists !is Load.Ready) launch { val l = playlists(); into.update { it.copy(playlists = l) } }
     if (there.albums !is Load.Ready) launch { val l = albums(); into.update { it.copy(albums = l) } }
     if (there.artists !is Load.Ready) launch { val l = artists(); into.update { it.copy(artists = l) } }
@@ -112,6 +118,7 @@ class LibraryModel(
 
     private val _remote = MutableStateFlow(RemoteLibrary())
     val remote: StateFlow<RemoteLibrary> = _remote.asStateFlow()
+    private var likedPages = LikedPages()
     private var remoteJob: Job? = null
     private var remoteLoaded = false
     private var podcastsJob: Job? = null
@@ -163,6 +170,7 @@ class LibraryModel(
             account.epoch.drop(1).collect { epoch ->
                 remoteJob?.cancel()
                 podcastsJob?.cancel()
+                likedPages = LikedPages()
                 remoteLoaded = false
                 _remote.value = RemoteLibrary()
                 likes.accountChanged(sameAccount = epoch == account.lateEpoch)
@@ -192,10 +200,13 @@ class LibraryModel(
         // A like the account has taken, from here or the notification, shows in the Liked list.
         scope.launch {
             likes.taken.collect { (t, on) ->
+                val edited = likedPages.edit(t, on)
                 _remote.update { lib ->
-                    val r = lib.liked as? Load.Ready ?: return@update lib
-                    val list = if (on) listOf(t) + r.value.filter { it.id != t.id } else r.value.filter { it.id != t.id }
-                    lib.copy(liked = Load.Ready(list))
+                    when {
+                        lib.liked is Load.Ready -> lib.copy(liked = Load.Ready(edited))
+                        lib.likedPreview != null -> lib.copy(likedPreview = edited)
+                        else -> lib
+                    }
                 }
             }
         }
@@ -211,6 +222,23 @@ class LibraryModel(
         Load.Failed(AppModel.messageFor(e))
     }
 
+    private suspend fun loadLiked(): Load<List<Track>> {
+        val result = likedPages.read(
+            fetch = { token ->
+                loadOf {
+                    if (token == null) api.playlistStart("LM").let { TrackPage(it.tracks, it.continuation) }
+                    else api.playlistMore(token)
+                }
+            },
+            preview = { tracks ->
+                likes.accountPage(tracks.map { it.id })
+                _remote.update { it.copy(likedPreview = tracks) }
+            },
+        )
+        if (result is Load.Ready) likes.accountLists(result.value.map { it.id })
+        return result
+    }
+
     /** Loads the account's library, or what of it is not loaded yet. */
     fun loadRemote() {
         if (!account.signedIn) return
@@ -220,11 +248,7 @@ class LibraryModel(
         remoteJob = scope.launch {
             loadRemoteParts(
                 _remote,
-                liked = {
-                    val l = loadOf { api.playlist("LM").tracks }
-                    (l as? Load.Ready)?.let { r -> likes.accountLists(r.value.map { t -> t.id }) }
-                    l
-                },
+                liked = ::loadLiked,
                 playlists = { loadOf { noted(api.savedPlaylists()) } },
                 albums = { loadOf { noted(api.savedAlbums()) } },
                 artists = { loadOf { api.subscribedArtists() } },

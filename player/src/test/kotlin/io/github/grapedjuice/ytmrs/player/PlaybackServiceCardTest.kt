@@ -9,6 +9,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.SilenceMediaSource
 import androidx.media3.session.MediaSession
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -271,6 +272,8 @@ class PlaybackServiceCardTest {
 
     @Test
     fun `with stop when closed on, closing the app takes the card and leaves the computer playing`() {
+        // Read first, or the first load could write the old value over the new one.
+        runBlocking { phone.services.playbackPrefs.loaded.await() }
         phone.services.playbackPrefs.setStopWhenClosed(true)
         phone.playsThere()
         settle()

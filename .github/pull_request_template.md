@@ -29,7 +29,7 @@ One PR, one change. Lines inside these comment marks don't show up; delete any s
 <!-- Say what you checked and what happened. If the change affects the app, say what you tapped or played. For a bug, say how you reproduced it. For a speed, memory or battery claim, give the numbers before and after.
 The release build matters because shrinking can break things the tests don't see. Both checks also run on the PR itself. -->
 
-- [ ] `./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest lintDebug`
+- [ ] `./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest lintDebug animalsnifferMain`
 - [ ] `./gradlew assembleRelease`
 - Phone and Android version: <!-- Pixel 9, Android 16. Add the maker's Android skin and its version if it has one, and say if it was an emulator. -->
 - Account: <!-- signed out / signed in without Premium / signed in with Premium. Playback, library and likes behave differently for each. -->

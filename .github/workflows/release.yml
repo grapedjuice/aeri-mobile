@@ -117,7 +117,7 @@ jobs:
 
       # No secrets reach this step: it runs the project's tests.
       - name: Unit tests and lint
-        run: ./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest lintDebug
+        run: ./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest lintDebug animalsnifferMain
 
       # The keystore lives in RUNNER_TEMP, outside the workspace. keystore.properties is
       # git-ignored and is what the release build reads. Both are removed afterwards.

@@ -178,7 +178,8 @@ class JamConnection(
     }
 
     private fun url(): String {
-        val q = "create=${if (create) "1" else "0"}&name=${URLEncoder.encode(name, Charsets.UTF_8)}&v=1"
+        // The encoding by its name: the version that takes a Charset is only on Android 13 and later.
+        val q = "create=${if (create) "1" else "0"}&name=${URLEncoder.encode(name, "UTF-8")}&v=1"
         return "${base.trimEnd('/')}/jam/$code?$q"
     }
 

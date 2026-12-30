@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.LyricLine
 import io.github.grapedjuice.ytmrs.innertube.Lyrics
+import io.github.grapedjuice.ytmrs.innertube.LyricsProvider
 import io.github.grapedjuice.ytmrs.innertube.LyricsSet
 import io.github.grapedjuice.ytmrs.innertube.LyricsSync
 import io.github.grapedjuice.ytmrs.innertube.Track
@@ -331,7 +332,7 @@ private fun LyricsTopBar(ui: Ui, state: PlayerState, song: SongLyrics?, sync: Ly
             Text(state.title.orEmpty(), color = PText, style = tight(14.5.sp, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(state.artist.orEmpty(), color = PDim, style = tight(12.5.sp, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (song?.lyrics != null) Box(Modifier.whereArtistFits().padding(start = 6.dp)) { SyncBadge(sync) }
+                if (song?.lyrics != null) Box(Modifier.whereArtistFits().padding(start = 6.dp)) { SyncBadge(sync, song.lyrics.provider) }
             }
         }
         val context = LocalContext.current
@@ -350,9 +351,9 @@ private fun Modifier.whereArtistFits(): Modifier = layout { badge, room ->
     if (room.maxWidth - p.width < 36.dp.roundToPx()) layout(0, 0) {} else layout(p.width, p.height) { p.place(0, 0) }
 }
 
-/** "Word synced", "Line synced" or "Not synced", on a gray tag. */
+/** "Syllable synced", "Word synced", "Line synced" or "Not synced", on a gray tag. */
 @Composable
-fun SyncBadge(sync: LyricsSync, color: Color = PText) {
+fun SyncBadge(sync: LyricsSync, provider: LyricsProvider, color: Color = PText) {
     Row(
         Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0x3D7F7F7F)).padding(horizontal = 7.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -361,12 +362,12 @@ fun SyncBadge(sync: LyricsSync, color: Color = PText) {
             Icon(Icons.Check, contentDescription = null, tint = color, modifier = Modifier.size(11.dp))
             Spacer(Modifier.width(3.dp))
         }
-        Text(stringResource(sync.label()), color = color, style = tight(10.5.sp, FontWeight.Bold), maxLines = 1, softWrap = false)
+        Text(stringResource(sync.label(provider)), color = color, style = tight(10.5.sp, FontWeight.Bold), maxLines = 1, softWrap = false)
     }
 }
 
-internal fun LyricsSync.label(): Int = when (this) {
-    LyricsSync.Word -> R.string.sync_word
+internal fun LyricsSync.label(provider: LyricsProvider): Int = when (this) {
+    LyricsSync.Word -> if (provider.syllable) R.string.sync_syllable else R.string.sync_word
     LyricsSync.Line -> R.string.sync_line
     LyricsSync.None -> R.string.sync_none
 }
@@ -566,6 +567,21 @@ private fun BackToLinePill(follow: Follow, modifier: Modifier) {
                 else Modifier.dropShadow(shape, androidx.compose.ui.graphics.shadow.Shadow(radius = 18.dp, color = Ytm.shadow(0.35f), offset = DpOffset(0.dp, 6.dp)))
                     .heightIn(min = 40.dp).clip(shape).background(PText),
             )
+            // The screen-level tap handler consumes taps while bars are hidden. This pill gets
+            // the same Initial-pass event and handles that consumed tap before clickable can run.
+            .pointerInput(follow) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var moved = false
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true
+                        if (change.pressed) continue
+                        if (!moved && change.isConsumed) follow.back()
+                        break
+                    }
+                }
+            }
             .clickable(press, indication = if (glass) null else LocalIndication.current, role = Role.Button, onClick = follow::back).padding(start = 14.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

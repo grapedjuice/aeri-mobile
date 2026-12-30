@@ -2,6 +2,7 @@ package io.github.grapedjuice.ytmrs.player
 
 import android.content.SharedPreferences
 import io.github.grapedjuice.ytmrs.innertube.Session
+import io.github.grapedjuice.ytmrs.innertube.Who
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -40,22 +41,30 @@ private class Listener(saved: Map<String, Int> = emptyMap()) {
     @Volatile var account: Session? = null
 
     /** What each account is answered, when the test says. */
-    val answers = HashMap<String, CompletableDeferred<Boolean>>()
+    val answers = HashMap<String, CompletableDeferred<Boolean?>>()
     val asked = mutableListOf<String>()
 
     fun answer(user: String) = synchronized(answers) { answers.getOrPut(user) { CompletableDeferred() } }
+
+    /** The answers kept for the next launch. */
+    val kept = HashMap<Who, Boolean>()
+
+    @Volatile var byHand = false
 
     private val premium = PremiumQuality(scope, { account }, { picked.neverPicked }, { s ->
         val answer = answer(s.user!!)
         synchronized(asked) { asked += s.user!! }
         // As a request already on its way: cancelling doesn't stop the answer coming.
         withContext(NonCancellable) { answer.await() }
-    }, picked::premium)
+    }, picked::premium, { kept[it] }, { who, has -> kept[who] = has }, { byHand })
 
     suspend fun use(user: String?) = withContext(thread) {
         account = user?.let(::session)
         premium.follow()
     }
+
+    /** What says whether the account has Premium changed. */
+    suspend fun again() = withContext(thread) { premium.again() }
 
     /** Waits until [count] asks have gone out. */
     suspend fun sent(count: Int) = withTimeout(5_000) {
@@ -154,6 +163,77 @@ class PremiumQualityTest {
         listener.askAfresh("paying")
         listener.answer("paying").complete(true)
         listener.use("paying")
+        listener.settle()
+        assertEquals(Quality.High, listener.quality)
+    }
+
+    @Test
+    fun onlyAnotherAccountSwitchesThePremiumSwitchOff() {
+        val mine = session("mine")
+        assertTrue(anotherAccount(mine, session("theirs")))
+        assertFalse(anotherAccount(mine, mine.copy(pageId = "channel")))
+        assertFalse(anotherAccount(mine, mine.copy(cookie = "SAPISID=new")))
+        assertFalse(anotherAccount(null, mine))
+    }
+
+    @Test
+    fun theChecksAnswerIsSavedAndAFailedCheckIsNot() = runBlocking {
+        val listener = Listener()
+        val who = session("paying").who
+        listener.answer("paying").complete(null)
+        listener.use("paying")
+        listener.settle()
+        assertTrue(listener.kept.isEmpty())
+        for (has in listOf(false, true)) {
+            listener.askAfresh("paying")
+            listener.answer("paying").complete(has)
+            listener.use("paying")
+            listener.settle()
+            assertEquals(has, listener.kept[who])
+        }
+        listener.askAfresh("paying")
+        listener.answer("paying").complete(null)
+        listener.use("paying")
+        listener.settle()
+        assertEquals(true, listener.kept[who])
+    }
+
+    @Test
+    fun whatIsSaidByHandIsNotSavedAndTheRealAnswerHoldsOnceItIsOff() = runBlocking {
+        for (real in listOf(false, true)) {
+            val listener = Listener()
+            val who = session("paying").who
+            listener.kept[who] = real
+            listener.byHand = true
+            listener.answer("paying").complete(true)
+            listener.again()
+            listener.use("paying")
+            listener.settle()
+            assertEquals(Quality.High, listener.quality)
+            assertEquals(real, listener.kept[who])
+            listener.byHand = false
+            listener.askAfresh("paying")
+            val check = listener.answer("paying")
+            listener.again()
+            // At once, before the check answers.
+            assertEquals(if (real) Quality.High else Quality.Standard, listener.quality)
+            check.complete(real)
+            listener.settle()
+            assertEquals(if (real) Quality.High else Quality.Standard, listener.quality)
+        }
+    }
+
+    @Test
+    fun aCheckUnderWayIsDroppedWhenTheAnswerChanges() = runBlocking {
+        val listener = Listener()
+        val old = listener.answer("paying")
+        listener.use("paying")
+        listener.sent(1)
+        listener.askAfresh("paying")
+        listener.answer("paying").complete(true)
+        listener.again()
+        withTimeout(5_000) { while (listener.quality != Quality.High) delay(1) }
+        old.complete(false)
         listener.settle()
         assertEquals(Quality.High, listener.quality)
     }

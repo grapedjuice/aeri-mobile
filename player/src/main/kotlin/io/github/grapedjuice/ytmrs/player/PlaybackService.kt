@@ -72,6 +72,7 @@ class PlaybackService : MediaLibraryService() {
     private var parts: List<PlaybackPart> = emptyList()
     private lateinit var rules: QueueRules
     private lateinit var lastQueue: LastQueuePart
+    private lateinit var staleStreams: StaleStreams
 
     /** The buttons the notification and the system's controls show besides Play and skip. */
     private lateinit var buttons: SessionButtons
@@ -106,11 +107,8 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /** Tries per song after a stream error, each re-resolving its stream. */
-    private val retries = HashMap<String, Int>()
-
-    /** Songs skipped in a row because they failed; playback stops after [MAX_SKIPS]. */
-    private var skipped = 0
+    /** The songs that failed: how often each is tried again, and when to stop rather than skip on. */
+    private val failures = FailedSongs()
 
     /** Network failures retried in a row while online (a connection the network change cut). */
     private var netRetries = 0
@@ -150,6 +148,7 @@ class PlaybackService : MediaLibraryService() {
         lastQueue = LastQueuePart(services, { queueNow(player) }) { queue, play -> putBack(player, queue, play) }
         val plug = PlugPart(this, services, main)
         val playingNow = PlayingNowPart(applicationContext, services, main)
+        staleStreams = StaleStreams(services, main)
         parts = listOf(
             rules,
             lastQueue,
@@ -165,6 +164,7 @@ class PlaybackService : MediaLibraryService() {
             GapPart(services, main),
             plug,
             Crossfader(services, main, fader) { newPlayer(handleAudioFocus = false) },
+            staleStreams,
             LikeWatch(services, main),
             playingNow,
             SoundInfoPart(services),
@@ -550,6 +550,8 @@ class PlaybackService : MediaLibraryService() {
         radioJob?.cancel()
         radioPending = null
         rules.newQueue()
+        // A list still loading for the queue there was is not for this one.
+        QueueStarts.next()
         // Into an empty player, so the shuffle order waiting there is the one the songs get.
         player.clearMediaItems()
         readyFor(player, queue)
@@ -703,13 +705,14 @@ class PlaybackService : MediaLibraryService() {
     private inner class Recovery(private val player: SwapPlayer) : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY) {
-                player.currentMediaItem?.let { retries.remove(it.mediaId) }
-                skipped = 0
+                player.currentMediaItem?.let { failures.loaded(it.mediaId) }
                 netRetries = 0
                 networkWait.over()
                 services.stops.over()
             }
         }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = failures.songChanged()
 
         override fun onPlayerErrorChanged(error: PlaybackException?) {
             if (error == null) services.stops.over()
@@ -735,7 +738,9 @@ class PlaybackService : MediaLibraryService() {
             val id = next.mediaId
             return BotCheck.goesOn(
                 signedIn = services.api.account != null,
-                onPhone = services.offline.states.value[id]?.status == DownloadStatus.Done || id in services.songCache.playable.value,
+                // A music video kept as its song is downloaded under the video's id.
+                onPhone = listOfNotNull(id, services.offline.index.keeping(id)?.id).any { services.offline.states.value[it]?.status == DownloadStatus.Done } ||
+                    id in services.songCache.playable.value,
                 source = services.audio.mayHave(next.toTrack()),
                 jam = services.jam.active,
             )
@@ -786,17 +791,17 @@ class PlaybackService : MediaLibraryService() {
             }
             val refused = causes.filterIsInstance<StreamRefused>().firstOrNull()
             Log.w(TAG, "playback error on $id: ${redact(causes.joinToString(" <- ") { it.toString() })}")
-            when {
+            // Refused for the first time, the song goes on where it stopped, in the next stream there is.
+            val otherStream = when {
                 refused != null -> services.resolver.noteRefusal(refused.videoId, refused.source)
                 // Only a real 403 on the HLS stream counts against it, not being offline.
                 causes.any { it is HttpDataSource.InvalidResponseCodeException && it.responseCode == 403 } ->
                     services.resolver.noteRefusal(id, Source.VisionOsHls)
+                else -> false
             }
             services.songCache.distrust(id, causes)
-            val tries = (retries[id] ?: 0) + 1
-            retries[id] = tries
             // A speaker has been sent it in two forms already: once more, with it looked up afresh.
-            if (tries <= (if (player.elsewhere == null) MAX_RETRIES else 1) && refusal == null) {
+            if (failures.again(id, otherStream, most = if (player.elsewhere == null) MAX_RETRIES else 1) && refusal == null) {
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
                 player.prepare()
                 return
@@ -815,17 +820,15 @@ class PlaybackService : MediaLibraryService() {
             // itself, so with one the next may play.
             if (refusal?.botCheck == true && services.api.account == null && !goesOnTo(index + 1)) {
                 Log.w(TAG, "playback stopped: YouTube wants a sign-in")
-                skipped = 0
+                failures.stopped()
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
                 player.pause()
                 stopped(index, refusal)
                 return
             }
             // A few songs in a row failing means something else is wrong: stop on this one.
-            skipped++
-            if (skipped >= MAX_SKIPS) {
-                Log.w(TAG, "playback stopped after $skipped failed songs in a row")
-                skipped = 0
+            if (!failures.skip(next = index + 1 < player.mediaItemCount)) {
+                Log.w(TAG, "playback stopped after ${FailedSongs.MAX_SKIPS} failed songs in a row")
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
                 player.pause()
                 stopped(index, refusal)
@@ -884,6 +887,7 @@ class PlaybackService : MediaLibraryService() {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 main.post {
+                    staleStreams.networkChanged()
                     // A radio that could not be fetched offline is asked for now.
                     retryRadio(lazy = false)
                     // Played again since the song failed, without trying it again.
@@ -891,14 +895,21 @@ class PlaybackService : MediaLibraryService() {
                     if (!networkWait.back(asked)) return@post
                     // A computer was picked meanwhile: the music is there.
                     if (services.link.now.value.picked != null) return@post
-                    player.currentMediaItem?.let { retries.remove(it.mediaId) }
+                    player.currentMediaItem?.let { failures.loaded(it.mediaId) }
                     player.prepare()
                     player.play()
                 }
             }
 
             override fun onLost(network: Network) {
-                main.post { publishWaiting() }
+                main.post {
+                    staleStreams.networkChanged()
+                    publishWaiting()
+                }
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                main.post { staleStreams.networkChanged() }
             }
         }
         val request = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
@@ -918,9 +929,6 @@ class PlaybackService : MediaLibraryService() {
         const val RADIO_CHECK_MS = 5_000L
         const val RADIO_RETRY_BEFORE_END_MS = 30_000L
         const val RADIO_RETRY_GAP_MS = 30_000L
-
-        /** Songs that may fail one after another before playback stops instead of skipping on. */
-        const val MAX_SKIPS = 3
 
         /**
          * A failure to reach the network at all (no route, no DNS, a timeout, a connection the
