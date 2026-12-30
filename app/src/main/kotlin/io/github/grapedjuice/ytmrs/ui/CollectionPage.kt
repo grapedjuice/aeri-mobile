@@ -909,7 +909,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.editableRows(
             target < r.lifted && i in target until r.lifted -> rowPx
             else -> 0f
         }
-        val shiftAnim by androidx.compose.animation.core.animateFloatAsState(shift, if (r.lifted >= 0) motion.moveTween(220) else androidx.compose.animation.core.snap(), label = "rowShift")
+        val shiftAnim by androidx.compose.animation.core.animateFloatAsState(shift, motion.moveTween(220), label = "rowShift")
         val isLifted = i == r.lifted
         Box(
             Modifier.animateItem(fadeInSpec = null, placementSpec = if (r.lifted >= 0) null else motion.moveTween(260), fadeOutSpec = null)
