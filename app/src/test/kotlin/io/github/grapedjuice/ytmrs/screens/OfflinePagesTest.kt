@@ -6,6 +6,14 @@ import org.robolectric.annotation.Implements
 import org.robolectric.annotation.Implementation
 import org.robolectric.shadow.api.Shadow
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
+import io.github.grapedjuice.ytmrs.player.PlayerState
+import io.github.grapedjuice.ytmrs.player.QueueView
+import io.github.grapedjuice.ytmrs.ui.Sheets
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.longClick
@@ -442,6 +450,47 @@ class OfflinePagesTest : OfflineScreens() {
         assertNull(offline.index["PL3-0"])
         screen.runOnIdle { ui.confirm!!.run() }
         until("The second's are not downloaded") { new.getValue("PL3").all { offline.index[it.id] != null } }
+    }
+
+    @Test
+    fun theSecondQuestionComesAllTheWayUpAfterTheFirstIsSwipedDown() {
+        app()
+        val offline = services.offline
+        val names = mapOf("PL2" to "Rainy Window", "PL3" to "Night Bus")
+        names.forEach { (id, name) -> offline.lists.put(DownloadedList(id, SavedKind.Playlist, name, tracks = listOf("Slow Ferry"), keep = true)) }
+        until("They are not kept") { names.keys.all { offline.lists.kept(it) != null } }
+        val new = names.keys.associateWith { id -> List(Offline.ASK_JOINED) { Track("$id-$it", "New $it") } }
+        var made: Ui? = null
+        show {
+            made = LocalUi.current
+            LaunchedEffect(Unit) { withContext(Dispatchers.Main) { made!!.askJoined() } }
+            Sheets(made!!, PlayerState(), QueueView())
+        }
+        val ui = made!!
+        screen.runOnIdle { new.forEach(offline::joined) }
+        fun asked(name: String) {
+            until("It did not ask about $name") {
+                settle()
+                ui.sheet == Sheet.Confirm && name in ui.confirm!!.body
+            }
+            // The sheet comes to rest.
+            settle()
+        }
+        asked("Rainy Window")
+        val button = screen.onNodeWithText(string(R.string.download))
+        button.assertIsDisplayed()
+        val up = button.fetchSemanticsNode().boundsInRoot
+
+        // By its handle, just above the title.
+        val title = screen.onNodeWithText("Download 50 songs?").fetchSemanticsNode().boundsInRoot
+        screen.onRoot().performTouchInput {
+            val handle = Offset(width / 2f, title.top - 13.dp.toPx())
+            swipe(handle, handle + Offset(0f, 200.dp.toPx()), 300)
+        }
+        asked("Night Bus")
+        button.assertIsDisplayed()
+        val now = button.fetchSemanticsNode().boundsInRoot
+        assertEquals("The button is not where the first one's was", up, now)
     }
 
     @Test

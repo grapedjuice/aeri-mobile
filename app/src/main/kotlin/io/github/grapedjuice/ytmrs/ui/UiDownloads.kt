@@ -15,9 +15,13 @@ import io.github.grapedjuice.ytmrs.player.PlaybackPrefs
 import io.github.grapedjuice.ytmrs.player.SavedKind
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Downloads of more songs than this ask first. */
 const val BIG_DOWNLOAD = 100
+
+/** How long the screen is free of sheets before [askJoined] asks: the one before has slid away by then. */
+private const val SHEET_GONE_MS = 350L
 
 /**
  * Downloads [tracks], as part of the album or playlist [listId] when given; [about] is that
@@ -131,13 +135,15 @@ internal fun Ui.keepAdded(id: String, tracks: List<Track>) {
 }
 
 /**
- * Asks about each of [Offline.askJoined] in turn, once no other sheet is up, the question before
- * included; closing the question is a no. Runs until cancelled.
+ * Asks about each of [Offline.askJoined] in turn, once no other sheet has been up for
+ * [SHEET_GONE_MS], the question before included; closing the question is a no. Runs until cancelled.
  */
 internal suspend fun Ui.askJoined() {
+    val free = snapshotFlow { sheet == Sheet.None && over == Sheet.None }
     while (true) {
         val songs = offline.askJoined.first { it.isNotEmpty() }.first()
-        snapshotFlow { sheet == Sheet.None && over == Sheet.None }.first { free -> free }
+        // A sheet that opens in the meantime starts the wait over.
+        do free.first { it } while (withTimeoutOrNull(SHEET_GONE_MS) { free.first { !it } } != null)
         offline.asked(songs)
         val name = offline.lists.kept(songs.listId)?.title ?: continue
         val n = songs.tracks.size
@@ -145,7 +151,6 @@ internal suspend fun Ui.askJoined() {
             offline.download(songs.tracks, songs.listId)
         }
         ask(question)
-        snapshotFlow { confirm === question && (sheet == Sheet.Confirm || over == Sheet.Confirm) }.first { up -> !up }
     }
 }
 
