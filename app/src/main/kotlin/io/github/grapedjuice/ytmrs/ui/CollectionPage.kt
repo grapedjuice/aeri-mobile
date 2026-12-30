@@ -811,7 +811,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.editableRows(
                 dimmed = filter.dims(t),
                 pick = pick(i),
                 onSelect = { select(i) },
-                grip = ed.move?.takeIf { shown.plain }?.let { move -> Grip(keys[i]) {
+                grip = ed.move?.takeIf { shown.plain }?.let { move -> Grip(keys[i] to i) {
                     detectDragGestures(
                         onDragStart = { r.lifted = i; r.dy = 0f },
                         onDrag = { ch, d -> ch.consume(); r.dy += d.y },
