@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueView
+import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.CoverSwipe
 import io.github.grapedjuice.ytmrs.ui.LyricsFade
 import io.github.grapedjuice.ytmrs.ui.LyricsScreen
@@ -69,8 +72,16 @@ private const val PREVIOUS_RESTARTS = 3_000L
  */
 @Composable
 internal fun NowPlayingLayer(
-    ui: Ui, state: PlayerState, queue: QueueView, geo: PlayerGeometry, swipe: CoverSwipe, awake: Boolean,
-    full: FullCover? = null, cover: (@Composable () -> Unit)? = null,
+    ui: Ui,
+    state: PlayerState,
+    queue: QueueView,
+    geo: PlayerGeometry,
+    swipe: CoverSwipe,
+    awake: Boolean,
+    full: FullCover? = null,
+    cover: (@Composable () -> Unit)? = null,
+    seekHold: SeekHold = remember { SeekHold() },
+    coverSeek: CoverSeekState? = null,
 ) {
     val p = ui.np
     val motion = LocalMotion.current
@@ -78,6 +89,7 @@ internal fun NowPlayingLayer(
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val player = ui.player
     val empty = state.mediaId == null
+    val coverSeekSecs by YtmServices.get(LocalContext.current).playingPrefs.coverSeekSecs.collectAsState()
 
     Box(
         Modifier.fillMaxSize()
@@ -131,11 +143,20 @@ internal fun NowPlayingLayer(
                 content = {
                     // A computer that is gone for the moment: its player goes gray until it is back.
                     val dim = Modifier.graphicsLayer { alpha = if (state.computer?.connected == false) 0.45f else 1f }
-                    val jump = rememberSongJump(player, state)
+                    val jump = rememberSongJump(player, state, seekHold)
+                    val fullCover = full?.on == true
+                    val coverTouch = Modifier.coverSwipe(ui, queue, geo, swipe)
+                        .then(
+                            if (coverSeek != null && coverSeekSecs > 0) {
+                                Modifier.coverDoubleTap(ui, state, swipe, coverSeek, coverSeekSecs)
+                            } else {
+                                Modifier
+                            },
+                        )
                     Box(
                         Modifier
                             .onGloballyPositioned { slot -> root?.let { r -> if (r.isAttached) geo.bigCover = r.localBoundingBoxOf(slot, clipBounds = false) } }
-                            .coverSwipe(ui, queue, geo, swipe),
+                            .then(if (!fullCover) coverTouch else Modifier),
                     )
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().then(dim)) {
                         Meta(state, queue, ui, empty, song)
@@ -155,7 +176,7 @@ internal fun NowPlayingLayer(
                             val restarts = step < 0 && ui.player.positionMs() > PREVIOUS_RESTARTS
                             val asks = ui.player.jam.state.value.guest
                             val onShow = ui.np.value > 0.97f && !motion.still
-                            if (full?.on == true && onShow && target != null && !restarts && !asks) {
+                            if (fullCover && onShow && target != null && !restarts && !asks) {
                                 swipe.press(target, -step, geo.screen.width.toFloat(), motion)
                             }
                         }
@@ -165,8 +186,12 @@ internal fun NowPlayingLayer(
                         Actions(ui, queue, empty, away = state.computer != null)
                         Spacer(Modifier.height(navInset + 14.dp))
                     }
-                    // A full-screen cover is swiped anywhere on it.
-                    if (full?.on == true) Box(Modifier.coverSwipe(ui, queue, geo, swipe))
+                    // A full-screen cover is swiped and double-tapped anywhere on it.
+                    if (fullCover) Box(coverTouch) {
+                        if (awake && coverSeek != null) {
+                            CoverSeekOverlay(coverSeek, state.mediaId, ui.nowPlayingOpen, ui.lyricsOpen, swipe.peek != null, coverSeekSecs)
+                        }
+                    }
                 },
             ) { measurables, constraints ->
                 val (slot, title, transport, actions) = measurables

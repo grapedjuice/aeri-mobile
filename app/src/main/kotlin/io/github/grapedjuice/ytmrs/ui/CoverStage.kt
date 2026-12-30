@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -71,6 +72,9 @@ import io.github.grapedjuice.ytmrs.player.PlayerController
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueItem
 import io.github.grapedjuice.ytmrs.player.QueueView
+import io.github.grapedjuice.ytmrs.player.YtmServices
+import io.github.grapedjuice.ytmrs.ui.np.CoverSeekOverlay
+import io.github.grapedjuice.ytmrs.ui.np.CoverSeekState
 import io.github.grapedjuice.ytmrs.ui.np.PlayerGeometry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -313,8 +317,15 @@ internal fun Modifier.coverSwipe(ui: Ui, queue: QueueView, geo: PlayerGeometry, 
  */
 @Composable
 internal fun CoverStage(
-    ui: Ui, state: PlayerState, queue: QueueView, geo: PlayerGeometry, swipe: CoverSwipe, awake: Boolean, clip: ShownClip? = null,
+    ui: Ui,
+    state: PlayerState,
+    queue: QueueView,
+    geo: PlayerGeometry,
+    swipe: CoverSwipe,
+    awake: Boolean,
+    clip: ShownClip? = null,
     full: FullCover? = null,
+    coverSeek: CoverSeekState? = null,
 ) {
     val motion = LocalMotion.current
     val density = LocalDensity.current
@@ -445,6 +456,7 @@ internal fun CoverStage(
             if (n != null) add(Triple(swipe.mainKey + 1, n.artwork, true))
             add(Triple(swipe.mainKey, swipe.displayUrl, false))
         }
+        val coverSeekSecs = if (coverSeek != null) YtmServices.get(context).playingPrefs.coverSeekSecs.collectAsState().value else 0
         for ((k, url, neighbor) in cards) {
             key(k) {
                 ArcCard(
@@ -457,6 +469,9 @@ internal fun CoverStage(
                     )
                     if (!neighbor && full != null) HeldFrame(ui, full, url)
                     if (!neighbor && awake) StageClip(ui, clip, url, state.isPlaying, full, swipe)
+                    if (!neighbor && awake && coverSeek != null && full?.on != true) {
+                        CoverSeekOverlay(coverSeek, state.mediaId, ui.nowPlayingOpen, ui.lyricsOpen, n != null, coverSeekSecs)
+                    }
                 }
             }
         }

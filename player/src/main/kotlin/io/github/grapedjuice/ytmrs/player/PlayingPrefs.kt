@@ -11,6 +11,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Double-tapping the left or right side of Now Playing's cover seeks by this many seconds; 0 is off. */
+object CoverSeek {
+    const val DEFAULT_SECS = 0
+    val CHOICES = listOf(0, 5, 10, 15, 30)
+
+    /** The choice closest to [secs], for a value saved by another version. */
+    fun nearest(secs: Int): Int = CHOICES.minBy { kotlin.math.abs(it.toLong() - secs) }
+}
+
 /**
  * Settings of how songs are played, in a file of their own. Read from disk once, off the main
  * thread; until then each is at its default.
@@ -72,6 +81,11 @@ class PlayingPrefs(context: Context) {
     /** The time at the seek bar's right is what is left of the song, in place of its length. */
     val timeLeft: StateFlow<Boolean> = _timeLeft.asStateFlow()
 
+    private val _coverSeekSecs = MutableStateFlow(CoverSeek.DEFAULT_SECS)
+
+    /** Seconds double-tapping the Now Playing cover seeks back or ahead; 0 is off. */
+    val coverSeekSecs: StateFlow<Int> = _coverSeekSecs.asStateFlow()
+
     init {
         scope.launch {
             try {
@@ -85,6 +99,7 @@ class PlayingPrefs(context: Context) {
                 _pauseUnplugged.value = prefs.getBoolean(PAUSE_UNPLUGGED, true)
                 _resumePlugged.value = prefs.getBoolean(RESUME_PLUGGED, false)
                 _timeLeft.value = prefs.getBoolean(TIME_LEFT, false)
+                _coverSeekSecs.value = CoverSeek.nearest(prefs.getInt(COVER_SEEK_SECS, CoverSeek.DEFAULT_SECS))
             } finally {
                 loaded.complete(Unit)
             }
@@ -143,6 +158,13 @@ class PlayingPrefs(context: Context) {
         scope.launch { prefs.edit { putBoolean(TIME_LEFT, on) } }
     }
 
+    fun setCoverSeekSecs(secs: Int) {
+        val s = CoverSeek.nearest(secs)
+        if (s == _coverSeekSecs.value) return
+        _coverSeekSecs.value = s
+        scope.launch { prefs.edit { putInt(COVER_SEEK_SECS, s) } }
+    }
+
     /** Has what was changed on the disk before it returns. False when it could not be saved. */
     internal suspend fun flush(): Boolean = withContext(disk) { prefs.edit().commit() }
 
@@ -157,5 +179,6 @@ class PlayingPrefs(context: Context) {
         const val PAUSE_UNPLUGGED = "pause_unplugged"
         const val RESUME_PLUGGED = "resume_plugged"
         const val TIME_LEFT = "time_left"
+        const val COVER_SEEK_SECS = "cover_seek_secs"
     }
 }

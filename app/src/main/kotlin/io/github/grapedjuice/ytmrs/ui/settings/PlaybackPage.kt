@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.player.CoverSeek
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalUi
@@ -24,6 +25,7 @@ internal val playbackSection = SettingsSection(
 @Composable
 private fun PlaybackPage(model: AppModel) {
     val prefs = model.services.playbackPrefs
+    val playing = model.services.playingPrefs
     val ui = LocalUi.current
     val silence by prefs.skipSilence.collectAsState()
     val autoplay by ui.player.autoplay.collectAsState()
@@ -34,6 +36,7 @@ private fun PlaybackPage(model: AppModel) {
     val skipOnDislike by prefs.skipOnDislike.collectAsState()
     val unplayed by prefs.shuffleUnplayedAlbums.collectAsState()
     val smart by prefs.smartShuffle.collectAsState()
+    val coverSeek by playing.coverSeekSecs.collectAsState()
     Column {
         Group(stringResource(R.string.grp_sound)) {
             Toggle(stringResource(R.string.skip_silence), stringResource(R.string.skip_silence_detail), silence) { prefs.setSkipSilence(it) }
@@ -57,6 +60,14 @@ private fun PlaybackPage(model: AppModel) {
             Toggle(stringResource(R.string.shuffle_unplayed_albums), stringResource(R.string.shuffle_unplayed_albums_detail), unplayed) { prefs.setShuffleUnplayedAlbums(it) }
             Divider()
             Toggle(stringResource(R.string.smart_shuffle), stringResource(R.string.smart_shuffle_detail), smart) { prefs.setSmartShuffle(it) }
+        }
+        Group(stringResource(R.string.now_playing)) {
+            Opt(stringResource(R.string.cover_seek), stringResource(R.string.cover_seek_detail)) {
+                Segmented(
+                    CoverSeek.CHOICES.map { secs -> if (secs == 0) stringResource(R.string.off) else stringResource(R.string.cover_seek_secs, secs) },
+                    CoverSeek.CHOICES.indexOf(coverSeek).coerceAtLeast(0),
+                ) { playing.setCoverSeekSecs(CoverSeek.CHOICES[it]) }
+            }
         }
         NotificationGroup(model)
         PlayedSongsGroup(model)

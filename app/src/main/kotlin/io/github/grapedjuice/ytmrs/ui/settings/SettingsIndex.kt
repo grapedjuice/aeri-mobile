@@ -77,6 +77,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Playback, R.string.skip_on_dislike, R.string.search_words_skip_on_dislike),
     SettingEntry(SettingsPage.Playback, R.string.shuffle_unplayed_albums, R.string.search_words_shuffle_unplayed_albums),
     SettingEntry(SettingsPage.Playback, R.string.smart_shuffle, R.string.search_words_smart_shuffle),
+    SettingEntry(SettingsPage.Playback, R.string.cover_seek, R.string.search_words_cover_seek),
     SettingEntry(SettingsPage.Playback, R.string.notification_buttons, R.string.search_words_notification_buttons),
     SettingEntry(SettingsPage.Playback, R.string.played_songs, R.string.search_words_played_songs),
     SettingEntry(SettingsPage.Playback, R.string.played_songs_space, R.string.search_words_played_songs_space),

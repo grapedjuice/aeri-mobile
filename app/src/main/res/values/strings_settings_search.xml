@@ -37,6 +37,7 @@
     <string name="search_words_skip_on_dislike">thumbs down next track</string>
     <string name="search_words_shuffle_unplayed_albums">random heard</string>
     <string name="search_words_smart_shuffle">random spread artists</string>
+    <string name="search_words_cover_seek">double tap cover art seek jump forward backward rewind skip seconds 5 10 15 30</string>
     <string name="search_words_notification_buttons">lock screen like repeat radio close media controls</string>
     <string name="search_words_played_songs">cache data clear delete again</string>
     <string name="search_words_played_songs_space">cache size limit storage mb gb</string>
@@ -207,7 +208,7 @@
     <string name="search_words_page_home_sections">home sections order move speed dial content</string>
     <string name="search_words_page_set_lyrics">karaoke romanization translation translate language fallback timing offset word sync sources order better lyrics unison lrclib netease look size weight bold align center right spacing movement animation dim hide controls</string>
     <string name="search_words_page_set_motion">animation speed reduce motion effects battery</string>
-    <string name="search_words_page_set_playback">sound skip silence fade pause autoplay queue pick up other devices resume open stop music closed swipe away recent apps shuffle unplayed album smart notification lock screen buttons like repeat radio close played songs cache space data clear non-music parts sponsorblock talking intro headphones bluetooth car unplugged plugged in between songs gapless pause crossfade when skipping fade length style linear smooth</string>
+    <string name="search_words_page_set_playback">sound skip silence fade pause autoplay queue pick up other devices resume open stop music closed swipe away recent apps shuffle unplayed album smart notification lock screen buttons like repeat radio close played songs cache space data clear non-music parts sponsorblock talking intro headphones bluetooth car unplugged plugged in between songs gapless pause crossfade when skipping fade length style linear smooth double tap cover seek jump forward backward rewind seconds</string>
     <string name="search_words_page_nav_listen_together">jam listen together friends room code host guest</string>
     <string name="search_words_page_import_playlists">your data import playlists spotify apple music csv m3u transfer move file</string>
     <string name="search_words_page_sources">audio sources source own add-on address server lossless flac alac hi-res download from sources playback</string>
