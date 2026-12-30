@@ -6,10 +6,12 @@ import io.github.grapedjuice.ytmrs.innertube.AlbumPage
 import io.github.grapedjuice.ytmrs.innertube.ArtistPage
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.coverUrl
+import io.github.grapedjuice.ytmrs.innertube.isEndlessMix
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.player.banKeys
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Plays [track] next. From a row's swipe ([from] its cover), the cover flies into the queue badge, which then hops. */
@@ -123,7 +125,7 @@ fun Ui.radioFrom(playlistId: String, name: String, fallback: Track?) {
         return
     }
     scope.launch {
-        val tracks = tracksOf(playlistId)?.takeIf { it.isNotEmpty() }
+        val tracks = tracksOf(playlistId) {}?.takeIf { it.isNotEmpty() }
         when {
             tracks != null -> player.play(tracks, 0, PlaySource(SourceKind.Radio, name))
             fallback != null -> player.startRadio(fallback)
@@ -138,9 +140,39 @@ fun Ui.playPlaylist(playlistId: String, name: String, shuffle: Boolean = false) 
     scope.launch { playPlaylistNow(playlistId, name, shuffle) }
 }
 
-internal suspend fun Ui.playPlaylistNow(playlistId: String, name: String, shuffle: Boolean, source: PlaySource = PlaySource(SourceKind.Playlist, name, playlistId)) {
-    val tracks = tracksOf(playlistId)?.takeIf { it.isNotEmpty() }?.let { if (shuffle) it.shuffled() else it }
-    if (tracks != null) player.playAll(tracks, source) else toast(context.getString(R.string.error_generic))
+internal suspend fun Ui.playPlaylistNow(
+    playlistId: String,
+    name: String,
+    shuffle: Boolean,
+    source: PlaySource = PlaySource(SourceKind.Playlist, name, playlistId),
+    /** Hears why there is nothing to play. */
+    failed: (Int) -> Unit = { toast(context.getString(R.string.error_generic)) },
+) {
+    // Shuffle takes every song; the player's own list of one is only its first ones. A mix has no
+    // end, and a jam guest adds one song.
+    if (shuffle && !player.jam.guest && !isEndlessMix(playlistId)) return shuffleWhole(playlistId, source, failed)
+    var why = R.string.error_generic
+    val tracks = tracksOf(playlistId) { why = it }?.takeIf { it.isNotEmpty() }?.let { if (shuffle) it.shuffled() else it }
+    if (tracks != null) player.playAll(tracks, source) else failed(why)
+}
+
+/** Shuffles all of a playlist, loading it as its page does; nothing, when something else started meanwhile. */
+private suspend fun Ui.shuffleWhole(playlistId: String, source: PlaySource, failed: (Int) -> Unit) {
+    // Held, so the whole list still starts with the screen off.
+    player.holding held@{
+        // With no connection, songs that aren't downloaded would be shuffled in: [failed] plays the downloaded ones.
+        if (!YtmServices.get(context).online.value) return@held failed(R.string.error_offline)
+        val before = player.started to player.source.value
+        // Loaded anew, as the page kept for its screen may be out of date. That one is left as it is.
+        val src = pages.freshPlaylist(playlistId)
+        val load = src.state.first { it !is Load.Loading }
+        if (load is Load.Failed) return@held failed(load.message)
+        val all = src.loadAll()
+        if (before != (player.started to player.source.value)) return@held
+        if (!all.complete) toast(string(R.string.error_whole_playlist))
+        if (all.items.isEmpty()) return@held failed(R.string.error_generic)
+        player.playAll(all.items.shuffled(), source)
+    }
 }
 
 /** An artist's Play (or Shuffle), as on their page: the artist's own mix, else their top songs. */
@@ -148,12 +180,12 @@ fun Ui.playArtist(p: ArtistPage, shuffle: Boolean) {
     scope.launch { playArtistNow(p, shuffle) }
 }
 
-internal suspend fun Ui.playArtistNow(p: ArtistPage, shuffle: Boolean) {
+internal suspend fun Ui.playArtistNow(p: ArtistPage, shuffle: Boolean, failed: (Int) -> Unit = { toast(context.getString(R.string.error_generic)) }) {
     val id = (if (shuffle) p.shuffle else p.play)?.playlistId ?: p.play?.playlistId
     // "Playing from artist", the name opening their page.
     val source = artistSource(p)
     when {
-        id != null -> playPlaylistNow(id, p.name, shuffle, source)
+        id != null -> playPlaylistNow(id, p.name, shuffle, source, failed)
         p.topSongs.isNotEmpty() -> player.playAll(if (shuffle) p.topSongs.shuffled() else p.topSongs, source)
         else -> toast(context.getString(R.string.error_generic))
     }

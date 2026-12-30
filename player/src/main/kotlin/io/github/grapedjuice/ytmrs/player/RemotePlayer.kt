@@ -46,31 +46,7 @@ internal class RemotePlayer(private val services: YtmServices, private val scope
 
     // ------------------------------------------------------------------ what is shown
 
-    fun state(): PlayerState {
-        val c = chosen ?: return PlayerState()
-        val shown = ShownComputer(c.computer.id, c.computer.name, c.on, c.remote.playing?.state?.liked ?: false)
-        val s = c.remote.playing?.state ?: return PlayerState(connected = true, computer = shown)
-        val t = s.track
-        val around = s.repeat == LinkRepeat.All && s.count > 0
-        return PlayerState(
-            connected = true,
-            isPlaying = c.on && s.playing && !s.loading,
-            playWhenReady = s.playing || s.loading,
-            title = t?.title,
-            artist = t?.artistLine,
-            artworkUri = t?.let { coverUrl(it.thumbs, 1200) },
-            durationMs = s.dur.takeIf { it > 0 } ?: t?.duration?.let { it * 1000L } ?: 0,
-            mediaId = t?.id,
-            buffering = s.loading,
-            hasNext = t != null && (around || s.index + 1 < s.count),
-            hasPrevious = t != null && (around || s.index > 0),
-            queueSize = s.count,
-            shuffle = s.shuffle,
-            repeatMode = LinkQueues.repeatMode(s.repeat),
-            jumps = c.remote.jumps,
-            computer = shown,
-        )
-    }
+    fun state(): PlayerState = stateOf(chosen)
 
     /** The queue [rows] are of. */
     private var rowsOf: LinkQueueView? = null
@@ -170,6 +146,8 @@ internal class RemotePlayer(private val services: YtmServices, private val scope
 
     /** Plays [tracks] from [index] ([startMs] into it) in the place of its queue, shuffled when it shuffles. */
     fun play(tracks: List<Track>, index: Int, source: PlaySource?, startMs: Long) {
+        // A list still loading for the phone's own queue is not for it any more.
+        QueueStarts.next()
         val (list, start) = QueuePlan.withoutExplicit(tracks, index, services.playbackPrefs.hideExplicit.value)
         if (list.isEmpty()) return
         asking?.cancel()
@@ -194,6 +172,7 @@ internal class RemotePlayer(private val services: YtmServices, private val scope
     /** Plays [track] and its radio after it. The radio is fetched here first, as the queue goes over in one piece. */
     fun play(track: Track, startMs: Long) {
         val id = chosen?.computer?.id ?: return
+        QueueStarts.next()
         asking?.cancel()
         asking = scope.launch {
             val radio = withTimeoutOrNull(RADIO_WAIT_MS) {
@@ -266,11 +245,38 @@ internal class RemotePlayer(private val services: YtmServices, private val scope
 
     private fun rowAt(index: Int): QueueItem? = rows().firstOrNull { it.index == index }
 
-    private companion object {
-        const val TAG = "aeri"
-        const val RESTART_MS = 3_000L
+    companion object {
+        /** What the screens and the media card show of [c]. */
+        fun stateOf(c: ComputerState?): PlayerState {
+            if (c == null) return PlayerState()
+            val shown = ShownComputer(c.computer.id, c.computer.name, c.on, c.remote.playing?.state?.liked ?: false)
+            val s = c.remote.playing?.state ?: return PlayerState(connected = true, computer = shown)
+            val t = s.track
+            val around = s.repeat == LinkRepeat.All && s.count > 0
+            return PlayerState(
+                connected = true,
+                isPlaying = c.on && s.playing && !s.loading,
+                playWhenReady = s.playing || s.loading,
+                title = t?.title,
+                artist = t?.artistLine,
+                artworkUri = t?.let { coverUrl(it.thumbs, 1200) },
+                durationMs = s.dur.takeIf { it > 0 } ?: t?.duration?.let { it * 1000L } ?: 0,
+                mediaId = t?.id,
+                buffering = s.loading,
+                hasNext = t != null && (around || s.index + 1 < s.count),
+                hasPrevious = t != null && (around || s.index > 0),
+                queueSize = s.count,
+                shuffle = s.shuffle,
+                repeatMode = LinkQueues.repeatMode(s.repeat),
+                jumps = c.remote.jumps,
+                computer = shown,
+            )
+        }
+
+        private const val TAG = "aeri"
+        private const val RESTART_MS = 3_000L
 
         /** How long a song waits for its radio before it plays on its own. */
-        const val RADIO_WAIT_MS = 5_000L
+        private const val RADIO_WAIT_MS = 5_000L
     }
 }

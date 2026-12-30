@@ -8,6 +8,7 @@ import io.github.grapedjuice.ytmrs.innertube.HistoryShelf
 import io.github.grapedjuice.ytmrs.innertube.Dedupe
 import io.github.grapedjuice.ytmrs.innertube.Podcasts
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.innertube.TrackPage
 import io.github.grapedjuice.ytmrs.innertube.savedPodcasts
 import io.github.grapedjuice.ytmrs.player.Uploader
 import io.github.grapedjuice.ytmrs.player.YtmServices
@@ -38,12 +39,30 @@ data class RemoteLibrary(
     val history: Load<List<HistoryShelf>> = Load.Loading,
     /** Saved shows: read only once they are looked at ([LibraryModel.loadPodcasts]). */
     val podcasts: Load<List<Card>> = Load.Loading,
+    /** Only for LikedPage. Downloads and other whole-list readers wait for [liked]. */
+    val likedPreview: List<Track>? = null,
 )
+
+/** As it looks while what is not there is asked for again: what is loaded stays. */
+internal fun RemoteLibrary.retrying(): RemoteLibrary = copy(
+    liked = liked.retrying(),
+    playlists = playlists.retrying(),
+    albums = albums.retrying(),
+    artists = artists.retrying(),
+    history = history.retrying(),
+    podcasts = podcasts.retrying(),
+)
+
+private fun <T> Load<T>.retrying(): Load<T> = if (this is Load.Ready) this else Load.Loading
+
+/** Whether a part could not load. */
+internal val RemoteLibrary.failed: Boolean
+    get() = listOf(liked, playlists, albums, artists, history).any { it is Load.Failed }
 
 /**
  * Loads the five parts of the account's library side by side into [into]. Each part is set
  * once its own load is done, on the library as it is then: a part that finished first is not
- * put back to loading by one that finishes later.
+ * put back to loading by one that finishes later. A part that is loaded already is not asked for.
  */
 internal suspend fun loadRemoteParts(
     into: MutableStateFlow<RemoteLibrary>,
@@ -53,11 +72,15 @@ internal suspend fun loadRemoteParts(
     artists: suspend () -> Load<List<Card>>,
     history: suspend () -> Load<List<HistoryShelf>>,
 ) = coroutineScope {
-    launch { val l = liked(); into.update { it.copy(liked = l) } }
-    launch { val l = playlists(); into.update { it.copy(playlists = l) } }
-    launch { val l = albums(); into.update { it.copy(albums = l) } }
-    launch { val l = artists(); into.update { it.copy(artists = l) } }
-    launch { val l = history(); into.update { it.copy(history = l) } }
+    val there = into.value
+    if (there.liked !is Load.Ready) launch {
+        val l = liked()
+        into.update { it.copy(liked = l, likedPreview = if (l is Load.Ready) null else it.likedPreview) }
+    }
+    if (there.playlists !is Load.Ready) launch { val l = playlists(); into.update { it.copy(playlists = l) } }
+    if (there.albums !is Load.Ready) launch { val l = albums(); into.update { it.copy(albums = l) } }
+    if (there.artists !is Load.Ready) launch { val l = artists(); into.update { it.copy(artists = l) } }
+    if (there.history !is Load.Ready) launch { val l = history(); into.update { it.copy(history = l) } }
 }
 
 /** The waits before each look for songs that were uploaded, in ms. */
@@ -95,6 +118,7 @@ class LibraryModel(
 
     private val _remote = MutableStateFlow(RemoteLibrary())
     val remote: StateFlow<RemoteLibrary> = _remote.asStateFlow()
+    private var likedPages = LikedPages()
     private var remoteJob: Job? = null
     private var remoteLoaded = false
     private var podcastsJob: Job? = null
@@ -127,15 +151,29 @@ class LibraryModel(
         if (s is AccountState.SignedIn) r else l
     }.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
+    /** Lists of the account's, for the records of the downloaded ones. */
+    private fun noted(cards: List<Card>): List<Card> = cards.also { services.offline.seenLists(it.mapNotNull { c -> c.asDownloadedList() }) }
+
+    /** Asks again for what could not load, once the library was asked for. */
+    fun retryFailed() {
+        val plan = retryPlan(account.signedIn, remoteLoaded, _remote.value, _uploads.value)
+        if (plan.library) loadRemote()
+        if (plan.podcasts) loadPodcasts(again = true)
+        if (plan.uploads) loadUploads(again = true)
+    }
+
     init {
+        // What could not load loads by itself once a network is back.
+        scope.launch { onNetworkReturn(services.networkReturns, ::retryFailed) }
         // Another account or channel: its library is another one.
         scope.launch {
-            account.epoch.drop(1).collect {
+            account.epoch.drop(1).collect { epoch ->
                 remoteJob?.cancel()
                 podcastsJob?.cancel()
+                likedPages = LikedPages()
                 remoteLoaded = false
                 _remote.value = RemoteLibrary()
-                likes.accountChanged()
+                likes.accountChanged(sameAccount = epoch == account.lateEpoch)
                 uploadsJob?.cancel()
                 _uploads.value = null
                 forgetArrivals()
@@ -162,10 +200,13 @@ class LibraryModel(
         // A like the account has taken, from here or the notification, shows in the Liked list.
         scope.launch {
             likes.taken.collect { (t, on) ->
+                val edited = likedPages.edit(t, on)
                 _remote.update { lib ->
-                    val r = lib.liked as? Load.Ready ?: return@update lib
-                    val list = if (on) listOf(t) + r.value.filter { it.id != t.id } else r.value.filter { it.id != t.id }
-                    lib.copy(liked = Load.Ready(list))
+                    when {
+                        lib.liked is Load.Ready -> lib.copy(liked = Load.Ready(edited))
+                        lib.likedPreview != null -> lib.copy(likedPreview = edited)
+                        else -> lib
+                    }
                 }
             }
         }
@@ -181,22 +222,35 @@ class LibraryModel(
         Load.Failed(AppModel.messageFor(e))
     }
 
-    /** Loads (or reloads) the account's library. */
+    private suspend fun loadLiked(): Load<List<Track>> {
+        val result = likedPages.read(
+            fetch = { token ->
+                loadOf {
+                    if (token == null) api.playlistStart("LM").let { TrackPage(it.tracks, it.continuation) }
+                    else api.playlistMore(token)
+                }
+            },
+            preview = { tracks ->
+                likes.accountPage(tracks.map { it.id })
+                _remote.update { it.copy(likedPreview = tracks) }
+            },
+        )
+        if (result is Load.Ready) likes.accountLists(result.value.map { it.id })
+        return result
+    }
+
+    /** Loads the account's library, or what of it is not loaded yet. */
     fun loadRemote() {
         if (!account.signedIn) return
         remoteLoaded = true
         remoteJob?.cancel()
-        _remote.value = RemoteLibrary()
+        _remote.update { it.retrying() }
         remoteJob = scope.launch {
             loadRemoteParts(
                 _remote,
-                liked = {
-                    val l = loadOf { api.playlist("LM").tracks }
-                    (l as? Load.Ready)?.let { r -> likes.accountLists(r.value.map { t -> t.id }) }
-                    l
-                },
-                playlists = { loadOf { api.savedPlaylists() } },
-                albums = { loadOf { api.savedAlbums() } },
+                liked = ::loadLiked,
+                playlists = { loadOf { noted(api.savedPlaylists()) } },
+                albums = { loadOf { noted(api.savedAlbums()) } },
                 artists = { loadOf { api.subscribedArtists() } },
                 history = { loadOf { api.history() } },
             )
@@ -211,13 +265,15 @@ class LibraryModel(
     /** Asks for the saved playlists again, quietly: the lists keep what they show until the answer is there. */
     fun reloadPlaylists() {
         if (!account.signedIn) return
-        scope.launch { val l = loadOf { api.savedPlaylists() }; if (l is Load.Ready) _remote.update { it.copy(playlists = l) } }
+        val asked = account.epoch.value
+        scope.launch { val l = loadOf { noted(api.savedPlaylists()) }; if (l is Load.Ready && account.epoch.value == asked) _remote.update { it.copy(playlists = l) } }
     }
 
     /** Asks for the saved albums again, quietly. */
     fun reloadAlbums() {
         if (!account.signedIn) return
-        scope.launch { val l = loadOf { api.savedAlbums() }; if (l is Load.Ready) _remote.update { it.copy(albums = l) } }
+        val asked = account.epoch.value
+        scope.launch { val l = loadOf { noted(api.savedAlbums()) }; if (l is Load.Ready && account.epoch.value == asked) _remote.update { it.copy(albums = l) } }
     }
 
     /** Loads the saved podcasts when they are not there yet, or again with [again]; what is there stays until the answer. */
@@ -226,18 +282,22 @@ class LibraryModel(
         podcastsJob?.cancel()
         if (_remote.value.podcasts is Load.Failed) _remote.update { it.copy(podcasts = Load.Loading) }
         podcastsJob = scope.launch {
-            val l = loadOf { api.savedPodcasts() }
+            val l = loadOf { noted(api.savedPodcasts()) }
             _remote.update { if (l is Load.Ready || it.podcasts !is Load.Ready) it.copy(podcasts = l) else it }
         }
     }
 
-    /** Loads the uploads the first time they are asked for, or again with [again]. */
+    /** Loads the uploads the first time they are asked for, or again with [again]; a list that is there stays until the answer. */
     fun loadUploads(again: Boolean = false) {
         if (!account.signedIn) return
         if (!again && _uploads.value != null) return
         uploadsJob?.cancel()
-        _uploads.value = Load.Loading
-        uploadsJob = scope.launch { showUploads(loadOf { api.uploads() }) }
+        // An empty one is not worth keeping: "Check again" shows that it looks, and how it went.
+        if ((_uploads.value as? Load.Ready)?.value.isNullOrEmpty()) _uploads.value = Load.Loading
+        uploadsJob = scope.launch {
+            val l = loadOf { api.uploads() }
+            if (l is Load.Ready || _uploads.value !is Load.Ready) showUploads(l)
+        }
     }
 
     private fun showUploads(l: Load<List<Track>>) {

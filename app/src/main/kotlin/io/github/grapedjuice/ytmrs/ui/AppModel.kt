@@ -4,12 +4,15 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.core.content.edit
+import io.github.grapedjuice.ytmrs.CoverClips
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.innertube.AnimatedCovers
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.HomePage
 import io.github.grapedjuice.ytmrs.innertube.InnerTube
 import io.github.grapedjuice.ytmrs.innertube.Podcasts
 import io.github.grapedjuice.ytmrs.innertube.SearchResults
+import io.github.grapedjuice.ytmrs.innertube.SearchScope
 import io.github.grapedjuice.ytmrs.innertube.Suggestion
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.Unavailable
@@ -34,15 +37,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.net.ConnectException
 import java.net.UnknownHostException
 
@@ -163,6 +169,22 @@ class AppModel private constructor(context: Context) {
     val lyrics = LyricsModel(context, api, scope)
     /** Links, credits and Related. */
     val lookup = Lookup(api) { services.elsewhere }
+
+    private val coverFolder by lazy { File(context.cacheDir, "covers") }
+
+    /** Made on the IO pool, where it is first used: finding the cache folder reads the disk. */
+    private val animatedCovers by lazy { AnimatedCovers(services.http, File(coverFolder, "index.json"), File(coverFolder, "clips")) }
+
+    /** The clips that play in place of covers in Now Playing. */
+    val coverClips = CoverClips(
+        kept = { song, side -> io { animatedCovers.kept(song, side) } },
+        find = { song -> io { animatedCovers.find(song) } },
+        load = { url, side -> io { animatedCovers.load(url, side) } },
+        album = { id -> lookup.song(id)?.album?.name },
+        metered = services::isMetered,
+        folder = { coverFolder },
+    )
+
     /** Last.fm and ListenBrainz: signing in and out. */
     val connections = ConnectionsModel(context, services.scrobbler)
     /** Recognizing a song with the microphone; made when its sheet first opens. */
@@ -204,9 +226,15 @@ class AppModel private constructor(context: Context) {
     /** Tells one of Home's feeds from the next. */
     internal val homeArrival: StateFlow<HomeArrival> = feed.arrival
 
-    private val _suggestions = MutableStateFlow(Suggestions("", emptyList(), emptyList()))
-    val suggestions: StateFlow<Suggestions> = _suggestions.asStateFlow()
-    private var suggestJob: Job? = null
+    /** What the Search field's typing turns up. Past searches are the account's, and stay out while the listening history is off. */
+    internal val suggesting = SuggestionModel(
+        scope,
+        find = { q -> io { api.searchSuggestions(q) } },
+        forget = { token -> io { api.forgetSearch(token) } },
+        past = combine(account.state, services.listening.keep) { who, keep -> who is AccountState.SignedIn && keep }.stateIn(scope, SharingStarted.Eagerly, false),
+        failed = { notices.tryEmit(Notice(R.string.past_search_not_removed)) },
+    )
+    val suggestions: StateFlow<Suggestions> = suggesting.shown
 
     private val _results = MutableStateFlow<Load<SearchResults>?>(null)
     val results: StateFlow<Load<SearchResults>?> = _results.asStateFlow()
@@ -223,6 +251,9 @@ class AppModel private constructor(context: Context) {
     private val _filtered = MutableStateFlow<Filtered?>(null)
     val filtered: StateFlow<Filtered?> = _filtered.asStateFlow()
     private val filteredCache = HashMap<SearchFilter, Filtered>()
+
+    /** Where the search looks: all of YouTube Music, or the account's library or uploads. */
+    internal val searchTabs = SearchTabs(scope, account.state, ask = { q, tab -> io { api.searchIn(q, tab) } }, message = { messageFor(it) })
 
     /** The Search field's text, kept with the results for as long as the process lives. */
     val searchField = androidx.compose.foundation.text.input.TextFieldState()
@@ -256,6 +287,7 @@ class AppModel private constructor(context: Context) {
         feed.clear()
         pages.clear()
         clearResults()
+        suggesting.again()
         if (_filter.value.podcasts && !contentPrefs.podcasts.value) _filter.value = SearchFilter.All
         loadHome()
     }
@@ -275,47 +307,40 @@ class AppModel private constructor(context: Context) {
     /** Home's next shelves. */
     fun moreHome() = feed.more()
 
-    /** The typed text changed: suggestions for it, shortly after typing pauses. */
-    fun type(query: String) {
-        suggestJob?.cancel()
-        // A link is opened, not searched for: nothing to suggest.
-        if (query.isBlank() || AppLinks.parse(query) != null) {
-            _suggestions.value = Suggestions("", emptyList(), emptyList())
-            return
-        }
-        suggestJob = scope.launch {
-            delay(SUGGEST_DELAY_MS)
-            try {
-                val (terms, hits) = io { api.searchSuggestions(query) }
-                _suggestions.value = Suggestions(query, terms, hits)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Suggestions are a nicety; the search itself reports errors.
-            }
-        }
-    }
+    /** The typed text changed. A link is opened, not searched for: nothing to suggest. */
+    fun type(query: String) = suggesting.type(if (AppLinks.parse(query) == null) query else "")
 
     fun search(query: String) {
         val q = query.trim()
         if (q.isEmpty()) return
         remember(q)
+        _filter.value = filterFor(q, _searched.value, _filter.value)
         showResults(q)
     }
 
-    private fun showResults(q: String) {
+    private fun showResults(q: String, tab: SearchScope = SearchScope.Everywhere) {
         lastQuery = q
         searchJob?.cancel()
         _results.value = null
         filteredCache.clear()
         _filtered.value = null
         _searched.value = q
-        show(_filter.value)
+        searchTabs.start(q)
+        // Not over one picked meanwhile.
+        if (searchTabs.shown.value.scope == SearchScope.Everywhere) searchTabs.pick(tab)
+        if (searchTabs.shown.value.scope == SearchScope.Everywhere) show(_filter.value)
     }
 
-    /** Picks a result chip; the kind's first page loads unless it already has. */
+    /** Picks where the search looks; what YT Music has loads unless it is there. */
+    fun pickTab(tab: SearchScope) {
+        searchTabs.pick(tab)
+        if (searchTabs.shown.value.scope == SearchScope.Everywhere && _searched.value != null) show(_filter.value)
+    }
+
+    /** Picks a result chip, which only YT Music has; the kind's first page loads unless it already has. */
     fun setFilter(f: SearchFilter) {
         _filter.value = f
+        searchTabs.pick(SearchScope.Everywhere)
         if (_searched.value != null) show(f)
     }
 
@@ -337,6 +362,9 @@ class AppModel private constructor(context: Context) {
                         next = { t -> (if (f == SearchFilter.Episodes) api.searchEpisodesMore(t) else api.searchMore(t)).let { it.tracks to it.continuation } },
                     ),
                 )
+            } else if (f == SearchFilter.Playlists) {
+                val lists = PlaylistPages(page = { api.searchCardPage(q, it) }, more = { api.searchCardsMore(it) })
+                Filtered.Cards(f, PagedSource(scope, first = { lists.first() }, next = { t -> lists.next(t) }))
             } else {
                 Filtered.Cards(
                     f,
@@ -365,6 +393,7 @@ class AppModel private constructor(context: Context) {
     }
 
     fun retrySearch() {
+        if (searchTabs.shown.value.scope != SearchScope.Everywhere) return searchTabs.retry()
         val f = _filtered.value
         if (f == null) loadAll(lastQuery) else when (f) {
             is Filtered.Tracks -> f.source.load()
@@ -378,6 +407,7 @@ class AppModel private constructor(context: Context) {
         _searched.value = null
         _filtered.value = null
         filteredCache.clear()
+        searchTabs.clear()
     }
 
     /** A search joins the recent ones, unless the listening history is off. */
@@ -429,11 +459,23 @@ class AppModel private constructor(context: Context) {
         }
     }
 
+    init {
+        // A downloaded song's lyrics come along, when and where downloads run.
+        scope.launch {
+            val offline = services.offline
+            offline.index.loaded()
+            val allowed = combine(services.online, offline.ready, offline.notMet) { online, ready, notMet -> online && ready && notMet == 0 }
+                .stateIn(this, SharingStarted.Eagerly, false)
+            LyricsForDownloads(offline.index.entries, allowed, lyrics::keep).run()
+        }
+    }
+
     /** The tabs' pages and the Search tab's text and results, to keep through the process being ended. */
     fun save(out: android.os.Bundle) {
         out.putString(SAVED_NAV, nav.save())
         out.putString(SAVED_TEXT, searchField.text.toString())
         _searched.value?.let { out.putString(SAVED_SEARCHED, it) }
+        searchTabs.shown.value.scope.takeIf { it != SearchScope.Everywhere }?.let { out.putString(SAVED_TAB, it.name) }
     }
 
     /**
@@ -449,23 +491,30 @@ class AppModel private constructor(context: Context) {
         val text = saved.getString(SAVED_TEXT).orEmpty()
         if (text.isNotEmpty() && searchField.text.isEmpty()) searchField.setTextAndPlaceCursorAtEnd(text)
         val q = saved.getString(SAVED_SEARCHED) ?: return
+        val tab = saved.getString(SAVED_TAB).let { name -> SearchScope.entries.find { it.name == name } } ?: SearchScope.Everywhere
         _searched.value = q
+        // For a chip or tab picked before the results are asked for.
+        lastQuery = q
+        searchTabs.start(q)
         scope.launch {
             // As Home does: the results are the account's and in its language.
             services.accountLoaded.await()
             contentPrefs.loaded.await()
+            // The tabs are there once it is known who is signed in.
+            account.state.first { it != AccountState.Loading }
             // Not if the search was cleared or another made meanwhile.
-            if (_searched.value == q && _results.value == null && _filtered.value == null) showResults(q)
+            if (_searched.value == q && _results.value == null && _filtered.value == null) showResults(q, tab)
         }
     }
 
     /** A playlist's songs, as the player's queue gets them; null when it could not be read. */
-    suspend fun playlistTracks(playlistId: String): List<Track>? = try {
+    suspend fun playlistTracks(playlistId: String, failed: (Int) -> Unit = {}): List<Track>? = try {
         // A show has no queue of its own: its page is what lists the episodes.
         io { if (Podcasts.isShow(playlistId)) api.playlistStart(playlistId).tracks else api.queue(playlistId) }
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        failed(messageFor(e))
         null
     }
 
@@ -487,8 +536,8 @@ class AppModel private constructor(context: Context) {
         private const val SAVED_NAV = "nav"
         private const val SAVED_TEXT = "search_text"
         private const val SAVED_SEARCHED = "searched"
+        private const val SAVED_TAB = "search_tab"
         private const val MAX_RECENT = 20
-        private const val SUGGEST_DELAY_MS = 150L
 
         @Volatile private var instance: AppModel? = null
 

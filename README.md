@@ -68,7 +68,7 @@ Aeri isn't the YouTube Music website in a wrapper. Every page is drawn by the ap
 - **Songs, not music videos:** an official music video plays as its album recording when there is one. For the videos that are left, you can turn on skipping of the parts without music, as marked by SponsorBlock.
 - **Recognize a song:** the button in the search box listens for up to 12 seconds and finds what is playing around you.
 - **Explicit songs:** marked with an E. Hide explicit leaves them out of lists and autoplay, and YouTube's Restricted mode can be turned on as well. You can also hide any song or artist.
-- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves.
+- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days.
 - **Comments:** read a song's comments and replies from Now Playing. Signed in, you can comment, reply and like.
 
 **Lyrics and looks**
@@ -107,12 +107,12 @@ Aeri isn't the YouTube Music website in a wrapper. Every page is drawn by the ap
 
 Aeri for Android is in alpha, so expect bugs, and report them on the [issues page](https://github.com/grapedjuice/aeri-mobile/issues).
 
-Downloads are on the [releases page](https://github.com/grapedjuice/aeri-mobile/releases). Aeri needs Android 8.0 or later on a 64-bit ARM phone.
+Downloads are on the [releases page](https://github.com/grapedjuice/aeri-mobile/releases). Aeri needs Android 8.0 or later on an ARM phone running either 32-bit or 64-bit Android.
 
 <details open>
 <summary><b>Install the APK</b></summary>
 
-1. On your phone, download `aeri-mobile-<version>-arm64-v8a.apk` from the release you want.
+1. On your phone, download `aeri-mobile-<version>-arm64-v8a.apk` for 64-bit Android or `aeri-mobile-<version>-armeabi-v7a.apk` for 32-bit Android, if available in the release you want. A 64-bit processor can run a 32-bit Android OS; use `adb shell getprop ro.product.cpu.abilist` to check which ABI the system supports.
 2. Open the file. The first time, Android asks you to allow installs from the browser or file app you opened it with.
 3. Go back and tap **Install**.
 
@@ -139,13 +139,14 @@ Aeri has no analytics. It connects to these services to do its work:
 | Service | What for |
 | --- | --- |
 | YouTube Music, YouTube and Google | Browsing, search, covers and playback. Signed in, also your library, and the songs you play are added to your YouTube history. |
-| `lyrics.aerimusic.app`, Unison and LRCLib, and NetEase if turned on | Finding lyrics, by the song's title and artist. The first two also get its album, length and video ID. |
+| `lyrics.aerimusic.app`, Unison and LRCLib, and NetEase if turned on | Finding lyrics for songs you play or download, by the song's title and artist. The first two also get its album, length and video ID. |
 | Unison and Google Translate | Translating lyrics, if turned on, and romanizing the ones in other scripts. |
 | GitHub | Checking for updates, and the list of headphone curves when you open it. |
 | SponsorBlock, if turned on | Parts to skip. It is asked with the first four digits of a hash, so it doesn't learn which video plays. |
 | Shazam, when you recognize a song | A fingerprint of the sound. The sound itself never leaves the phone. |
 | Last.fm and ListenBrainz, if connected | The songs you play. |
 | `jam.aerimusic.app`, while you're in a jam | Your name in the jam, the queue and the place in the song. |
+| Apple Music, if animated covers are turned on | Finding and downloading the clip for the song that plays while Now Playing is open, by its title, artist and album. |
 | Spotify, Apple, Shazam and TikTok | Reading a link of theirs that you open in Aeri. If you sign in to Spotify, also reading your playlists and Liked Songs to import them. |
 | Audio sources you add | The title and artist of songs you play and the ones up next, and of downloads if you allow it. |
 
@@ -157,14 +158,14 @@ Tap your picture at the top of Home to open **Settings**. The search box there f
 
 | To… | Do this |
 | --- | --- |
-| **Sign in** | **Settings**, tap the account card, then **Sign in with Google**. If your account has more than one YouTube channel, pick one there too. |
+| **Sign in** | **Settings**, tap the account card, then **Sign in with Google**, or **Use an account on this phone** to have its address filled in. If your account has more than one YouTube channel, pick one there too. |
 | **Play a song next** | Swipe it to the right. Hold a song for its menu, with playlists, downloads, radio and more. |
 | **Skip songs** | Swipe the mini player left for the next song, right for the one before. |
 | **Listen together** | **Settings › Listen together**, or the **⋯** menu in Now Playing and **Jam**. Start a jam and share the code or link. Songs guests play are added to the queue; the host sets how many each guest can have waiting (5 by default). |
 | **Play on a speaker or TV** | Tap the button with the headphones in Now Playing, then pick it from the list. Both need to be on the same Wi-Fi. |
 | **Import playlists** | **Library › Playlists › Import**, or **Settings › Import playlists**. Sign in to Spotify for your own playlists and Liked Songs, paste a link to a public Spotify playlist, or choose a file. |
 | **Upload your own songs** | **Library › Uploads › Upload**, signed in. Pick MP3, M4A, FLAC, OGG or WMA files of up to 300 MB each. |
-| **Download songs** | Hold a song and tap **Download**, or use the button on an album or playlist. They are in **Library › Downloaded**. Format and quality are in **Settings › Downloads and storage**. |
+| **Download songs** | Hold a song and tap **Download**, or use the button on an album or playlist. They are in **Library › Downloaded**, and in the **Downloads** playlist. Format and quality are in **Settings › Downloads and storage**. |
 | **Change the look** | **Settings › Theme**. Colors, corners, text size and the background are there too. |
 | **Shape the sound** | **Settings › Equalizer** has the equalizer and headphone presets, **Settings › Audio quality** normalization, **Settings › Speed and effects** speed and reverb, and **Settings › Playback** crossfade and gapless playback. |
 | **Tune the lyrics** | **Settings › Lyrics** sets the look, translation, timing offset and the order of the sources. |
@@ -186,12 +187,13 @@ Point Gradle at the SDK with `sdk.dir` in `local.properties` or the `ANDROID_HOM
 ```sh
 ./gradlew assembleDebug
 ./gradlew assembleRelease
+./gradlew assembleRelease -PaeriAbi=armeabi-v7a
 ```
 
-The APKs are in `app/build/outputs/apk/`. To run the tests:
+The APKs are in `app/build/outputs/apk/`. To run the tests, and check that the plain Kotlin modules call nothing Android 8 lacks:
 
 ```sh
-./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest
+./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest animalsnifferMain
 ```
 
 <details>
@@ -240,7 +242,7 @@ Official releases have an access key for the lyrics proxy (`lyrics.aerimusic.app
 2. Push a tag named for it, such as `v0.0.2`. The Release workflow builds the signed APK and creates a draft release, marked as a pre-release, with the APK, a SHA-256 checksum, and a build provenance attestation while the repository is public. A draft release made beforehand for the same tag is used instead, with its title and notes kept.
 3. Review the draft, add the release notes, and publish it.
 
-The app updates itself from this repository's published releases. It reads the tag (`vX.Y.Z`, or a pre-release tagged like `v0.6.0-nightly.20261223`; the Nightly channel takes pre-releases of both kinds, Stable takes none), the release notes, the `aeri-mobile-<version>-arm64-v8a.apk` asset, and the `.sha256` file beside it (or GitHub's own digest of the APK when there is no such file). It reads them without signing in, so the repository has to be public for the app to see its releases; until then it finds nothing newer. Every release must be signed with the same key: Android and the app both refuse an update signed with another one.
+The app updates itself from this repository's published releases. It reads the tag (`vX.Y.Z`, or a pre-release tagged like `v0.6.0-nightly.20261223`; the Nightly channel takes pre-releases of both kinds, Stable takes none), the release notes, the compatible `aeri-mobile-<version>-<abi>.apk` asset (`arm64-v8a` or `armeabi-v7a`), and the `.sha256` file beside it (or GitHub's own digest of the APK when there is no such file). It reads them without signing in, so the repository has to be public for the app to see its releases; until then it finds nothing newer. Every release must be signed with the same key: Android and the app both refuse an update signed with another one.
 
 The build takes these repository secrets:
 

@@ -50,8 +50,8 @@ class SettingsIndexTest {
         "sources_allow_network",
         // About one source, or one computer: found by "Sources" and "Computer".
         "sources_test", "sources_allow_downloads", "link_in_sync", "link_forget",
-        // Has the computer's name in it: its entry is find_share_sources.
-        "link_share_sources",
+        // Have the computer's name in them: their entries are find_share_settings, find_share_sources and find_share_plays.
+        "link_share_settings", "link_share_sources", "link_share_plays",
         // Under ListenBrainz.
         "listenbrainz_token_link",
     )
@@ -139,6 +139,8 @@ class SettingsIndexTest {
         assertEquals(SettingsPage.Updates to "update_channel", first("nightly"))
         assertEquals(SettingsPage.LyricsSources to "lyrics_sources", first("lrclib"))
         assertEquals(SettingsPage.Hidden to "set_hidden", first("hidden artists"))
+        assertEquals(SettingsPage.Theme to "animated_covers", first("animated"))
+        assertEquals(SettingsPage.Theme to "clips_on_wifi", first("only on wi"))
     }
 
     @Test

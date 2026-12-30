@@ -26,6 +26,10 @@ internal class PickedQuality {
     val neverPicked: Boolean
         @Synchronized get() = picked == null
 
+    /** The pick itself, null when none was made. */
+    val choice: Quality?
+        @Synchronized get() = picked
+
     /** Takes what is saved under [key]; nothing there means none was picked. A pick made before this stands. */
     @Synchronized
     fun read(prefs: SharedPreferences, key: String) {
@@ -62,11 +66,28 @@ internal class PremiumQuality(
     private val account: () -> Session?,
     /** Waits for the saved settings, then says whether the answer is still of use. */
     private val wanted: suspend () -> Boolean,
-    private val ask: suspend (Session) -> Boolean,
+    /** Null: the check failed. */
+    private val ask: suspend (Session) -> Boolean?,
     private val put: (Boolean) -> Unit,
+    /** The check's last saved answer for an account and channel. */
+    private val saved: (Who) -> Boolean? = { null },
+    private val save: (Who, Boolean) -> Unit = { _, _ -> },
+    /** The listener said the account has Premium: then nothing that is answered is the check's own. */
+    private val byHand: () -> Boolean = { false },
 ) {
     private var who: Who? = null
     private var asking: Job? = null
+
+    /**
+     * What says whether the account has Premium changed: what is known now holds at once, a check
+     * under way is dropped, and it is asked anew.
+     */
+    fun again() {
+        asking?.cancel()
+        asking = null
+        account()?.let { put(byHand() || saved(it.who) == true) }
+        follow()
+    }
 
     /** The account may have changed, or a check that failed is worth another try. */
     fun follow() {
@@ -81,9 +102,12 @@ internal class PremiumQuality(
         if (session == null || asking?.isActive == true) return
         asking = scope.launch {
             if (!wanted()) return@launch
-            val has = withContext(Dispatchers.IO) { ask(session) }
+            val hand = byHand()
+            val has = withContext(Dispatchers.IO) { ask(session) } ?: return@launch
             // An answer for an account that has since gone is dropped.
-            if (account()?.who == session.who) put(has)
+            if (account()?.who != session.who) return@launch
+            if (!hand && !byHand()) save(session.who, has)
+            put(has)
         }
     }
 }

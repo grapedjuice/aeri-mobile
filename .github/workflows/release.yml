@@ -117,12 +117,13 @@ jobs:
 
       # No secrets reach this step: it runs the project's tests.
       - name: Unit tests and lint
-        run: ./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest lintDebug
+        run: ./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest lintDebug animalsnifferMain
 
       # The keystore lives in RUNNER_TEMP, outside the workspace. keystore.properties is
       # git-ignored and is what the release build reads. Both are removed afterwards.
       - name: Build the release APK
         env:
+          VERSION: ${{ steps.version.outputs.version }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -149,7 +150,14 @@ jobs:
             echo "keyAlias=$(esc "$KEY_ALIAS")"
             echo "keyPassword=$(esc "$KEY_PASSWORD")"
           } > keystore.properties
-          ./gradlew assembleRelease
+          mkdir -p dist
+          shopt -s nullglob
+          for abi in arm64-v8a armeabi-v7a; do
+            ./gradlew assembleRelease -PaeriAbi="$abi"
+            apks=(app/build/outputs/apk/release/*.apk)
+            [ "${#apks[@]}" -eq 1 ] || { echo "::error::Expected one release APK, found ${#apks[@]}"; exit 1; }
+            cp "${apks[0]}" "dist/aeri-mobile-$VERSION-$abi.apk"
+          done
 
       - name: Remove the signing key
         if: always()
@@ -160,31 +168,29 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          shopt -s nullglob
-          apks=(app/build/outputs/apk/release/*.apk)
-          [ "${#apks[@]}" -eq 1 ] || { echo "::error::Expected one release APK, found ${#apks[@]}"; exit 1; }
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          certs=$("$apksigner" verify --verbose --print-certs "${apks[0]}")
-          echo "$certs"
-          if grep -q 'CN=Android Debug' <<< "$certs"; then
-            echo "::error::The APK is signed with the Android debug certificate"
-            exit 1
-          fi
-          grep -q 'certificate DN' <<< "$certs" || { echo "::error::No signer found"; exit 1; }
-          mkdir dist
-          name="aeri-mobile-$VERSION-arm64-v8a.apk"
-          cp "${apks[0]}" "dist/$name"
-          (cd dist && sha256sum "$name" > "$name.sha256" && cat "$name.sha256")
-          {
-            echo "### $name"
-            echo '```'
-            cat "dist/$name.sha256"
-            echo '```'
-            echo "Signing certificate:"
-            echo '```'
-            grep 'certificate SHA-256' <<< "$certs"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          for abi in arm64-v8a armeabi-v7a; do
+            name="aeri-mobile-$VERSION-$abi.apk"
+            python3 scripts/check-apk-abi.py "dist/$name" "$abi"
+            certs=$("$apksigner" verify --verbose --print-certs "dist/$name")
+            echo "$certs"
+            if grep -q 'CN=Android Debug' <<< "$certs"; then
+              echo "::error::The APK is signed with the Android debug certificate"
+              exit 1
+            fi
+            grep -q 'certificate DN' <<< "$certs" || { echo "::error::No signer found"; exit 1; }
+            (cd dist && sha256sum "$name" > "$name.sha256" && cat "$name.sha256")
+            {
+              echo "### $name"
+              echo '```'
+              cat "dist/$name.sha256"
+              echo '```'
+              echo "Signing certificate:"
+              echo '```'
+              grep 'certificate SHA-256' <<< "$certs"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -216,8 +222,10 @@ jobs:
         run: |
           cd dist
           ls -l
-          [ "$(ls | wc -l)" -eq 2 ] || { echo "::error::Expected the APK and its checksum only"; exit 1; }
-          sha256sum -c "aeri-mobile-$VERSION-arm64-v8a.apk.sha256"
+          [ "$(ls | wc -l)" -eq 4 ] || { echo "::error::Expected two APKs and their checksums"; exit 1; }
+          for abi in arm64-v8a armeabi-v7a; do
+            sha256sum -c "aeri-mobile-$VERSION-$abi.apk.sha256"
+          done
 
       # Attestations in a private repository need GitHub Enterprise Cloud, so this runs
       # only while the repository is public. The release step below doesn't use its output.

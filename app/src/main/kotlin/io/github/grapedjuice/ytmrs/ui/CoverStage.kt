@@ -17,12 +17,15 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -37,6 +40,9 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import io.github.grapedjuice.ytmrs.player.PlayerController
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueItem
@@ -170,9 +176,12 @@ internal fun Modifier.coverSwipe(ui: Ui, queue: QueueView, geo: PlayerGeometry, 
  * Paused, it rests at 88% of its size, over 500 ms; not with Reduce motion.
  *
  * While Now Playing is closed ([awake] false) it keeps the song's cover loaded and does nothing else.
+ *
+ * [clip] is the song's cover as a moving one, or null: it plays over the still cover while that is its
+ * own and Now Playing is up ([CoverClip]).
  */
 @Composable
-internal fun CoverStage(ui: Ui, state: PlayerState, queue: QueueView, geo: PlayerGeometry, swipe: CoverSwipe, awake: Boolean) {
+internal fun CoverStage(ui: Ui, state: PlayerState, queue: QueueView, geo: PlayerGeometry, swipe: CoverSwipe, awake: Boolean, clip: ShownClip? = null) {
     val motion = LocalMotion.current
     val density = LocalDensity.current
     val big = geo.bigCover
@@ -187,10 +196,15 @@ internal fun CoverStage(ui: Ui, state: PlayerState, queue: QueueView, geo: Playe
         swipe.displayUrl = url
     }
 
-    // On the Lyrics screen the cover sits as a 44 thumbnail at the top left.
+    // On the Lyrics screen the cover sits as a 44 thumbnail in the header, 6 past its first button, which is 40 wide.
     val lyr = ui.lyr
     val statusTopPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
-    val thumb = with(density) { Rect(Offset(52.dp.toPx(), statusTopPx + 8.dp.toPx()), Size(44.dp.toPx(), 44.dp.toPx())) }
+    val thumbStart = lyricsBarSide() + 40.dp + 6.dp
+    val rtl = rightToLeft()
+    val thumb = with(density) {
+        val x = if (rtl) geo.screen.width - (thumbStart + 44.dp).toPx() else thumbStart.toPx()
+        Rect(Offset(x, statusTopPx + 8.dp.toPx()), Size(44.dp.toPx(), 44.dp.toPx()))
+    }
 
     // The previous and next covers, loaded at this size into the memory cache as the song
     // changes, so the card a swipe brings in has its art from its first frame.
@@ -204,6 +218,18 @@ internal fun CoverStage(ui: Ui, state: PlayerState, queue: QueueView, geo: Playe
         for (url in around) {
             loader.enqueue(ImageRequest.Builder(context).data(url).size(stagePx).allowHardware(false).build())
         }
+    }
+
+    // The app has the moving cover's colors until that is gone or Now Playing is closed. The app being left for a
+    // moment is neither, so they don't change back and forth for it. They go a little later than the cover: the app's
+    // colors follow a new song 360 ms in, and would go back to the last still cover's until then.
+    val coloring = clip?.takeIf { awake && !hidden }
+    LaunchedEffect(coloring) {
+        delay(motion.fade(500).toLong())
+        ClipColors.frame?.clip?.let { if (it != coloring) ClipColors.drop(it) }
+    }
+    DisposableEffect(Unit) {
+        onDispose { ClipColors.frame?.let { ClipColors.drop(it.clip) } }
     }
 
     // Read only as it is drawn.
@@ -247,10 +273,23 @@ internal fun CoverStage(ui: Ui, state: PlayerState, queue: QueueView, geo: Playe
                         url, animate = !neighbor && swipe.animateChange, sizePx = coverPx, small = geo.smallCover,
                         modifier = Modifier.fillMaxSize(),
                     )
+                    if (!neighbor && awake) StageClip(ui, clip, url, state.isPlaying)
                 }
             }
         }
     }
+}
+
+/**
+ * The moving cover on the card in the middle, there only while the app is on the screen: leaving the composition is what
+ * gives its decoder back. It holds still where the cover can't be seen, on the Lyrics screen with its controls gone.
+ */
+@Composable
+private fun StageClip(ui: Ui, clip: ShownClip?, url: String?, playing: Boolean) {
+    val stage by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (!stage.isAtLeast(Lifecycle.State.STARTED)) return
+    val seen by remember(ui) { derivedStateOf { ui.lyr.value < 1f - UNSEEN || ui.lyricsBars.value > UNSEEN } }
+    CoverClip(clip, url, playing && seen, Modifier.fillMaxSize())
 }
 
 /**

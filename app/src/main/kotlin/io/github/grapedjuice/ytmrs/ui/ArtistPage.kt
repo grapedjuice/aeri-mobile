@@ -87,6 +87,14 @@ fun ArtistScreen(entry: Entry, route: Route.Artist, model: AppModel) {
     val page = (load as? Load.Ready)?.value
     val filter = LocalContentFilter.current
     val shown = remember(page, filter) { page?.let { filter.forArtist(it).artist(it) } }
+    val online by model.services.online.collectAsState()
+    val kept = downloadedArtist(load, online, route.id, route.name, route.thumbs)
+    ReloadWhenBack(load is Load.Failed) { src.load() }
+    // With no network: the artist's songs and albums that are on the phone.
+    if (kept != null) {
+        CollectionScreen(entry, kept.title, route.thumbs, kept, Load.Ready(Unit), hasMore = false, failedMore = false, busy = false, onMore = {}, onRetry = { src.load() })
+        return
+    }
     val arrival = rememberArrival(page != null)
     val latest = remember(shown) { shown?.let { LatestRelease.of(it) } }
     val history = rememberArtistHistory(model.services.listening, page)

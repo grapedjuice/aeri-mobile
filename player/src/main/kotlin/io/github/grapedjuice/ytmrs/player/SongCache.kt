@@ -35,6 +35,7 @@ import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.SimpleCache
 import io.github.grapedjuice.ytmrs.innertube.AudioStream
+import io.github.grapedjuice.ytmrs.innertube.PlayerApi
 import io.github.grapedjuice.ytmrs.innertube.Resolved
 import io.github.grapedjuice.ytmrs.innertube.Source
 import io.github.grapedjuice.ytmrs.innertube.Want
@@ -103,6 +104,25 @@ internal object SongCopies {
     /** And which of YouTube's players gave it. */
     const val SOURCE = "aeri_source"
 
+    /** Its loudness in dB over -14 LUFS. */
+    const val LOUDNESS = "aeri_loudness"
+
+    /** Noted with [LOUDNESS] when it is over -14 LUFS; one without it is as the player answered. */
+    private const val LOUDNESS_BASE = "aeri_loudness_base"
+
+    /** Notes [db], over -14 LUFS, in [m]. */
+    fun noteLoudness(m: ContentMetadataMutations, db: Float?): ContentMetadataMutations =
+        m.set(LOUDNESS, db?.toString().orEmpty()).set(LOUDNESS_BASE, "-14")
+
+    /**
+     * What is noted of a file's loudness, over -14 LUFS. Without [LOUDNESS_BASE], a figure of
+     * YouTube Music's web player is 7 dB short: it measures against -7.
+     */
+    fun loudness(m: ContentMetadata): Float? {
+        val db = m.get(LOUDNESS, "").orEmpty().toFloatOrNull() ?: return null
+        return if (m.get(LOUDNESS_BASE, "").orEmpty().isEmpty() && source(m) == Source.WebMusicSignedIn) db + 7 else db
+    }
+
     /** The file under [key], when it is one of YouTube's and every byte of it is there: one cut short has a hole, or no end. */
     fun whole(cache: Cache, key: String): SongCopy? {
         val (itag, size) = SongKey.parse(key) ?: return null
@@ -125,13 +145,34 @@ internal object SongCopies {
         else -> 1
     }
 
+    /** Whether [want] takes Opus before AAC. */
+    private fun prefersOpus(want: Want): Boolean = when (want) {
+        Want.Play, Want.Saver, Want.High, Want.HighOpus -> true
+        Want.Aac, Want.AacSaver, Want.HighAac -> false
+    }
+
+    /** The standard AAC formats, which don't do where Opus is to be had. */
+    private val standardAac = PlayerApi.itagsFor(Want.Aac)
+
     /**
-     * The copy to play when a song is wanted as [want]: the best one, if it is as good as that.
-     * A lesser one only does when a better one can't be had ([online] false): there is no
-     * network, or asking for it failed ([keptOrAsked]).
+     * The copy to play when a song is wanted as [want]: the best one, if it is as good as that,
+     * and of equally good ones the codec [want] takes first. A lesser one only does when a
+     * better one can't be had ([online] false): there is no network, or asking for it failed
+     * ([keptOrAsked]).
+     *
+     * With a network, standard AAC doesn't do for [Want.Play], [Want.High] or [Want.HighOpus],
+     * going by its format, since what it was picked for may not say so. A song that has no Opus
+     * is then looked up at each play; its bytes still come from here. With [opus] false, there is
+     * no Opus to be had just now, and standard AAC does as well.
      */
-    fun choose(copies: List<SongCopy>, want: Want, online: Boolean): SongCopy? =
-        copies.maxByOrNull { rank(it.want) }?.takeIf { !online || rank(it.want) >= rank(want) }
+    fun choose(copies: List<SongCopy>, want: Want, online: Boolean, opus: Boolean = true): SongCopy? {
+        val best = copies.maxWithOrNull(compareBy<SongCopy> { rank(it.want) }.thenBy { (it.itag in PlayerApi.OPUS) == prefersOpus(want) })
+            ?: return null
+        if (!online) return best
+        // Data saver takes any copy: a whole one costs no data.
+        val wantsOpus = opus && prefersOpus(want) && want != Want.Saver
+        return best.takeIf { rank(it.want) >= rank(want) && !(wantsOpus && it.itag in standardAac) }
+    }
 }
 
 /**
@@ -153,7 +194,8 @@ internal suspend fun <T : Any> keptOrAsked(kept: () -> T?, lesser: () -> T?, ask
  * something else, kept in a place of their own ([Offline]), and come first.
  *
  * A file is kept as it is read, piece by piece, under a name that holds its format and size
- * ([SongKey]). It is played without asking YouTube for anything once every byte of it is there;
+ * ([SongKey]). It is played without asking YouTube for anything once every byte of it is there,
+ * unless a better one may be had ([SongCopies.choose]);
  * until then the song is looked up as ever, and only what is missing of that very file is
  * fetched. A file from the person's own sources is not used once the address it came from has
  * expired. Any thread; opening the cache reads the disk, so never the main one.
@@ -216,13 +258,13 @@ class SongCache internal constructor(context: Context, private val services: Ytm
         return try {
             dropDoubted(videoId)
             val copies = keysOf(videoId).mapNotNull { SongCopies.whole(cache, it) }
-            val c = SongCopies.choose(copies, want, online) ?: return null
+            val c = SongCopies.choose(copies, want, online, opus = !services.resolver.onHls) ?: return null
             val m = cache.getContentMetadata(c.key)
             val source = SongCopies.source(m) ?: return null
             Resolved.File(
                 AudioStream(
                     url = "", itag = c.itag, size = c.size, durationMs = m.get(DURATION, 0L),
-                    loudnessDb = m.text(LOUDNESS).toFloatOrNull(), mimeType = m.text(MIME), userAgent = m.text(USER_AGENT),
+                    loudnessDb = SongCopies.loudness(m), mimeType = m.text(MIME), userAgent = m.text(USER_AGENT),
                 ),
                 source, c.want,
             )
@@ -245,7 +287,8 @@ class SongCache internal constructor(context: Context, private val services: Ytm
         return kept(videoId, key, network) {
             if (s.url.isNotEmpty()) {
                 val m = ContentMetadataMutations().set(MIME, s.mimeType).set(SongCopies.SOURCE, r.source.name).set(SongCopies.WANT, r.want.name)
-                    .set(DURATION, s.durationMs).set(USER_AGENT, s.userAgent).set(LOUDNESS, s.loudnessDb?.toString().orEmpty())
+                    .set(DURATION, s.durationMs).set(USER_AGENT, s.userAgent)
+                SongCopies.noteLoudness(m, s.loudnessDb)
                 cache.applyContentMetadataMutations(key, ContentMetadataMutations.setContentLength(m, s.size))
                 synchronized(cache) { kept.added(cache, key) }
             }
@@ -322,7 +365,6 @@ class SongCache internal constructor(context: Context, private val services: Ytm
         private const val MIME = "aeri_mime"
         private const val DURATION = "aeri_duration"
         private const val USER_AGENT = "aeri_agent"
-        private const val LOUDNESS = "aeri_loudness"
         private const val EXPIRES = "aeri_expires"
         private const val NEVER = Long.MAX_VALUE
 

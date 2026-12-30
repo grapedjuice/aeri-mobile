@@ -9,6 +9,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -108,7 +109,7 @@ class Ui(
     val offline: Offline,
     internal val scope: CoroutineScope,
     /** A playlist's or mix's songs as the player would queue them; null when they did not load. */
-    internal val tracksOf: suspend (String) -> List<Track>?,
+    internal val tracksOf: suspend (String, (Int) -> Unit) -> List<Track>?,
     /** Every song of a playlist (not only the first page), to download it; null when they did not load. */
     internal val allTracksOf: suspend (String) -> List<Track>?,
     /** Album and artist pages, loaded once and kept: a card's Play loads the page it would open. */
@@ -207,6 +208,12 @@ class Ui(
 
     /** How far over the screen's bottom Now Playing's title block ends, in px: messages go there, above the controls. */
     var npToastRoom by mutableFloatStateOf(0f)
+
+    /** The clip that plays in place of the big cover, or null for the cover as it is. */
+    internal var coverClip by mutableStateOf<ShownClip?>(null)
+
+    /** How wide the big cover is in Now Playing, in px; 0 until it has been laid out. */
+    internal var coverSide by mutableIntStateOf(0)
 
     var fly by mutableStateOf<Fly?>(null)
         internal set
@@ -461,9 +468,15 @@ class Ui(
                 val now = states.filterValues { it.status == DownloadStatus.Done }.keys
                 val before = done
                 done = now
-                if (before != null) keepCovers((now - before).mapNotNull { offline.index[it]?.track })
+                // The song's too, for a music video kept as its song: that is what shows as it plays.
+                if (before != null) keepCovers((now - before).flatMap { id -> offline.index[id]?.let { listOfNotNull(it.track, it.song) }.orEmpty() })
             }
         }
+    }
+
+    init {
+        // A downloaded list's cover, to have it with no network.
+        scope.launch { offline.lists.covers.collect(::keepListCover) }
     }
 
     /** The card whose Play is loading what it plays (its button shows a spinner), or null. */

@@ -84,35 +84,57 @@ internal class CoverArt(val pages: BlurredCover? = null, val player: BlurredCove
 
 internal val LocalCoverArt = compositionLocalOf { CoverArt() }
 
-/** Gives [content] the blurred cover [artwork] to draw behind it, where the look in use asks for one. It is fetched and made for no other. */
+/** The blurred cover made last, and all it was made [from]. */
+private class MadeCover(val from: List<Any?>, val art: CoverArt)
+
+/** So that a screen that opens with the same song and look has it in its first frame. It is small, and only this one is kept. */
+@Volatile
+private var lastMade: MadeCover? = null
+
+private fun madeFrom(from: List<Any?>?): CoverArt? = lastMade?.takeIf { it.from == from }?.art
+
+/**
+ * Gives [content] the blurred cover [artwork] to draw behind it, where the look in use asks for one. It is fetched and
+ * made for no other. A [ClipFrame] is a picture already.
+ */
 @Composable
 internal fun WithCoverArt(artwork: Any?, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val spec = LocalSpec.current
     val url = if (LocalHideCovers.current) null else artwork
     val wanted = url != null && (spec.pages == BackdropKind.Cover || spec.player == BackdropKind.Cover)
-    var art by remember { mutableStateOf(CoverArt()) }
-    LaunchedEffect(if (wanted) listOf(url, spec.tone, spec.pages, spec.player, spec.pagesCover, spec.playerCover, spec.dimBright) else null) {
-        if (!wanted) {
+    // The song and all that [coverArt] goes by.
+    val from = if (wanted) listOf(url, spec.tone, spec.pages, spec.player, spec.pagesCover, spec.playerCover, spec.dimBright) else null
+    var art by remember { mutableStateOf(madeFrom(from) ?: CoverArt()) }
+    LaunchedEffect(from) {
+        if (from == null) {
             art = CoverArt()
             return@LaunchedEffect
         }
+        madeFrom(from)?.let {
+            art = it
+            return@LaunchedEffect
+        }
         // A cover that doesn't load leaves the last one; offline, it comes once the network is back.
-        val bitmap = smallCover(context, url) ?: return@LaunchedEffect
-        art = withContext(Dispatchers.Default) { coverArt(bitmap, spec) }
+        val bitmap = (url as? ClipFrame)?.picture ?: smallCover(context, url) ?: return@LaunchedEffect
+        art = withContext(Dispatchers.Default) { coverArt(bitmap, spec) }.also { lastMade = MadeCover(from, it) }
     }
     CompositionLocalProvider(LocalCoverArt provides art, content = content)
 }
 
 /** A small copy of the cover at [url]; offline, it comes once the network is back. */
 internal suspend fun smallCover(context: Context, url: Any?): Bitmap? {
-    val request = ImageRequest.Builder(context).data(url).size(CoverBlur.SIDE * 2).allowHardware(false).build()
-    suspend fun load() = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
-    load()?.let { return it }
+    coverNow(context, url)?.let { return it }
     val returns = YtmServices.get(context).networkReturns
     val at = returns.value
     returns.first { it > at }
-    return load()
+    return coverNow(context, url)
+}
+
+/** A small copy of the cover at [url], or null when it can't be had now. */
+internal suspend fun coverNow(context: Context, url: Any?): Bitmap? {
+    val request = ImageRequest.Builder(context).data(url).size(CoverBlur.SIDE * 2).allowHardware(false).build()
+    return (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
 }
 
 /** [bitmap]'s middle square, [CoverBlur.SIDE] points across. */

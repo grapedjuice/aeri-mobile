@@ -45,7 +45,9 @@ import io.github.grapedjuice.ytmrs.ui.coverSwipe
 import io.github.grapedjuice.ytmrs.ui.glass.GlassOver
 import io.github.grapedjuice.ytmrs.ui.glass.glassSource
 import io.github.grapedjuice.ytmrs.ui.glass.rememberGlassLayer
+import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsAhead
 import io.github.grapedjuice.ytmrs.ui.rememberSongLyrics
+import io.github.grapedjuice.ytmrs.ui.windowWidth
 import kotlin.math.roundToInt
 
 /**
@@ -84,6 +86,7 @@ internal fun NowPlayingLayer(ui: Ui, state: PlayerState, queue: QueueView, geo: 
             }.glassSource(under),
         )
         val song = rememberSongLyrics(ui, queue, up = awake)
+        if (awake) LyricsAhead(song, windowWidth())
         val lyr = ui.lyr
         GlassOver(under) { Column(
             Modifier.fillMaxSize()

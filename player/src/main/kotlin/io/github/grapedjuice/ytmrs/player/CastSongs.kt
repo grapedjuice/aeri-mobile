@@ -45,7 +45,12 @@ internal class CastSongs(private val services: YtmServices) : CastSource {
     }
 
     /** The song to send in place of [item], when that is a music video that has one. */
-    suspend fun instead(item: MediaItem): MediaItem? = services.songInstead(item)
+    suspend fun instead(item: MediaItem): MediaItem? {
+        // A music video kept as its song is sent as that song, as the player plays it.
+        val d = services.offline.playable(item.mediaId)
+        if (d?.song != null && d.id == item.mediaId) return downloadedAs(item, d)
+        return services.songInstead(item)
+    }
 
     private fun track(id: String): Track = synchronized(tracks) { tracks[id] } ?: throw CastUnavailableException("not a song that was sent")
 
@@ -79,11 +84,11 @@ internal class CastSongs(private val services: YtmServices) : CastSource {
         services.offline.playable(mediaId)?.let { d ->
             if (d.mime?.let(CastMime::bare) == CastFormats.AAC_MIME) return offline(d)
         }
-        val want = QualityRules.download(services.playbackPrefs.streamQuality(services.isMetered()), DownloadFormat.Aac)
+        val want = QualityRules.download(services.askedQuality(), DownloadFormat.Aac)
         val found: Resolved.File = find {
             services.songCache.ready()
             fun kept(online: Boolean): Resolved.File? = services.songCache.whole(mediaId, want, online)?.takeIf { !it.stream.opus }
-            keptOrAsked({ kept(services.online.value) }, { kept(false) }) { services.resolver.resolveFile(mediaId, want, uploaded = track.uploaded) }
+            keptOrAsked({ kept(services.online.value) }, { kept(false) }) { services.resolver.resolveFile(mediaId, want, uploaded = track.uploaded, prepare = false) }
         }
         if (found.stream.opus) throw CastUnavailableException("the song has no AAC file")
         return file(mediaId, found)

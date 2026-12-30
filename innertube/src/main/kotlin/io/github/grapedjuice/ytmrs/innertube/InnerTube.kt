@@ -1,9 +1,11 @@
 package io.github.grapedjuice.ytmrs.innertube
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -117,13 +119,14 @@ class InnerTube(
             .header("User-Agent", WEB_UA)
             .header("Cookie", CONSENT)
             .build()
-        http.newCall(req).await(20_000).use { resp ->
+        val call = http.newCall(req)
+        call.await(20_000).use { resp ->
             if (!resp.isSuccessful) throw ApiError(resp.code, "")
             // The visitor ID also arrives as a cookie; the page's ytcfg has it too.
             val cookie = resp.headers("Set-Cookie").firstNotNullOfOrNull { c ->
                 c.takeIf { it.startsWith("__Secure-YEC=") }?.removePrefix("__Secure-YEC=")?.substringBefore(';')?.takeIf { it.isNotEmpty() && it.fitsHeader() }
             }
-            val html = resp.body.wholeText()
+            val html = call.reading { resp.body.wholeText() }
             // The full page carries its region; the "not available" one is a short stub.
             if (!html.contains("\"INNERTUBE_CONTEXT_GL\"") && html.length < 100_000) throw Unavailable()
             val visitor = cookie ?: between(html, "\"VISITOR_DATA\":\"", "\"")?.takeIf { it.fitsHeader() } ?: throw IOException("no visitor data on the page")
@@ -233,9 +236,10 @@ class InnerTube(
             }
             .post(json.encodeToString(JsonObject.serializer(), payload).toRequestBody(JSON_TYPE).let { if (once) OneShot(it) else it })
             .build()
-        http.newCall(req).await(15_000).use { resp ->
+        val call = http.newCall(req)
+        call.await(15_000).use { resp ->
             if (session != null) keep(resp.headers("Set-Cookie"), session)
-            val text = resp.body.wholeText()
+            val text = call.reading { resp.body.wholeText() }
             if (!resp.isSuccessful) {
                 val msg = runCatching { json.parseToJsonElement(text)["error"]["message"].str }.getOrNull()
                 throw ApiError(resp.code, msg.orEmpty())
@@ -382,17 +386,26 @@ class InnerTube(
     /**
      * Whether [session]'s account has Premium: YouTube Premium, which youtube.com's logo shows, or
      * YouTube Music Premium, which the logo doesn't show for an account with that alone and
-     * YouTube Music's account menu does. Either yes is enough, and the menu is only asked when the
-     * logo didn't give one. Fails with an [IOException] when neither said yes and one of the two
-     * couldn't be asked or read.
+     * YouTube Music's account menu does. Both are asked at once and the first yes is enough.
+     * Fails with an [IOException] when neither said yes and one of the two couldn't be asked
+     * or read.
      */
-    suspend fun isPremium(session: Session): Boolean {
-        val logo = runCatching { logoSaysPremium(session) }.onFailure { if (it is CancellationException) throw it }
-        if (logo.getOrNull() == true) return true
-        val menu = runCatching { menuSaysPremium(session) }.onFailure { if (it is CancellationException) throw it }
-        if (menu.getOrNull() == true) return true
-        (logo.exceptionOrNull() ?: menu.exceptionOrNull())?.let { throw IOException("couldn't tell whether the account has Premium", it) }
-        return false
+    suspend fun isPremium(session: Session): Boolean = coroutineScope {
+        suspend fun answer(ask: suspend () -> Boolean) = runCatching { ask() }.onFailure { if (it is CancellationException) throw it }
+        val asks = listOf(async { answer { logoSaysPremium(session) } }, async { answer { menuSaysPremium(session) } })
+        var waiting = asks
+        var failure: Throwable? = null
+        while (waiting.isNotEmpty()) {
+            val (done, said) = select { waiting.forEach { ask -> ask.onAwait { ask to it } } }
+            if (said.getOrNull() == true) {
+                asks.forEach { it.cancel() }
+                return@coroutineScope true
+            }
+            failure = failure ?: said.exceptionOrNull()
+            waiting = waiting - done
+        }
+        failure?.let { throw IOException("couldn't tell whether the account has Premium", it) }
+        false
     }
 
     /**
@@ -432,9 +445,10 @@ class InnerTube(
             .apply { sign(this, session, origin) }
             .post(json.encodeToString(JsonObject.serializer(), body).toRequestBody(JSON_TYPE))
             .build()
-        http.newCall(req).await(15_000).use { resp ->
+        val call = http.newCall(req)
+        call.await(15_000).use { resp ->
             keep(resp.headers("Set-Cookie"), session)
-            val text = resp.body.wholeText()
+            val text = call.reading { resp.body.wholeText() }
             if (!resp.isSuccessful) throw ApiError(resp.code, "")
             val logo = json.parseToJsonElement(text)["topbar"]["desktopTopbarRenderer"]["logo"]["topbarLogoRenderer"]
             val tooltip = logo["tooltipText"].toString().lowercase()
@@ -453,7 +467,7 @@ class InnerTube(
         val cards = first.cards.toMutableList()
         var token = first.continuation
         var pages = 0
-        while (token != null && pages < MAX_PLAYLIST_PAGES) {
+        while (token != null && pages < MAX_CARD_PAGES) {
             pages++
             // A later page failing keeps the pages already loaded.
             val page = try { more(token) } catch (e: IOException) { break }
@@ -627,17 +641,29 @@ class InnerTube(
 
     suspend fun homeMore(token: String): HomePage = Parse.homeMore(call("browse", buildJsonObject { put("continuation", token) }))
 
-    /** Search terms for [input], and the songs, artists and albums it most likely means. */
+    /**
+     * Search terms for [input], and the songs, artists and albums it most likely means. Signed in, the
+     * account's matching past searches come first, and an empty [input] gives just those.
+     */
     suspend fun searchSuggestions(input: String): Pair<List<Suggestion>, List<Card>> {
         val v = call("music/get_search_suggestions", buildJsonObject { put("input", input) })
         return Parse.suggestions(v) to Parse.suggestedHits(v)
+    }
+
+    /** Removes a past search from the account's history, by its [Suggestion.forget] token. */
+    suspend fun forgetSearch(token: String) {
+        val v = callSignedIn("feedback", buildJsonObject { put("feedbackTokens", JsonArray(listOf(JsonPrimitive(token)))) })
+        if (v["feedbackResponses"][0]["isProcessed"].bool != true) throw IOException("YouTube Music didn't remove it")
     }
 
     enum class Filter(val params: String) {
         Songs("EgWKAQIIAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
         Albums("EgWKAQIYAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
         Artists("EgWKAQIgAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
+        /** Playlists made by YouTube Music. */
         Playlists("EgeKAQQoADgBahIQAxAEEAkQDhAKEAUQERAQEBU%3D"),
+        /** Playlists made by its listeners, which the site keeps on a shelf of their own. */
+        Community("EgeKAQQoAEABahIQAxAEEAkQDhAKEAUQERAQEBU%3D"),
         Videos("EgWKAQIQAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
         Podcasts("EgWKAQJQAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
         Episodes("EgWKAQJIAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
@@ -661,17 +687,70 @@ class InnerTube(
     /** Albums, artists or playlists for [query]. */
     suspend fun searchCards(query: String, filter: Filter): List<Card> = Parse.cardRows(search(query, filter))
 
-    /** Every kind at once, one filtered search each, as the desktop app shows them. */
+    /** The unfiltered search for [query], for what leads it. */
+    suspend fun searchLead(query: String): SearchLead = Parse.lead(call("search", buildJsonObject { put("query", query) }))
+
+    /** What [ask] finds, or [fallback] when it fails; a cancelled search stays cancelled. */
+    internal suspend fun <T> otherwise(fallback: T, ask: suspend () -> T): T = try {
+        ask()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        fallback
+    }
+
+    /**
+     * Songs, videos, albums, artists and playlists for [query], asked at once (podcast shows and episodes too
+     * when those are shown), with the Top result and spelling of the search's own answer. Only the songs must arrive.
+     */
     suspend fun search(query: String): SearchResults = coroutineScope {
-        val songs = async { searchSongs(query) }
-        val albums = async { runCatching { searchCards(query, Filter.Albums) }.getOrDefault(emptyList()) }
-        val artists = async { runCatching { searchCards(query, Filter.Artists) }.getOrDefault(emptyList()) }
-        val playlists = async { runCatching { searchCards(query, Filter.Playlists) }.getOrDefault(emptyList()) }
-        val videos = async { runCatching { searchVideos(query).tracks }.getOrDefault(emptyList()) }
+        // The songs and the search's own answer are sent first.
+        val songs = async(start = CoroutineStart.UNDISPATCHED) { searchSongs(query) }
+        val lead = async(start = CoroutineStart.UNDISPATCHED) { otherwise<SearchLead?>(null) { searchLead(query) } }
+        val videos = async { otherwise(emptyList()) { searchVideos(query).tracks } }
+        val albums = async { otherwise(emptyList()) { searchCards(query, Filter.Albums) } }
+        val artists = async { otherwise(emptyList()) { searchCards(query, Filter.Artists) } }
+        val playlists = async { otherwise(emptyList()) { searchCards(query, Filter.Playlists) } }
+        val community = async { otherwise(emptyList()) { searchCards(query, Filter.Community) } }
         val shown = Podcasts.shown
-        val podcasts = async { if (shown) runCatching { searchCards(query, Filter.Podcasts) }.getOrDefault(emptyList()) else emptyList<Card>() }
-        val episodes = async { if (shown) runCatching { searchTracks(query, Filter.Episodes).tracks }.getOrDefault(emptyList()) else emptyList<Track>() }
-        SearchResults(query, songs.await().tracks, albums.await(), artists.await(), playlists.await(), videos.await(), podcasts.await(), episodes.await(), songs.await().corrected)
+        val podcasts = async { if (shown) otherwise(emptyList()) { searchCards(query, Filter.Podcasts) } else emptyList<Card>() }
+        val episodes = async { if (shown) otherwise(emptyList()) { searchTracks(query, Filter.Episodes).tracks } else emptyList<Track>() }
+        val page = songs.await()
+        val answer = lead.await()
+        val ranked = answer ?: SearchLead()
+        // A shelf is what the search's own answer ranked of its kind; where it ranked none, the search of that kind.
+        SearchResults(
+            query = query,
+            songs = page.tracks,
+            albums = ranked.albums.ifEmpty { albums.await() },
+            artists = ranked.artists.ifEmpty { artists.await() },
+            playlists = ranked.playlists.ifEmpty { playlists.await() },
+            videos = videos.await(),
+            podcasts = podcasts.await(),
+            episodes = episodes.await(),
+            spelling = if (answer == null) page.spelling else answer.spelling,
+            lead = ranked.top,
+            // Only playlists, should the answer carry another kind of shelf too.
+            community = if (ranked.playlists.isEmpty()) community.await().filter { it.target is Target.Playlist } else emptyList(),
+            answered = answer != null,
+        )
+    }
+
+    /**
+     * [search] of only your library or only your uploads, as the account (so the query goes into its search
+     * history, as on the website). [SearchScope.Everywhere] is [search] itself.
+     */
+    suspend fun searchIn(query: String, scope: SearchScope): SearchResults {
+        val params = when (scope) {
+            SearchScope.Everywhere -> return search(query)
+            SearchScope.Library -> "agIYBA%3D%3D"
+            SearchScope.Uploads -> "agIYAw%3D%3D"
+        }
+        val v = callSignedIn("search", buildJsonObject {
+            put("query", query)
+            put("params", params)
+        })
+        return Parse.scoped(v, query, scope)
     }
 
     /** A song's radio, as YouTube Music's own autoplay continues it: at least [limit] songs when it has them. */
@@ -764,6 +843,10 @@ class InnerTube(
 
     /** The first page of a playlist (an `RD...` mix too); more with [playlistMore]. */
     suspend fun playlistStart(id: String): PlaylistPage {
+        if (isLibraryArtist(id)) {
+            return PageParse.libraryArtist(callSignedIn("browse", buildJsonObject { put("browseId", id) }), id)
+                ?: throw IOException("YouTube Music returned an empty library page")
+        }
         val plain = id.removePrefix("VL")
         // Podcast shows ("MPSP...") are browsed by their own id.
         val browseId = if (id.startsWith("MPSP")) id else "VL$plain"
@@ -777,33 +860,35 @@ class InnerTube(
 
     /**
      * A playlist with all its tracks: pages are loaded until none is left, up to [MAX_PLAYLIST_PAGES]
-     * pages, or for a mix (endless) until the header's count or 500 tracks.
+     * pages, or for an endless mix until the header's count or 500 tracks. Any other list is not
+     * ended by its count: a header can give the first page's alone.
      */
     suspend fun playlist(id: String): PlaylistPage {
         val first = playlistStart(id)
-        val mix = first.id.startsWith("RD")
-        val cap = if (mix) minOf(first.count ?: 500L, 500L).toInt() else Int.MAX_VALUE
+        val cap = if (isEndlessMix(first.id)) minOf(first.count ?: 500L, 500L).toInt() else Int.MAX_VALUE
         val tracks = first.tracks.toMutableList()
         var token = first.continuation
         var pages = 0
-        val seen = tracks.mapTo(HashSet()) { it.id }
+        val seen = tracks.mapTo(HashSet()) { PlaylistPaging.key(it) }
+        val asked = HashSet<String>()
         while (token != null && tracks.size < cap && pages < MAX_PLAYLIST_PAGES) {
             pages++
+            asked += token
             val page = playlistMore(token)
             val fresh = PlaylistPaging.fresh(page.tracks, seen)
-            // A page with nothing new (the list again from the top) ends it.
-            if (fresh.isEmpty()) {
+            // Songs, and none of them new (the list again from the top), ends it. A page of songs
+            // that can't be played has none at all, and the list goes on past it.
+            if (fresh.isEmpty() && page.tracks.isNotEmpty()) {
                 token = null
                 break
             }
             tracks += fresh
-            token = page.continuation.takeIf { it != token }
-            if (first.count != null && tracks.size >= first.count) token = null
+            token = page.continuation?.takeIf { it !in asked }
         }
         return first.copy(
             tracks = tracks,
             durationSec = tracks.sumOf { it.duration ?: 0 },
-            count = first.count ?: tracks.size.toLong(),
+            count = maxOf(first.count ?: 0L, tracks.size.toLong()),
             continuation = token,
         )
     }
@@ -942,8 +1027,14 @@ class InnerTube(
         /** The most continuation pages [radio] asks for. */
         const val MAX_RADIO_PAGES = 5
 
-        /** The most pages [playlist] loads: an endless mix would otherwise never stop. */
-        const val MAX_PLAYLIST_PAGES = 50
+        /** The most continuation pages a list of cards is read for. */
+        const val MAX_CARD_PAGES = 50
+
+        /**
+         * The most continuation pages [playlist] loads, of up to 100 songs each: a list that never
+         * ends would otherwise never stop. A playlist of 5,000 songs takes 49.
+         */
+        const val MAX_PLAYLIST_PAGES = 200
 
         private const val REFRESH_S = 24 * 3600L
         private val RETRY_WAITS = listOf(500L, 1_500L, 3_000L)

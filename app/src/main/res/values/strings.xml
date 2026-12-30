@@ -129,7 +129,9 @@
     <string name="retry">Try again</string>
     <string name="error_offline">You\'re offline. Check your connection and try again.</string>
     <string name="error_region">YouTube Music isn\'t available in your region.</string>
+    <string name="liked_page_limit">Paused after 500 pages. Try again to load the rest.</string>
     <string name="error_generic">Couldn\'t load this. Try again in a moment.</string>
+    <string name="error_whole_playlist">Couldn\'t load the whole playlist.</string>
 
     <!-- Pages -->
     <string name="back">Back</string>
@@ -162,6 +164,7 @@
     <string name="close_lyrics">Close lyrics</string>
     <string name="lyrics_options">Lyrics options</string>
     <string name="done">Done</string>
+    <string name="sync_syllable">Syllable synced</string>
     <string name="sync_word">Word synced</string>
     <string name="sync_line">Line synced</string>
     <string name="sync_none">Not synced</string>
@@ -169,11 +172,9 @@
     <string name="no_lyrics_note">None of the lyrics sources has this one yet.</string>
     <string name="back_to_current_line">Back to current line</string>
     <string name="lyrics_from_unison">Lyrics from Unison</string>
-    <string name="lyrics_from_unison_by">Lyrics from Unison, by %s</string>
     <string name="lyrics_from">Lyrics from %s</string>
     <!-- Lyrics for a slowed or sped up version of a song; %s is the source, as "LRCLib". -->
     <string name="lyrics_from_original">Lyrics from %s, timed from the original</string>
-    <string name="songwriters">Written by %s</string>
     <string name="text_size">Text size</string>
     <string name="smaller">Smaller</string>
     <string name="larger">Larger</string>
@@ -187,6 +188,7 @@
     <string name="sync_label">Sync</string>
     <string name="alignment_label">Alignment</string>
     <string name="timing_offset">Timing offset</string>
+    <string name="source_syllable">%1$s, syllable synced</string>
     <string name="source_word">%1$s, word synced</string>
     <string name="source_synced">%1$s, synced</string>
     <string name="source_plain">%1$s, plain</string>
@@ -259,6 +261,8 @@
     <string name="sign_in_title">Sign in to YouTube Music</string>
     <string name="sign_in_loading">Loading…</string>
     <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_in_phone_account">Use an account on this phone</string>
+    <string name="sign_in_phone_account_detail">Pick it from the list, and its address is filled in on Google\'s page.</string>
     <string name="sign_in_explain">Your likes, playlists, albums, artists and history, from your YouTube Music account.</string>
     <string name="sign_in_privacy">Google\'s own sign-in page opens, and the app never sees your password. Afterwards the app keeps the session encrypted on this phone, and the page\'s data is wiped.</string>
     <string name="sign_in_pitch">Sign in for your YouTube Music library</string>
@@ -306,6 +310,8 @@
     <string name="set_about_detail">Aeri %1$s · open source</string>
     <string name="audio_quality">Audio quality</string>
     <string name="audio_quality_detail">High is 256 kbps instead of 128 kbps, for accounts with YouTube Premium or YouTube Music Premium, which start on it. Data saver picks the smaller streams. Applies from the next song.</string>
+    <string name="music_premium">My account has YouTube Music Premium</string>
+    <string name="music_premium_detail">Turn on if High does not give 256 kbps although you have YouTube Premium or YouTube Music Premium. Some songs have no 256 kbps version.</string>
     <string name="quality_high">High</string>
     <string name="quality_standard">Standard</string>
     <string name="quality_saver">Data saver</string>
@@ -514,6 +520,8 @@
     <string name="toast_picked_up">Picked up “%1$s” from your other device. Press play to carry on.</string>
     <string name="resume_on_open">Resume playback when the app opens</string>
     <string name="resume_on_open_detail">Play the last song on from where you left it.</string>
+    <string name="stop_when_closed">Stop music when the app is closed</string>
+    <string name="stop_when_closed_detail">Swiping Aeri away in recent apps stops the music.</string>
     <string name="fade_when_pausing">Fade when pausing</string>
     <string name="fade_when_pausing_detail">Turn the music down when you pause, and back up when you play again, over a fifth of a second. Off, it stops and starts right away.</string>
     <string name="grp_sharing">Sharing</string>
