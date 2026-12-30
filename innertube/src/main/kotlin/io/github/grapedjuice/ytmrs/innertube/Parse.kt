@@ -144,8 +144,15 @@ object Parse {
         }
     }
 
+    /** The token of a list's "load more" row: its own command, or one of several it runs. */
     fun itemToken(items: List<JsonElement>): String? =
-        items.firstNotNullOfOrNull { it["continuationItemRenderer"]["continuationEndpoint"]["continuationCommand"]["token"].str }
+        items.firstNotNullOfOrNull { item ->
+            val endpoint = item["continuationItemRenderer"]["continuationEndpoint"]
+            endpoint["continuationCommand"]["token"].str
+                ?: endpoint["commandExecutorCommand"]["commands"].items.firstNotNullOfOrNull { command ->
+                    command["continuationCommand"].takeIf { it["request"].str == "CONTINUATION_REQUEST_TYPE_BROWSE" }["token"].str
+                }
+        }
 
     fun continuation(section: JsonElement?): String? = section["continuations"][0]["nextContinuationData"]["continuation"].str
 

@@ -176,8 +176,9 @@ object PageParse {
             title = title,
             owners = owners,
             thumbs = thumbs,
-            // A show does not say how many episodes it has: its first page's are not all of them.
-            count = songCount(h["secondSubtitle"]) ?: first.tracks.size.toLong().takeIf { it > 0 && !(token != null && Podcasts.isShow(id)) },
+            // Without a count (a show never has one) it is known once there is no more to load:
+            // the first page's rows are not all of them.
+            count = songCount(h["secondSubtitle"]) ?: first.tracks.size.toLong().takeIf { it > 0 && token == null },
             durationSec = first.tracks.sumOf { it.duration ?: 0 },
             description = description(h),
             tracks = first.tracks,

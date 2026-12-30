@@ -466,7 +466,7 @@ class InnerTube(
         val cards = first.cards.toMutableList()
         var token = first.continuation
         var pages = 0
-        while (token != null && pages < MAX_PLAYLIST_PAGES) {
+        while (token != null && pages < MAX_CARD_PAGES) {
             pages++
             // A later page failing keeps the pages already loaded.
             val page = try { more(token) } catch (e: IOException) { break }
@@ -794,33 +794,35 @@ class InnerTube(
 
     /**
      * A playlist with all its tracks: pages are loaded until none is left, up to [MAX_PLAYLIST_PAGES]
-     * pages, or for a mix (endless) until the header's count or 500 tracks.
+     * pages, or for an endless mix until the header's count or 500 tracks. Any other list is not
+     * ended by its count: a header can give the first page's alone.
      */
     suspend fun playlist(id: String): PlaylistPage {
         val first = playlistStart(id)
-        val mix = first.id.startsWith("RD")
-        val cap = if (mix) minOf(first.count ?: 500L, 500L).toInt() else Int.MAX_VALUE
+        val cap = if (isEndlessMix(first.id)) minOf(first.count ?: 500L, 500L).toInt() else Int.MAX_VALUE
         val tracks = first.tracks.toMutableList()
         var token = first.continuation
         var pages = 0
-        val seen = tracks.mapTo(HashSet()) { it.id }
+        val seen = tracks.mapTo(HashSet()) { PlaylistPaging.key(it) }
+        val asked = HashSet<String>()
         while (token != null && tracks.size < cap && pages < MAX_PLAYLIST_PAGES) {
             pages++
+            asked += token
             val page = playlistMore(token)
             val fresh = PlaylistPaging.fresh(page.tracks, seen)
-            // A page with nothing new (the list again from the top) ends it.
-            if (fresh.isEmpty()) {
+            // Songs, and none of them new (the list again from the top), ends it. A page of songs
+            // that can't be played has none at all, and the list goes on past it.
+            if (fresh.isEmpty() && page.tracks.isNotEmpty()) {
                 token = null
                 break
             }
             tracks += fresh
-            token = page.continuation.takeIf { it != token }
-            if (first.count != null && tracks.size >= first.count) token = null
+            token = page.continuation?.takeIf { it !in asked }
         }
         return first.copy(
             tracks = tracks,
             durationSec = tracks.sumOf { it.duration ?: 0 },
-            count = first.count ?: tracks.size.toLong(),
+            count = maxOf(first.count ?: 0L, tracks.size.toLong()),
             continuation = token,
         )
     }
@@ -959,8 +961,14 @@ class InnerTube(
         /** The most continuation pages [radio] asks for. */
         const val MAX_RADIO_PAGES = 5
 
-        /** The most pages [playlist] loads: an endless mix would otherwise never stop. */
-        const val MAX_PLAYLIST_PAGES = 50
+        /** The most continuation pages a list of cards is read for. */
+        const val MAX_CARD_PAGES = 50
+
+        /**
+         * The most continuation pages [playlist] loads, of up to 100 songs each: a list that never
+         * ends would otherwise never stop. A playlist of 5,000 songs takes 49.
+         */
+        const val MAX_PLAYLIST_PAGES = 200
 
         private const val REFRESH_S = 24 * 3600L
         private val RETRY_WAITS = listOf(500L, 1_500L, 3_000L)

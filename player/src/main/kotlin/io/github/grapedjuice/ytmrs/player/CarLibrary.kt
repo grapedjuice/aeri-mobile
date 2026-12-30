@@ -7,6 +7,7 @@ import androidx.media3.common.MediaMetadata
 import io.github.grapedjuice.ytmrs.innertube.ArtistPage
 import io.github.grapedjuice.ytmrs.innertube.ArtistShelfKind
 import io.github.grapedjuice.ytmrs.innertube.Card
+import io.github.grapedjuice.ytmrs.innertube.InnerTube
 import io.github.grapedjuice.ytmrs.innertube.Link
 import io.github.grapedjuice.ytmrs.innertube.PlaylistPage
 import io.github.grapedjuice.ytmrs.innertube.PlaylistPaging
@@ -21,8 +22,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The songs of a list, all of them ([CarFilter] says which the car has), and what the queue says it plays from. [own]: the listener put it together. */
-internal class CarSongs(val tracks: List<Track>, val source: PlaySource?, val own: Boolean = false)
+/**
+ * The songs of a list, all of them ([CarFilter] says which the car has), and what the queue says it
+ * plays from. [own]: the listener put it together. [more]: the list goes on past [tracks].
+ */
+internal class CarSongs(val tracks: List<Track>, val source: PlaySource?, val own: Boolean = false, val more: Boolean = false)
 
 /**
  * What the car browses: Home, the library, the liked songs and the downloads, and the lists in
@@ -186,7 +190,7 @@ internal class CarLibrary(private val context: Context, private val services: Yt
             CarIds.LIKED -> {
                 val name = context.getString(R.string.car_liked)
                 if (signedIn) {
-                    CarSongs(start(ACCOUNT_LIKES).first, PlaySource(SourceKind.Playlist, name, ACCOUNT_LIKES), own = true)
+                    start(ACCOUNT_LIKES).let { (tracks, page) -> CarSongs(tracks, PlaySource(SourceKind.Playlist, name, ACCOUNT_LIKES), own = true, more = page.continuation != null) }
                 } else {
                     // Likes from an old version have only an id until the Library fills them in.
                     CarSongs(services.library?.phoneLikes().orEmpty().filter { it.title.isNotEmpty() }, PlaySource(SourceKind.Playlist, name), own = true)
@@ -202,7 +206,7 @@ internal class CarLibrary(private val context: Context, private val services: Yt
                 CarSongs(services.history.tracks.value.take(CarPages.MOST), PlaySource(SourceKind.Songs, context.getString(R.string.car_recent)), own = true)
             }
             CarIds.LOCAL -> phonePlaylists().firstOrNull { it.id == id }.let { CarSongs(it?.tracks.orEmpty(), it?.let { p -> PlaySource(SourceKind.Playlist, p.name) }, own = true) }
-            CarIds.PLAYLIST -> start(id).let { (tracks, page) -> CarSongs(tracks, PlaySource(SourceKind.Playlist, page.title, id), own = page.owned) }
+            CarIds.PLAYLIST -> start(id).let { (tracks, page) -> CarSongs(tracks, PlaySource(SourceKind.Playlist, page.title, id), own = page.owned, more = page.continuation != null) }
             CarIds.ALBUM -> api.album(id).let { CarSongs(it.tracks, PlaySource(SourceKind.Album, it.title, id, it.artists)) }
             CarIds.ARTIST -> artistPage(id).let { CarSongs(it.topSongs, PlaySource(SourceKind.Artist, it.name, it.id, listOf(Link(it.name, it.id)))) }
             CarIds.HOME -> limits.let { l -> CarSongs(shelves().flatMap { songsOf(it) }.filter { l.offers(it) }, null) }
@@ -216,30 +220,33 @@ internal class CarLibrary(private val context: Context, private val services: Yt
         is ShelfKind.Cards -> k.cards.mapNotNull { (it.target as? Target.Song)?.track }
     }
 
-    /** The first pages' songs of the playlist [id], and its first page. */
+    /** The first pages' songs of the playlist [id], and its first page, with where the list goes on after them. */
     private suspend fun start(id: String): Pair<List<Track>, PlaylistPage> {
         val first = api.playlistStart(id)
         val tracks = first.tracks.toMutableList()
         val seen = tracks.mapTo(HashSet()) { PlaylistPaging.key(it) }
         var token = first.continuation
-        while (token != null && tracks.size < CarPages.MOST) {
+        // So that empty pages that lead back to one another end the list.
+        val asked = HashSet<String>()
+        while (token != null && tracks.size < CarPages.MOST && asked.size < InnerTube.MAX_PLAYLIST_PAGES) {
+            asked.add(token)
             val page = api.playlistMore(token)
             val fresh = PlaylistPaging.fresh(page.tracks, seen)
-            if (fresh.isEmpty()) break
+            // A page of nothing but unavailable songs comes in empty, and the list goes on.
+            if (fresh.isEmpty() && page.tracks.isNotEmpty()) break
             tracks += fresh
-            token = page.continuation.takeIf { it != token }
+            token = page.continuation?.takeIf { it !in asked }
         }
-        return tracks to first
+        return tracks to first.copy(continuation = token)
     }
 
     /** All of [list], to shuffle: a long playlist to its end, and more of an artist than the top songs. */
     private suspend fun everything(list: String): CarSongs {
         val first = songs(list)
-        val cut = first.tracks.size >= CarPages.MOST
         val all = try {
             when (CarIds.kind(list)) {
-                CarIds.LIKED -> if (cut && signedIn) api.playlist(ACCOUNT_LIKES).tracks else null
-                CarIds.PLAYLIST -> if (cut) api.playlist(CarIds.key(list)).tracks else null
+                CarIds.LIKED -> if (first.more) api.playlist(ACCOUNT_LIKES).tracks else null
+                CarIds.PLAYLIST -> if (first.more) api.playlist(CarIds.key(list)).tracks else null
                 CarIds.ARTIST -> artistPage(CarIds.key(list)).play?.playlistId?.let { api.queue(it) }
                 else -> null
             }

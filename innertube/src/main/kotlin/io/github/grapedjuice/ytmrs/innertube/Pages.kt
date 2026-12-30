@@ -47,7 +47,7 @@ data class PlaylistPage(
     /** Who made it, with a channel id when the page links one. */
     val owners: List<Link>,
     val thumbs: List<Thumb>,
-    /** The count the header gives; the tracks loaded when it gives none. */
+    /** The count the header gives. Without one, the tracks loaded, or null while there are more to load. */
     val count: Long?,
     /** The loaded tracks' lengths, in seconds. */
     val durationSec: Int,

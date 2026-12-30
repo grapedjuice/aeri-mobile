@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,6 +55,7 @@ import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.ItemKind
 import io.github.grapedjuice.ytmrs.innertube.Link
+import io.github.grapedjuice.ytmrs.innertube.PlaylistPaging
 import io.github.grapedjuice.ytmrs.innertube.Podcasts
 import io.github.grapedjuice.ytmrs.innertube.Shelf
 import io.github.grapedjuice.ytmrs.innertube.Thumb
@@ -274,10 +276,13 @@ fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
             pin = pin.takeIf { !library },
         )
     }
+    // A mix has no end: there is no whole of it to wait for.
+    val whole: (suspend () -> Whole<Track>)? = remember(src) { if (io.github.grapedjuice.ytmrs.innertube.isEndlessMix(route.id)) null else suspend { src.loadAll() } }
     CollectionScreen(
         entry, route.title.orEmpty(), route.thumbs, c, if (kept != null) Load.Ready(Unit) else load,
         hasMore = paged?.token != null, failedMore = paged?.failed == true, busy = paged?.busy == true,
-        onMore = { src.more() }, onRetry = { src.load() },
+        // The downloaded copy, when that is what shows, is all there is to play.
+        onMore = { src.more() }, onRetry = { src.load() }, whole = whole.takeIf { kept == null },
     )
 }
 
@@ -297,6 +302,8 @@ fun CollectionScreen(
     numbered: Boolean = false,
     /** Liked songs can show rows before whole-list actions are available. */
     preview: Boolean = false,
+    /** Every song of a list that loads in pages as it is scrolled, for Play and Shuffle; null where [given] has them all. */
+    whole: (suspend () -> Whole<Track>)? = null,
 ) {
     val ui = LocalUi.current
     val filters = LocalContentFilter.current
@@ -377,11 +384,62 @@ fun CollectionScreen(
             lookedBefore[0] = looked
             if (list.toolsPinned(barPx)) list.requestScrollToItem(TOOLS_AT, -barPx.toInt())
         }
-        val play = { shuffle: Boolean ->
-            val tracks = shown.songs
-            if (tracks.isNotEmpty()) ui.player.playAll(if (shuffle) tracks.shuffled() else tracks, c!!.source)
+        // A playlist still loading has only its first songs here: see [WholePlay].
+        val wholePlay = remember(whole) {
+            whole?.let { every ->
+                WholePlay(
+                    every,
+                    started = { ui.player.started },
+                    addRest = { number, rest -> ui.player.addRest(number, rest) },
+                    now = { ui.player.source.value to (ui.nav.top.key == entry.key) },
+                    failed = { ui.toast(ui.string(R.string.error_whole_playlist)) },
+                    holding = { block -> ui.player.holding(block) },
+                )
+            }
+        }
+        val pageScope = rememberCoroutineScope()
+        val here = ui.nav.top.key == entry.key
+        // Left for another page: what was waited for does not start later.
+        LaunchedEffect(wholePlay, here) { if (!here) wholePlay?.cancel() }
+        val cut = wholePlay != null && c != null && (hasMore || shown.tracks != c.tracks)
+        // [all] the list's songs as this page lists them: the hidden left out, except from one being edited.
+        val listed = { all: List<Track> ->
+            if (given == null || given.editing != null) all else filters.forPageOf(given.source.by, all).tracks(all)
+        }
+        val asItIs = sort == SongSort.Default && query.isBlank()
+        // [start] plays what is loaded at once; the songs after those join the queue as they load.
+        val startThenRest: (() -> Unit) -> Unit = { start ->
+            if (ui.player.link.now.value.chosen != null) {
+                // A computer's queue takes no rest: nothing to load for it.
+                wholePlay?.cancel()
+                start()
+            } else {
+                val have = given?.tracks.orEmpty().mapTo(HashSet()) { PlaylistPaging.key(it) }
+                // On the app's own scope: the rest still arrives when this screen has gone.
+                AppModel.get(ui.context).launch {
+                    wholePlay?.startThenRest(this, start) { all -> listed(all).filter { PlaylistPaging.key(it) !in have } }
+                }
+            }
+        }
+        val play: (Boolean) -> Unit = play@{ shuffle ->
+            val source = c?.source ?: return@play
+            // A jam guest adds one song, and needs no more of the list for that.
+            if (!cut || ui.player.jam.guest) {
+                wholePlay?.cancel()
+                val tracks = shown.songs
+                if (tracks.isNotEmpty()) ui.player.playAll(if (shuffle) tracks.shuffled() else tracks, source)
+            } else if (!shuffle && asItIs) {
+                startThenRest { ui.player.playAll(shown.songs, source) }
+            } else {
+                // Shuffled, sorted or searched: any song of the list could come first.
+                wholePlay?.whenAll(pageScope) { all ->
+                    val tracks = SongList.shown(listed(all), sort, query).songs
+                    if (tracks.isNotEmpty()) ui.player.playAll(if (shuffle) tracks.shuffled() else tracks, source)
+                }
+            }
         }
         val radio = {
+            wholePlay?.cancel()
             val cc = c
             if (cc != null) startRadio(ui, cc.radio, cc.tracks.firstOrNull(), cc.title)
         }
@@ -395,7 +453,7 @@ fun CollectionScreen(
                         // A cover the app draws itself has none to blur.
                         CoverHead(thumbs, c?.art, tintFrom.takeIf { c?.art == null }, list, pull, shade, Modifier.matchParentSize())
                         Column {
-                            Header(title, c, load is Load.Loading, arrival, playAnchor, titleAnchor, playable, onPlay = { play(false) }, onShuffle = { play(true) }, onRadio = radio)
+                            Header(title, c, load is Load.Loading, arrival, playAnchor, titleAnchor, playable, onPlay = { play(false) }, onShuffle = { play(true) }, onRadio = radio, shuffling = wholePlay?.waiting == true)
                             if (failedMore && load is Load.Failed) Failed(load.message, onRetry = onMore)
                         }
                     }
@@ -406,9 +464,23 @@ fun CollectionScreen(
                         // The tools themselves are over the list ([PinnedTools]).
                         if (tools) item(key = TOOLS) { Spacer(Modifier.height(with(LocalDensity.current) { toolsPx.toDp() })) }
                         val pick = { i: Int -> if (picks.on) Pick(rowKeys[i] in picks.keys) { picks.toggle(rowKeys[i]) } else null }
-                        val playRow = { i: Int ->
-                            // Play exactly the snapshot the user tapped. Later pages must not restart it.
-                            ui.player.play(shown.songs, shown.order.indexOf(i), c.source)
+                        val playRow: (Int) -> Unit = { i ->
+                            // Play exactly the snapshot the user tapped. Later pages must not restart it:
+                            // their songs are only added after it.
+                            val start = { ui.player.play(shown.songs, shown.order.indexOf(i), c.source) }
+                            if (!cut || ui.player.jam.guest) {
+                                wholePlay?.cancel()
+                                start()
+                            } else if (asItIs) {
+                                startThenRest(start)
+                            } else {
+                                val tapped = PlaylistPaging.key(shown.tracks[i])
+                                wholePlay?.whenAll(pageScope) { all ->
+                                    val tracks = SongList.shown(listed(all), sort, query).songs
+                                    val at = tracks.indexOfFirst { PlaylistPaging.key(it) == tapped }
+                                    if (at >= 0) ui.player.play(tracks, at, c.source)
+                                }
+                            }
                         }
                         if (ed != null) {
                             editableRows(shown, ed, state.mediaId, reorder, filter, arrival, pick, glow, playRow) { i -> picks.start(rowKeys[i]) }
@@ -565,6 +637,8 @@ private fun Header(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onRadio: () -> Unit,
+    /** Shuffle is waiting for the rest of the list. */
+    shuffling: Boolean,
 ) {
     val ui = LocalUi.current
     Column(Modifier.fillMaxWidth().padding(top = COVER_ROOM), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -629,7 +703,11 @@ private fun Header(
             Spacer(Modifier.weight(1f))
             c?.save?.let { SaveButton(it) }
             c?.download?.let { DownloadButton(c, it) }
-            IconButton(Icons.Shuffle, stringResource(R.string.shuffle), onShuffle, iconSize = 22.dp, enabled = playable, tonal = true)
+            if (shuffling) {
+                HeadButton(stringResource(R.string.shuffle), stringResource(R.string.loading), enabled = false, {}) { BusyRing(Ytm.text, 20.dp) }
+            } else {
+                IconButton(Icons.Shuffle, stringResource(R.string.shuffle), onShuffle, iconSize = 22.dp, enabled = playable, tonal = true)
+            }
             if (c?.episodes != true && c?.downloadsOnly != true) IconButton(Icons.Radio, stringResource(R.string.start_radio), onRadio, iconSize = 22.dp, enabled = c != null, tonal = true)
         }
     }

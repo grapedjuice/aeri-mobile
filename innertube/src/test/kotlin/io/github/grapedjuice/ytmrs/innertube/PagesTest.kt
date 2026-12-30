@@ -176,6 +176,10 @@ class PagesTest {
         assertEquals(125L, c("عدد الأغاني: 125"))
         assertEquals(1046L, c("1.046 Titel"))
         assertEquals(39L, c("2,1 Mio. Aufrufe", " • ", "39 Titel", " • ", "2 Stunden"))
+        // Thousands grouped by a comma, or by a space that doesn't break.
+        assertEquals(1700L, c("1,700 songs"))
+        assertEquals(1700L, c("1\u00a0700 titres"))
+        assertEquals(1700L, c("1\u202f700 titres"))
     }
 
     @Test

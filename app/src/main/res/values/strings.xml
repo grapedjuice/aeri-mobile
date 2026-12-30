@@ -131,6 +131,7 @@
     <string name="error_region">YouTube Music isn\'t available in your region.</string>
     <string name="liked_page_limit">Paused after 500 pages. Try again to load the rest.</string>
     <string name="error_generic">Couldn\'t load this. Try again in a moment.</string>
+    <string name="error_whole_playlist">Couldn\'t load the whole playlist.</string>
 
     <!-- Pages -->
     <string name="back">Back</string>
