@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,16 +61,12 @@ import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
 import io.github.grapedjuice.ytmrs.ui.linkedText
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
 import io.github.grapedjuice.ytmrs.ui.uiFont
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.wrapContentHeight
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun Meta(state: PlayerState, queue: QueueView, ui: Ui, empty: Boolean, song: SongLyrics?) {
@@ -89,40 +87,20 @@ internal fun Meta(state: PlayerState, queue: QueueView, ui: Ui, empty: Boolean, 
             else queue.current?.item?.toTrack()?.let { t -> ui.library.toggleLike(t) { ui.toast(ui.string(it)) } }
         }
     }
-    // Each linked artist opens their own page when tapped.
-    val track = queue.current?.takeIf { it.id == id }?.item?.toTrack()
-
-    val line = linkedText(
-        state.artist.orEmpty(),
-        track?.artists.orEmpty(),
-        PDim
-    )
-
-    val linked = track?.artists?.any { it.id != null } == true
+    // Never use the previous queue item's links while the new song is loading.
+    val item = queue.current?.takeIf { it.id == id }?.item
+    val artists = item?.toTrack()?.artists.orEmpty()
+    val line = linkedText(state.artist.orEmpty(), artists, PDim)
+    val hasArtistLinks = remember(line) { line.getLinkAnnotations(0, line.length).isNotEmpty() }
 
     FadeSwapText(
         text = line.text,
-        linkedLine = line,
+        linkedLine = if (hasArtistLinks) line else null,
         delayMs = SongSwap.STEP_MS,
         color = PDim,
-        style = TextStyle(
-            fontFamily = uiFont,
-            fontSize = 15.5.sp,
-            fontWeight = FontWeight.Medium,
-            lineHeight = 1.3.em,
-        ),
-        modifier = Modifier.padding(end = 50.dp)
-            .then(
-                if (linked) {
-                    Modifier.fillMaxWidth()
-                        .minTouchTarget()
-                        .wrapContentHeight()
-                } else {
-                    Modifier
-                },
-            ),
+        style = TextStyle(fontFamily = uiFont, fontSize = 15.5.sp, fontWeight = FontWeight.Medium, lineHeight = 1.3.em),
+        modifier = Modifier.padding(end = 50.dp),
     )
-
     LyricsPreview(ui, state, song)
 }
 
@@ -149,20 +127,31 @@ fun FadeSwapText(
     val outA = remember { Animatable(1f) }
     val inA = remember { Animatable(1f) }
 
-    LaunchedEffect(text) {
-        if (text == shown) {
-            old = null
-            inA.snapTo(1f)
+    // Debounce the request independently. An ongoing fade can finish while the next
+    // song is waiting for its turn, including a fast skip back to the same artist.
+    var target by remember { mutableStateOf(text) }
+    LaunchedEffect(text, delayMs) {
+        if (text == target) return@LaunchedEffect
+        delay(motion.fade(delayMs).toLong())
+        target = text
+    }
+
+    LaunchedEffect(target) {
+        if (target == shown) return@LaunchedEffect
+        // A third request can arrive mid-fade. Start from the more visible line
+        // at its current opacity instead of flashing a barely visible song at 100%.
+        val keepOutgoing = old != null && outA.value > inA.value
+        val previous = if (keepOutgoing) old else shown
+        val opacity = if (keepOutgoing) outA.value else inA.value
+        val returning = target == previous
+        old = if (returning) null else previous
+        shown = target
+        outA.snapTo(if (returning) 0f else opacity)
+        inA.snapTo(if (returning) opacity else 0f)
+        if (returning) {
+            inA.animateTo(1f, motion.fadeTween(380))
             return@LaunchedEffect
         }
-
-        delay(motion.fade(delayMs).toLong())
-
-        old = shown
-        shown = text
-
-        outA.snapTo(1f)
-        inA.snapTo(0f)
 
         launch {
             outA.animateTo(0f, motion.fadeTween(180))
@@ -190,18 +179,20 @@ fun FadeSwapText(
             alpha = inA.value
         }
 
-        if (linkedLine != null && shown == linkedLine.text && old == null) {
-            Box(fadeIn) {
-                LinkLine(linkedLine, color, style)
+        // A late metadata update may change the links without changing the displayed names.
+        val active = linkedLine?.takeIf { old == null && shown == text && it.text == shown }
+        when {
+            active == null -> Text(
+                shown, color = color, style = style, maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis, modifier = fadeIn,
+            )
+            maxLines == 1 -> Box(fadeIn) {
+                LinkLine(active, color, style, tallTarget = true)
             }
-        } else {
-            Text(
-                shown,
-                color = color,
-                style = style,
-                maxLines = maxLines,
-                overflow = TextOverflow.Ellipsis,
-                modifier = fadeIn,
+            // LinkLine only measures the first line. Compose handles multiline links.
+            else -> Text(
+                active, color = color, style = style, maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis, modifier = fadeIn,
             )
         }
     }

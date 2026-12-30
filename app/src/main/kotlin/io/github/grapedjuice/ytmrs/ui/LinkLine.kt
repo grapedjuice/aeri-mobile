@@ -3,6 +3,8 @@ package io.github.grapedjuice.ytmrs.ui
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,7 +37,13 @@ import androidx.compose.ui.text.style.TextOverflow
  * text and looks where the finger is. A screen reader is told of the links as before.
  */
 @Composable
-internal fun LinkLine(line: AnnotatedString, color: Color, style: TextStyle, onHold: (() -> Unit)? = null) {
+internal fun LinkLine(
+    line: AnnotatedString,
+    color: Color,
+    style: TextStyle,
+    tallTarget: Boolean = false,
+    onHold: (() -> Unit)? = null,
+) {
     val links = remember(line) { line.getLinkAnnotations(0, line.length) }
     // The link under the finger, or -1.
     var held by remember(line) { mutableIntStateOf(-1) }
@@ -50,10 +58,12 @@ internal fun LinkLine(line: AnnotatedString, color: Color, style: TextStyle, onH
             if (link != null && pressed != null) addStyle(pressed, link.start, link.end)
         }
     }
-    val touch = if (links.isEmpty()) Modifier else Modifier.clearAndSetSemantics { text = line }.pointerInput(line) {
+    val touch = if (links.isEmpty()) Modifier else Modifier.clearAndSetSemantics { text = line }.pointerInput(line, tallTarget) {
         awaitEachGesture {
             val down = awaitFirstDown()
-            val at = laid[0]?.linkAt(down.position, links) ?: -1
+            val layout = laid[0] ?: return@awaitEachGesture
+            val height = if (tallTarget) size.height else layout.size.height
+            val at = layout.linkAt(down.position, links, height)
             if (at < 0) return@awaitEachGesture
             down.consume()
             try {
@@ -83,15 +93,20 @@ internal fun LinkLine(line: AnnotatedString, color: Color, style: TextStyle, onH
             }
         }
     }
-    Text(words, modifier = touch, color = color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { laid[0] = it })
+    // Only the player gets the taller target. The text keeps its original baseline
+    // and horizontal positions. A tap between names still hits no link.
+    val input = if (tallTarget && links.isNotEmpty()) {
+        Modifier.fillMaxWidth().minTouchTarget().then(touch).wrapContentHeight()
+    } else touch
+    Text(words, modifier = input, color = color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { laid[0] = it })
 }
 
 /** A finger has to stay this long for its link to light up: one that lands to scroll the list is gone by then. */
 private const val PRESS_SHOWS_MS = 100L
 
 /** Which of [links] has the words at [at], or -1; what the line cut off at its end isn't there. */
-private fun TextLayoutResult.linkAt(at: Offset, links: List<AnnotatedString.Range<LinkAnnotation>>): Int {
-    if (at.y < 0f || at.y > size.height) return -1
+private fun TextLayoutResult.linkAt(at: Offset, links: List<AnnotatedString.Range<LinkAnnotation>>, touchHeight: Int): Int {
+    if (at.y < 0f || at.y > touchHeight) return -1
     val end = getLineEnd(0, visibleEnd = true)
     return links.indexOfFirst { l ->
         if (l.start >= end) return@indexOfFirst false
