@@ -582,6 +582,79 @@ class LibraryReloadTest {
         assertEquals(listOf("two first album"), titles(remote.albums))
     }
 
+    /** Picks Ukrainian for what YouTube Music answers with; its answers are other ones from now on. */
+    private fun switchLanguage() {
+        server.edition = "second"
+        model.contentPrefs.setLanguage("uk")
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun anotherLanguageLoadsTheListsAgainAndKeepsTheLikesAndUploads() {
+        openLoaded()
+        loadPodcasts()
+        loadUploads()
+
+        server.hold("liked/one", "playlists/one", "albums/one", "artists/one", "history/one")
+        switchLanguage()
+        assertEquals("nothing in the old language stays", RemoteLibrary(), remote)
+        assertEquals(setOf("one-first-liked"), likes.onAccount.value)
+        assertEquals(listOf("one-first-liked"), keptLiked())
+        assertEquals(listOf("one-first-upload"), ids(uploads))
+
+        server.releaseAll()
+        loaded("remoteJob")
+        loadPodcasts()
+        assertEquals(listOf("one second playlist"), titles(remote.playlists))
+        assertEquals(listOf("one second album"), titles(remote.albums))
+        assertEquals(listOf("one second show"), titles(remote.podcasts))
+        assertEquals(listOf("one-second-liked"), ids(remote.liked))
+        assertEquals(1, server.times("uploads/one"))
+    }
+
+    @Test
+    fun aLateQuietReloadInTheOldLanguageIsNotShown() {
+        openLoaded()
+        server.hold("playlists/one", "albums/one")
+        val reloads = started(scopeOf(model)) {
+            library.reloadPlaylists()
+            library.reloadAlbums()
+        }
+        until("Not asked for") { server.times("playlists/one") == 2 && server.times("albums/one") == 2 }
+        // Lets those two wait on, and the ones after them through.
+        val old = server.take("playlists/one", "albums/one")
+
+        switchLanguage()
+        loaded("remoteJob")
+        flow<RemoteLibrary>(library, "_remote").value = remote.copy(playlists = Load.Ready(kept), albums = Load.Ready(kept))
+        old.forEach { it.countDown() }
+        ended(reloads)
+        assertEquals(listOf("Kept"), titles(remote.playlists))
+        assertEquals(listOf("Kept"), titles(remote.albums))
+    }
+
+    @Test
+    fun theLibraryWaitsForThePickedLanguage() {
+        open(signedIn = false)
+        val read = CompletableDeferred<Unit>()
+        field(model.contentPrefs, "loaded").set(model.contentPrefs, read)
+        model.services.api.account = Session(cookie = "SAPISID=made-up")
+        flow<Int>(model.services, "_accountFound").value++
+        until("The library was not asked for") { job("remoteJob") != null }
+        assertEquals(0, server.times("playlists/one"))
+        read.complete(Unit)
+        loaded("remoteJob")
+        assertEquals(1, server.times("playlists/one"))
+    }
+
+    @Test
+    fun anotherLanguageAsksForNoLibrarySignedOut() {
+        open(signedIn = false)
+        switchLanguage()
+        assertNull(job("remoteJob"))
+        assertEquals(emptyList<String>(), server.asked.toList())
+    }
+
     // ------------------------------------------------------------------ liked songs
 
     @Test
@@ -877,6 +950,9 @@ internal class MadeUpServer : Interceptor {
     fun release(vararg keys: String) {
         for (k in keys) gates.remove(k)?.countDown()
     }
+
+    /** The gates of [keys], for the test to open: what is asked for from now on goes through. */
+    fun take(vararg keys: String): List<CountDownLatch> = keys.mapNotNull { gates.remove(it) }
 
     fun releaseAll() = release(*gates.keys.toTypedArray())
 

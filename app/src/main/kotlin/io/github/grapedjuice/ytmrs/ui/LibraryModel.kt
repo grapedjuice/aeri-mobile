@@ -114,6 +114,7 @@ class LibraryModel(
     context: Context,
     private val services: YtmServices,
     private val account: AccountModel,
+    private val content: ContentPrefs,
     private val scope: CoroutineScope,
 ) {
     private val app = context.applicationContext
@@ -188,11 +189,7 @@ class LibraryModel(
         // Another account or channel: its library is another one.
         scope.launch {
             account.epoch.drop(1).collect { epoch ->
-                remoteJob?.cancel()
-                podcastsJob?.cancel()
-                likedPages = LikedPages()
-                remoteLoaded = false
-                _remote.value = RemoteLibrary()
+                clearRemote()
                 likes.accountChanged(sameAccount = epoch == account.lateEpoch)
                 uploadsJob?.cancel()
                 _uploads.value = null
@@ -200,6 +197,13 @@ class LibraryModel(
                 stopDeleting()
                 uploader.accountChanged()
                 if (account.signedIn) loadRemote()
+            }
+        }
+        // Another language, country or Restricted mode: the lists are worded otherwise. The likes and uploads are the same ones.
+        scope.launch {
+            content.epoch.drop(1).collect {
+                clearRemote()
+                loadRemote()
             }
         }
         scope.launch {
@@ -231,6 +235,14 @@ class LibraryModel(
                 }
             }
         }
+    }
+
+    private fun clearRemote() {
+        remoteJob?.cancel()
+        podcastsJob?.cancel()
+        likedPages = LikedPages()
+        remoteLoaded = false
+        _remote.value = RemoteLibrary()
     }
 
     private suspend fun <T> io(block: suspend CoroutineScope.() -> T): T = withContext(Dispatchers.IO, block)
@@ -267,6 +279,8 @@ class LibraryModel(
         remoteJob?.cancel()
         _remote.update { it.retrying() }
         remoteJob = scope.launch {
+            // Asked for sooner, the lists would come in the phone's language, not the picked one.
+            content.loaded.await()
             loadRemoteParts(
                 _remote,
                 liked = ::loadLiked,
@@ -283,18 +297,21 @@ class LibraryModel(
         _remote.update(f)
     }
 
+    /** For whom and in which language the lists are asked for: an answer that comes after a change is dropped. */
+    private fun askedAs() = account.epoch.value to content.epoch.value
+
     /** Asks for the saved playlists again, quietly: the lists keep what they show until the answer is there. */
     fun reloadPlaylists() {
         if (!account.signedIn) return
-        val asked = account.epoch.value
-        scope.launch { val l = loadOf { noted(api.savedPlaylists()) }; if (l is Load.Ready && account.epoch.value == asked) _remote.update { it.copy(playlists = l) } }
+        val asked = askedAs()
+        scope.launch { val l = loadOf { noted(api.savedPlaylists()) }; if (l is Load.Ready && askedAs() == asked) _remote.update { it.copy(playlists = l) } }
     }
 
     /** Asks for the saved albums again, quietly. */
     fun reloadAlbums() {
         if (!account.signedIn) return
-        val asked = account.epoch.value
-        scope.launch { val l = loadOf { noted(api.savedAlbums()) }; if (l is Load.Ready && account.epoch.value == asked) _remote.update { it.copy(albums = l) } }
+        val asked = askedAs()
+        scope.launch { val l = loadOf { noted(api.savedAlbums()) }; if (l is Load.Ready && askedAs() == asked) _remote.update { it.copy(albums = l) } }
     }
 
     /** Loads the saved podcasts when they are not there yet, or again with [again]; what is there stays until the answer. */

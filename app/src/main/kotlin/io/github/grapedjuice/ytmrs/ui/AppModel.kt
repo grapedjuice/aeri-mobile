@@ -107,10 +107,10 @@ class AppModel private constructor(context: Context) {
 
     /** Who is signed in. */
     val account = AccountModel(services, scope)
-    /** Likes, history and playlists: the phone's, or the account's while signed in. */
-    val library = LibraryModel(context, services, account, scope)
     /** Content and region settings. */
     val contentPrefs = ContentPrefs(context, api)
+    /** Likes, history and playlists: the phone's, or the account's while signed in. */
+    val library = LibraryModel(context, services, account, contentPrefs, scope)
     /** How the app looks: Settings › Theme and Appearance. */
     val look = LookPrefs(context)
 
