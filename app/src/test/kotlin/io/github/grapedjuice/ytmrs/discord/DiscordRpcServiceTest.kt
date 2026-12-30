@@ -293,6 +293,12 @@ class DiscordRpcServiceTest {
         assertNotNull(populated.buttonLabel)
         assertNotNull(populated.button2Label)
 
+        val countBeforeBoth = fakeSdk.activities.size
+        service.setStatusText(DiscordStatusText.BOTH)
+        waitUntil { fakeSdk.activities.size > countBeforeBoth }
+        assertEquals("Song B - Artist B", fakeSdk.activities.last().title)
+        service.setStatusText(DiscordStatusText.LINE_1)
+
         val countBeforeHide = fakeSdk.activities.size
         service.setHideDetails(true)
         waitUntil { fakeSdk.activities.size > countBeforeHide }

@@ -334,7 +334,13 @@ class DiscordRpcService(
                 delay(1500L)
                 refreshPresenceInternal()
             } else if (_state.value.error == null && _state.value.enabled && sessionGeneration == gen) {
-                scheduleComponentRetry(gen)
+                prefs.edit().putBoolean(KEY_ENABLED, false).apply()
+                _state.update {
+                    it.copy(
+                        enabled = false,
+                        error = app.getString(R.string.discord_error_load_failed),
+                    )
+                }
             }
         }
     }
@@ -1253,6 +1259,6 @@ class DiscordRpcService(
         private const val MAX_FIELD_LEN = 128
         private const val DEFAULT_APP_NAME = "Aeri"
         private const val APP_ICON_URL = "https://raw.githubusercontent.com/grapedjuice/aeri-mobile/main/docs/readme/icon.png"
-        private const val PAUSED_ICON_URL = "https://img.icons8.com/ios-filled/100/ffffff/pause--v1.png"
+        private const val PAUSED_ICON_URL = "https://raw.githubusercontent.com/grapedjuice/aeri-mobile/main/docs/readme/pause.png"
     }
 }
