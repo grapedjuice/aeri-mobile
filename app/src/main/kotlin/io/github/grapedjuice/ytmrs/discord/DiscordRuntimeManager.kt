@@ -232,10 +232,10 @@ open class DiscordRuntimeManager(context: Context) {
         private const val MAX_COMPONENT_BYTES = 20L * 1024 * 1024
 
         val COMPONENT_HASHES = mapOf(
-            "arm64-v8a" to "57f17d36c76aa62a625cbe8088db13b6265365d681910d4f5bcc4f398e4b2cc9",
-            "armeabi-v7a" to "479bcae7eb08b54ae142bb74abe5697918ae5c19b8493c671b86cf27adffdb9a",
-            "x86_64" to "11d9c5f7c5834e1125a75f4f330c26d8f916049ff586f715177ff25d2ef01160",
-            "x86" to "853f7de82dff50fcd897a5190a0a46161e9a4284fd8027437eb0a09d88f4cbd5",
+            "arm64-v8a" to "0237a8eef09dba08714dc6fa7cb517fd42a18407e9ce03ee422a4d541ea7ffd1",
+            "armeabi-v7a" to "0a80feff1e3f75fd1ba1731fa871a23f3484eed8d4b11358c531ebdb9e5c535c",
+            "x86_64" to "152dd699303ec53aaa3828456a3afbbd341f06bc61338a36da9d8357fb5426c8",
+            "x86" to "ab4625027114f032b99928c02fb9bb0f75f776572f12986b18cf5c2621085b0d",
         )
 
         /** A timeout, too many requests or a server error may pass; any other status will not. */
