@@ -367,9 +367,18 @@ class CoverClipsTest {
     }
 
     @Test
-    fun `uploads, episodes, videos and songs without a name ask nobody`() = following {
+    fun `an uploaded song gets a clip by its own tags`() = following { clips ->
+        val upload = track("a").copy(uploadEntity = "e", album = Link("Album", "FEmusic_library_privately_owned_release_detailb_po_abc"))
+        assertTrue(upload.uploaded)
+        play(upload)
+        until { clips.shown.value != null }
+        assertEquals(ShownClip("cover a", File(tmp.root, "a.mp4")), clips.shown.value)
+        assertEquals(listOf(CoverSong("a", "Song a", "Sam Example", "Album")), found)
+    }
+
+    @Test
+    fun `episodes, videos and songs without a name ask nobody`() = following {
         val none = listOf(
-            track("upload").copy(uploadEntity = "e"),
             track("episode").copy(artists = listOf(Link("A show", "MPSPx"))),
             track("untitled").copy(title = " "),
             track("nobody").copy(artists = emptyList()),
