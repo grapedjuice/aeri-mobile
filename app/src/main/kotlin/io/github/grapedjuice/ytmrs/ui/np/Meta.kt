@@ -4,15 +4,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -43,20 +40,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import io.github.grapedjuice.ytmrs.player.toTrack
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueView
+import io.github.grapedjuice.ytmrs.player.toTrack
+import io.github.grapedjuice.ytmrs.ui.Icons
+import io.github.grapedjuice.ytmrs.ui.LinkLine
+import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookStyle
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlinx.coroutines.launch
-import io.github.grapedjuice.ytmrs.ui.Icons
-import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.LyricsPreview
 import io.github.grapedjuice.ytmrs.ui.Settle
 import io.github.grapedjuice.ytmrs.ui.SongLyrics
@@ -64,8 +56,19 @@ import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
+import io.github.grapedjuice.ytmrs.ui.linkedText
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
 import io.github.grapedjuice.ytmrs.ui.uiFont
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 
 @Composable
 internal fun Meta(state: PlayerState, queue: QueueView, ui: Ui, empty: Boolean, song: SongLyrics?) {
@@ -86,59 +89,121 @@ internal fun Meta(state: PlayerState, queue: QueueView, ui: Ui, empty: Boolean, 
             else queue.current?.item?.toTrack()?.let { t -> ui.library.toggleLike(t) { ui.toast(ui.string(it)) } }
         }
     }
-    // The artist opens their page: a tap anywhere on their line, at least 48 tall, as drawn.
+    // Each linked artist opens their own page when tapped.
     val track = queue.current?.takeIf { it.id == id }?.item?.toTrack()
+
+    val line = linkedText(
+        state.artist.orEmpty(),
+        track?.artists.orEmpty(),
+        PDim
+    )
+
     val linked = track?.artists?.any { it.id != null } == true
-    val press = remember { MutableInteractionSource() }
+
     FadeSwapText(
-        state.artist.orEmpty(), SongSwap.STEP_MS,
-        TextStyle(fontFamily = uiFont, fontSize = 15.5.sp, fontWeight = FontWeight.Medium, lineHeight = 1.3.em),
-        PDim,
-        Modifier.padding(end = 50.dp)
+        text = line.text,
+        linkedLine = line,
+        delayMs = SongSwap.STEP_MS,
+        color = PDim,
+        style = TextStyle(
+            fontFamily = uiFont,
+            fontSize = 15.5.sp,
+            fontWeight = FontWeight.Medium,
+            lineHeight = 1.3.em,
+        ),
+        modifier = Modifier.padding(end = 50.dp)
             .then(
                 if (linked) {
-                    Modifier.fillMaxWidth().minTouchTarget()
-                        .clickable(press, indication = null, onClickLabel = stringResource(R.string.go_to_artist)) { ui.goToArtist(track) }
+                    Modifier.fillMaxWidth()
+                        .minTouchTarget()
                         .wrapContentHeight()
                 } else {
                     Modifier
                 },
-            )
-            .clip(Ytm.corners.thumb(8)).indication(press, LocalIndication.current),
+            ),
     )
+
     LyricsPreview(ui, state, song)
 }
 
 /**
  * Text that changes with the song as the mockup's ladder does: [delayMs] after the change,
  * the old line fades out over 180 ms and the new one fades in over 380 ms from 120 ms in.
- * No slide.
+ * When [linkedLine] is provided, individual links become tappable once the old line is gone.
  */
 @Composable
-fun FadeSwapText(text: String, delayMs: Int, style: TextStyle, color: Color, modifier: Modifier = Modifier, maxLines: Int = 1) {
+fun FadeSwapText(
+    text: String,
+    delayMs: Int,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 1,
+    linkedLine: AnnotatedString? = null,
+) {
     val motion = LocalMotion.current
+
     var shown by remember { mutableStateOf(text) }
     var old by remember { mutableStateOf<String?>(null) }
+
     val outA = remember { Animatable(1f) }
     val inA = remember { Animatable(1f) }
+
     LaunchedEffect(text) {
-        if (text == shown) return@LaunchedEffect
+        if (text == shown) {
+            old = null
+            inA.snapTo(1f)
+            return@LaunchedEffect
+        }
+
         delay(motion.fade(delayMs).toLong())
+
         old = shown
         shown = text
+
         outA.snapTo(1f)
         inA.snapTo(0f)
+
         launch {
             outA.animateTo(0f, motion.fadeTween(180))
             old = null
         }
+
         inA.animateTo(1f, motion.fadeTween(380, delay = 120))
     }
+
     Box(modifier) {
         old?.let {
-            Text(it, color = color, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.graphicsLayer { alpha = outA.value })
+            Text(
+                it,
+                color = color,
+                style = style,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.graphicsLayer {
+                    alpha = outA.value
+                },
+            )
         }
-        Text(shown, color = color, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.graphicsLayer { alpha = inA.value })
+
+        val fadeIn = Modifier.graphicsLayer {
+            alpha = inA.value
+        }
+
+        if (linkedLine != null && shown == linkedLine.text && old == null) {
+            Box(fadeIn) {
+                LinkLine(linkedLine, color, style)
+            }
+        } else {
+            Text(
+                shown,
+                color = color,
+                style = style,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = fadeIn,
+            )
+        }
     }
 }
 
