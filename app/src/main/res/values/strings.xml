@@ -365,6 +365,11 @@
     <string name="license_text_failed">This text couldn\'t be read.</string>
     <string name="source_code">Source code</string>
     <string name="about_note">Aeri is free software, made by its contributors. It isn\'t made by or connected to Google or YouTube.</string>
+    <string name="counting_downloads">Counting downloads…</string>
+    <plurals name="downloads_and_counting">
+        <item quantity="one">%1$s download and counting</item>
+        <item quantity="other">%1$s downloads and counting</item>
+    </plurals>
 
     <!-- Uploads -->
     <string name="no_uploads">Songs you upload to YouTube Music show up here. Tap Upload to add some from this phone.</string>
