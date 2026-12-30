@@ -48,6 +48,12 @@ class PlaylistEditor(
 
     private val open = HashMap<String, Open>()
 
+    /**
+     * The turns of the changes to a playlist's details, by playlist: a picture is on its way for a
+     * while, and what is changed in the list doesn't wait for it. They outlast the page.
+     */
+    private val details = HashMap<String, Mutex>()
+
     private val _covers = MutableStateFlow<Map<String, List<Thumb>>>(emptyMap())
 
     /** The covers changed here, by playlist: a page opened from a card still knows the one from before. */
@@ -114,15 +120,19 @@ class PlaylistEditor(
     /**
      * Renames the playlist and sets its description (and who can see it, when [privacy] is given),
      * then changes its picture, when [cover] is given. A picture that fails leaves the rest as saved.
+     * It is sent once what was saved before it is done, picture and all.
      */
     fun edit(playlistId: String, title: String, description: String, privacy: Privacy?, cover: CoverChange?, onError: (Int) -> Unit) {
         val src = pages.playlist(id(playlistId))
         val before = (src.state.value as? Load.Ready)?.value
         src.update { p -> p.copy(head = p.head.copy(title = title, description = description.ifBlank { null })) }
+        val turn = details.getOrPut(id(playlistId)) { Mutex() }
         scope.launch {
             try {
-                io { api.editPlaylist(id(playlistId), title, description, privacy) }
-                if (cover != null) changeCover(id(playlistId), cover, onError)
+                turn.withLock {
+                    io { api.editPlaylist(id(playlistId), title, description, privacy) }
+                    if (cover != null) changeCover(id(playlistId), cover, onError)
+                }
                 library.reloadPlaylists()
             } catch (e: CancellationException) {
                 throw e
@@ -140,8 +150,9 @@ class PlaylistEditor(
             io { api.setPlaylistCover(id, (cover as? CoverChange.Set)?.jpeg) }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            onError(AppModel.messageFor(e).takeIf { it != R.string.error_generic } ?: R.string.edit_playlist_picture_failed)
+        } catch (_: Exception) {
+            // Whatever the reason, the rest is saved, and only this says so.
+            onError(R.string.edit_playlist_picture_failed)
             return
         }
         try {

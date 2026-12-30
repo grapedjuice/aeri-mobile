@@ -27,15 +27,32 @@ import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.innertube.InnerTube
+import io.github.grapedjuice.ytmrs.innertube.PlaylistPage
+import io.github.grapedjuice.ytmrs.innertube.Session
+import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.ui.CoverChange
 import io.github.grapedjuice.ytmrs.ui.EditAsk
 import io.github.grapedjuice.ytmrs.ui.EditPlaylistSheet
+import io.github.grapedjuice.ytmrs.ui.Load
 import io.github.grapedjuice.ytmrs.ui.LocalUi
+import io.github.grapedjuice.ytmrs.ui.PageData
 import io.github.grapedjuice.ytmrs.ui.PlaylistCover
+import io.github.grapedjuice.ytmrs.ui.PlaylistEditor
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -46,6 +63,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.net.ConnectException
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** A picture of your own for a playlist, on the Edit playlist sheet. */
 @OptIn(DelicateCoilApi::class)
@@ -176,6 +197,116 @@ class PlaylistCoverTest : OfflineScreens() {
         settle()
         save.assertIsEnabled().performClick()
         assertEquals(300, size((saved.last() as CoverChange.Set).jpeg).width)
+    }
+
+    /** YouTube Music with one playlist, made up: what it is [asked], in order. A picture on its way there waits for [arrive]. */
+    private class OnePlaylist(private val online: Boolean = true) : okhttp3.Interceptor {
+        val asked = CopyOnWriteArrayList<String>()
+        val arrive = CountDownLatch(1)
+
+        /** It changes with every change of the picture. */
+        @Volatile private var cover = 0
+
+        override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+            val request = chain.request()
+            val body = request.body?.let { b -> Buffer().also(b::writeTo).readUtf8() }.orEmpty()
+            val command = request.header("X-Goog-Upload-Command")
+            val answer = when {
+                command == "start" -> {
+                    asked += "upload"
+                    if (!online) throw ConnectException()
+                    ""
+                }
+                command != null -> {
+                    arrive.await(10, TimeUnit.SECONDS)
+                    """{"encryptedBlobId":"blob"}"""
+                }
+                request.url.encodedPath.endsWith("/browse") -> {
+                    asked += "page"
+                    page()
+                }
+                request.url.encodedPath.endsWith("/edit_playlist") -> {
+                    asked += when {
+                        "ACTION_SET_CUSTOM_THUMBNAIL" in body -> "picture".also { cover++ }
+                        "ACTION_REMOVE_CUSTOM_THUMBNAIL" in body -> "no picture".also { cover++ }
+                        "ACTION_REMOVE_VIDEO" in body -> "song"
+                        else -> body.substringAfter("\"playlistName\":\"").substringBefore('"')
+                    }
+                    """{"status":"STATUS_SUCCEEDED"}"""
+                }
+                else -> """{"INNERTUBE_CONTEXT_GL":"US","VISITOR_DATA":"made-up","INNERTUBE_CLIENT_VERSION":"1.0"}"""
+            }
+            return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("")
+                .header("X-Goog-Upload-URL", "https://music.youtube.com/playlist_image_upload/x")
+                .body(answer.toResponseBody("text/plain".toMediaType())).build()
+        }
+
+        private fun page() = """{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+            {"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Before"}]},
+            "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://covers.invalid/$cover"}]}}}}}]}}}}],
+            "secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"contents":[
+            {"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":"a","playlistSetVideoId":"S1"},
+            "flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"A"}]}}}]}}]}}]}}}}}"""
+    }
+
+    /** Runs [test] with the playlist's page open: its editor, and what the page shows. */
+    private fun edited(server: OnePlaylist, test: (PlaylistEditor, () -> PlaylistPage) -> Unit) {
+        app(signedIn = false, downloads = false)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val api = InnerTube(OkHttpClient.Builder().addInterceptor(server).build()).apply { account = Session(cookie = "SAPISID=made-up") }
+        val pages = PageData(api, scope)
+        try {
+            until("The page did not load") { pages.playlist("PL1").state.value is Load.Ready }
+            test(PlaylistEditor(api, scope, pages, model.library)) { (pages.playlist("PL1").state.value as Load.Ready).value.head }
+        } finally {
+            server.arrive.countDown()
+            scope.cancel()
+        }
+    }
+
+    private val picture = CoverChange.Set(byteArrayOf(1))
+
+    /** A picture that takes long doesn't come back over what was chosen after it. */
+    @Test
+    fun whatIsSavedLaterIsSentLater() {
+        val server = OnePlaylist()
+        edited(server) { editor, shown ->
+            val heard = mutableListOf<Int>()
+            editor.edit("VLPL1", "One", "", null, picture) { heard += it }
+            until("No upload") { "upload" in server.asked }
+            editor.edit("PL1", "Two", "", null, CoverChange.Remove) { heard += it }
+            assertEquals("Two", shown().title)
+            // A song goes without waiting for the picture.
+            editor.remove("PL1", Track("a", "A", setVideoId = "S1")) { heard += it }
+            until("The song was not sent") { "song" in server.asked }
+            // The rest would have come by now.
+            val soon = System.currentTimeMillis() + 300
+            until("") { System.currentTimeMillis() > soon }
+            assertEquals(listOf("page", "One", "upload", "song"), server.asked)
+
+            server.arrive.countDown()
+            until("Not all was sent") { server.asked.count { it == "page" } == 3 }
+            assertEquals(listOf("page", "One", "upload", "song", "picture", "page", "Two", "no picture", "page"), server.asked)
+            until("The last picture is not shown") { shown().thumbs.single().url.endsWith("/2") }
+            assertEquals("Two", shown().title)
+            assertEquals(emptyList<Int>(), heard)
+        }
+    }
+
+    /** "You're offline" alone would leave open whether the name was saved. */
+    @Test
+    fun aPictureThatFailsSaysThatTheRestIsSaved() {
+        val server = OnePlaylist(online = false)
+        edited(server) { editor, shown ->
+            val heard = mutableListOf<Int>()
+            editor.edit("PL1", "One", "", null, picture) { heard += it }
+            // The next one gets its turn all the same.
+            editor.edit("PL1", "Two", "", null, null) { heard += it }
+            until("The second was not sent") { "Two" in server.asked }
+            assertEquals(listOf("page", "One", "upload", "Two"), server.asked)
+            assertEquals(listOf(R.string.edit_playlist_picture_failed), heard)
+            assertEquals("Two", shown().title)
+        }
     }
 
     private fun there(node: SemanticsNodeInteraction) = runCatching { node.assertExists() }.isSuccess

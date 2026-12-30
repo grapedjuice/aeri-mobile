@@ -23,8 +23,8 @@ object SmartDownloads {
     /** Longer ones (episodes, hour long mixes) would take the room of many songs. */
     private const val LONGEST_MS = 20 * 60_000L
 
-    /** [fetch] is to be downloaded, best first; [drop] is to go. */
-    data class Plan(val fetch: List<Track>, val drop: Set<String>)
+    /** [fetch] is to be downloaded, best first; [drop] is to go. Those of it in [leaveOut] are not to be fetched again. */
+    data class Plan(val fetch: List<Track>, val drop: Set<String>, val leaveOut: Set<String> = emptySet())
 
     /** Songs played often and lately first. One skipped more often than played is none of them. */
     fun ranked(plays: List<Play>, now: Long): List<Track> = plays.groupBy { it.song.id }.values.mapNotNull { own ->
@@ -60,6 +60,9 @@ object SmartDownloads {
         val owned = own.flatMapTo(HashSet()) { it.names }
         // A music video whose song the listener has goes, and isn't fetched again.
         owned += auto.filter { d -> d.names.any { it in owned } }.flatMap { it.names }
+        // Nor is one whose song is not to be here. The video itself may be: only its entry says that it is that song.
+        val songOut = auto.filter { d -> d.song?.let(out) == true && !out(d.track) }.map { it.id }
+        owned += songOut
         val ranked = ranked(plays, now).filter { !out(it) }
         val picks = ranked.asSequence().filter { it.id !in owned && it.id !in wanted }.take(count).toList()
         val picked = picks.mapTo(HashSet()) { it.id }
@@ -72,10 +75,13 @@ object SmartDownloads {
         val worstFirst = here.sortedWith(compareByDescending<Downloaded> { d -> d.names.minOf { place[it] ?: Int.MAX_VALUE } }.thenBy { it.at })
         val over = worstFirst.take((here.size - count).coerceAtLeast(0))
         val complete = here.flatMapTo(HashSet()) { it.names }
+        val drop = (gone + over).filter { d -> d.names.none { it in busy } }.mapTo(LinkedHashSet()) { it.id }
         return Plan(
             // One not complete yet is asked for again: it may have failed.
             fetch = picks.filter { it.id !in complete },
-            drop = (gone + over).filter { d -> d.names.none { it in busy } }.mapTo(LinkedHashSet()) { it.id },
+            drop = drop,
+            // One that stays for now still has its entry, and is settled when it goes.
+            leaveOut = songOut.filterTo(HashSet()) { it in drop },
         )
     }
 }

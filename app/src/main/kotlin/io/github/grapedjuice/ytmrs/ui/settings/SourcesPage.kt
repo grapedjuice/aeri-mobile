@@ -330,6 +330,17 @@ private sealed interface Tried {
     data class Failed(val text: Int) : Tried
 }
 
+/** An entry of the list of a source's qualities: without a [label] it is the source's own choice. [value] is kept when it is picked. */
+internal data class QualityOption(val label: String?, val value: String?, val on: Boolean)
+
+/** What there is to pick from [qualities] with [saved] picked before. One that says which is its default has its own choice among them. */
+internal fun qualityOptions(qualities: List<SourceQuality>, saved: String?): List<QualityOption> {
+    val picked = qualities.firstOrNull { it.value == saved } ?: qualities.firstOrNull { it.default }
+    // The source's own choice stays that, should it change its mind.
+    val options = qualities.map { QualityOption(it.label, it.value.takeUnless { _ -> it.default }, on = it == picked) }
+    return if (qualities.any { it.default }) options else listOf(QualityOption(null, null, on = picked == null)) + options
+}
+
 /** One source: whether downloads may come from it, the quality it is asked for where it has several, a test of it, and taking it away. The source is the one at [url], as the list has it now. */
 @Composable
 private fun SourceSheet(ui: Ui, sources: Sources, url: String) {
@@ -351,13 +362,12 @@ private fun SourceSheet(ui: Ui, sources: Sources, url: String) {
                 ui.changeSources(sources) { l -> l.edited(url) { it.copy(allowDownloads = on) } }
             }
             if (qualities.size > 1) {
-                val picked = qualities.firstOrNull { it.value == s.quality } ?: qualities.firstOrNull { it.default }
-                NavRow(Icons.Sliders, stringResource(R.string.audio_quality), picked?.label ?: stringResource(R.string.sources_quality_default)) {
+                val options = qualityOptions(qualities, s.quality)
+                val own = stringResource(R.string.sources_quality_default)
+                NavRow(Icons.Sliders, stringResource(R.string.audio_quality), options.first { it.on }.label ?: own) {
                     ui.openChoice(
-                        ChoiceMenu(ui.string(R.string.audio_quality), qualities.map { Choice(it.label, on = it == picked) }) { i ->
-                            // The source's own choice stays that, should it change its mind.
-                            val quality = qualities[i].takeUnless { it.default }?.value
-                            ui.changeSources(sources) { l -> l.edited(url) { it.copy(quality = quality) } }
+                        ChoiceMenu(ui.string(R.string.audio_quality), options.map { Choice(it.label ?: own, on = it.on) }) { i ->
+                            ui.changeSources(sources) { l -> l.edited(url) { it.copy(quality = options[i].value) } }
                         },
                     )
                 }

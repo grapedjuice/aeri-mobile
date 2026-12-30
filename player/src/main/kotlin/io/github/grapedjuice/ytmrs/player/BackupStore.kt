@@ -65,7 +65,8 @@ internal object BackupSources {
     /**
      * The sources [saved] in a backup joined with the ones [here]: the backup's first, each with
      * its settings and its address, or the one it is known by here, then what only this phone has.
-     * With the sign-ins come [whole] addresses. [waitingHere] had none before.
+     * With the sign-ins come [whole] addresses. [waitingHere] had none before. Where the backup says
+     * no quality, the one picked here stays.
      */
     fun join(saved: JsonElement?, whole: List<UserSource>?, here: List<UserSource>, waitingHere: List<WaitingSource>): Joined {
         val known = (whole.orEmpty() + here).distinctBy { it.url }.toMutableList()
@@ -81,7 +82,8 @@ internal object BackupSources {
             if (s == null) missing += w
             s?.copy(enabled = w.enabled, allowDownloads = w.allowDownloads, quality = w.quality)
         }
-        val list = ((whole ?: from) + here).distinctBy { it.url }
+        val picked = here.associate { it.url to it.quality }
+        val list = ((whole ?: from) + here).distinctBy { it.url }.map { it.copy(quality = it.quality ?: picked[it.url]) }
         // One here may be the same source as one of the backup's, or as one whose address came with it.
         val still = waitingHere.toMutableList()
         for (w in missing) still.takeOut { it == w } ?: still.takeOut { it.name == w.name && it.host == w.host }

@@ -83,7 +83,7 @@ class Offline internal constructor(private val context: Context, private val ser
 
     /**
      * Songs the listener took off the phone while Smart downloads was on, and music videos that are
-     * here as their song already: it doesn't bring them back.
+     * here as their song already, or whose song is not to be here: it doesn't bring them back.
      */
     val leftOut = LikedIds { File(dir, "smart_left_out.json") }
 
@@ -307,7 +307,7 @@ class Offline internal constructor(private val context: Context, private val ser
         val gone = plan.drop.mapNotNull { index[it] }.filter { it.auto }
         val own = index.entries.value.filter { !it.auto }.flatMapTo(HashSet()) { it.names }
         // Which song a video is kept as is forgotten with it, so it would be fetched again.
-        leftOut.add(gone.filter { d -> d.names.any { it in own } }.map { it.id })
+        leftOut.add(gone.filter { d -> d.id in plan.leaveOut || d.names.any { it in own } }.map { it.id })
         drop(gone.map { it.id })
         if (plan.fetch.isNotEmpty()) download(plan.fetch, auto = true)
     }

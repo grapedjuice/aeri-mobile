@@ -310,6 +310,24 @@ class BackupStoreTest {
     }
 
     @Test
+    fun theQualityPickedHereStaysWhereTheBackupHasNone() {
+        fun phone(vararg list: UserSource) = Phone(tmp.newFolder(), FakeSettings(), FakeSecrets("sources" to UserSource.write(list.toList())))
+        fun picks(p: Phone) = UserSource.read(p.secrets.all["sources"]!!).map { it.url to it.quality }
+        // One comes with its address, the other is known by its name. What the first had looks like a key, and the second had none.
+        val bytes = zip(phone(open.copy(quality = "flac_24bit_96khz"), secret.copy(quality = null)))
+        assertTrue(TrackJson.read(texts(bytes).getValue("sources.json")).items.none { "quality" in (it as JsonObject) })
+        val here = phone(open.copy(quality = "mine"), secret.copy(quality = "low"))
+        restore(bytes, here)
+        assertEquals(listOf(open.url to "mine", secret.url to "low"), picks(here))
+        // One in the backup wins.
+        restore(zip(phone(open.copy(quality = "high"), secret.copy(quality = "best"))), here)
+        assertEquals(listOf(open.url to "high", secret.url to "best"), picks(here))
+        // The same with the addresses from the sign-ins.
+        restore(zip(phone(open.copy(quality = null), secret.copy(quality = "low")), signIns = true), here)
+        assertEquals(listOf(open.url to "high", secret.url to "low"), picks(here))
+    }
+
+    @Test
     fun aRestoreKeepsWhatThisPhoneKnowsBetter() {
         val bytes = zip(full())
         val here = Phone(tmp.newFolder(), FakeSettings("lyrics" to mapOf("size" to "three", "token" to "mine"), "playback" to mapOf("preset" to 7), "sound" to mapOf("new" to true)), FakeSecrets("session" to "me", "sources" to UserSource.write(listOf(secret))))

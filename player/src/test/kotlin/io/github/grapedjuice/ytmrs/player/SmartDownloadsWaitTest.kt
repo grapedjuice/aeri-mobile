@@ -139,6 +139,19 @@ class SmartDownloadsWaitTest {
     }
 
     @Test
+    fun aVideoDroppedForItsHiddenSongStaysAway() {
+        offline.download(listOf(Track("video", "Video", musicVideo = true), Track("old", "Old")), auto = true)
+        offline.index.finish("video", "audio/mp4", 9, null, song = Track("song", "Song"))
+        until("the video's song to be known") { offline.index["video"]?.song != null }
+        val plays = listOf(Play(Track("video", "Video"), 0, 0, 180_000, 180_000, PlayEnd.Done))
+        fun plan() = SmartDownloads.plan(plays, 1, 1, offline.index.entries.value, emptySet(), emptySet()) { it.id == "song" || it.id in offline.leftOut.ids.value }
+        offline.smart(plan())
+        assertEquals(emptyList(), offline.index.entries.value)
+        until("only the video to be left out") { offline.leftOut.ids.value == listOf("video") }
+        assertEquals(SmartDownloads.Plan(emptyList(), emptySet()), plan())
+    }
+
+    @Test
     fun aSongThatBecameTheListenersIsNotDropped() {
         offline.download(listOf(Track("a", "A"), Track("b", "B")), auto = true)
         val plan = SmartDownloads.Plan(emptyList(), setOf("a", "b"))

@@ -86,6 +86,34 @@ class SmartDownloadsTest {
     }
 
     @Test
+    fun aVideoWhoseSongIsNotToBeHereGoesForGood() {
+        val plays = List(3) { play("video") } + List(2) { play("b") } + play("c")
+        val video = got("video", auto = true).copy(song = Track("song", "song"))
+        val p = plan(plays, downloads = listOf(video)) { it.id == "song" }
+        assertEquals(setOf("video"), p.drop)
+        assertEquals(setOf("video"), p.leaveOut)
+        assertEquals(listOf("b", "c"), p.fetch.map { it.id })
+        // Playing, or soon the listener's: it stays for now, is not asked for, and is settled later.
+        for (id in listOf("video", "song")) {
+            for (later in listOf(plan(plays, downloads = listOf(video), busy = setOf(id)) { it.id == "song" }, plan(plays, downloads = listOf(video), wanted = setOf(id)) { it.id == "song" })) {
+                assertEquals(SmartDownloads.Plan(later.fetch, emptySet()), later)
+                assertEquals(listOf("b", "c"), later.fetch.map { it.id })
+            }
+        }
+        // The listener's own is not touched.
+        assertEquals(emptySet(), plan(plays, downloads = listOf(video.copy(auto = false))) { it.id == "song" }.drop)
+    }
+
+    /** Hidden or disliked itself, it is known by that, and may come back once it no longer is. */
+    @Test
+    fun aVideoThatIsItselfNotToBeHereMayComeBack() {
+        val plays = listOf(play("video"))
+        val p = plan(plays, downloads = listOf(got("video", auto = true).copy(song = Track("song", "song")))) { true }
+        assertEquals(SmartDownloads.Plan(emptyList(), setOf("video")), p)
+        assertEquals(listOf("video"), plan(plays).fetch.map { it.id })
+    }
+
+    @Test
     fun theListenersOwnAndLikedOnesStayAndDontCount() {
         val plays = List(4) { play("own") } + List(3) { play("liked") } + List(2) { play("b") } + play("c")
         val p = plan(plays, downloads = listOf(got("own", auto = false), got("other", auto = false), got("liked", auto = true)), wanted = setOf("liked"))
