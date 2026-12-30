@@ -44,6 +44,8 @@ data class PlayingNow(
     val albumId: String? = null,
     val stopped: Boolean = false,
     val error: Boolean = false,
+    /** Set to play but held silent for now: a call, or another app's sound for a moment. */
+    val suppressed: Boolean = false,
 ) {
     /** How far the song is at [now], 0 to 1; 0 when its length is not known. */
     fun progress(now: Long): Float {
@@ -53,11 +55,11 @@ data class PlayingNow(
     }
 
     /** As it is once nothing plays: after the service is gone, or read from disk. */
-    fun stopped(): PlayingNow = copy(playing = false, moving = false, stopped = true)
+    fun stopped(): PlayingNow = copy(playing = false, moving = false, stopped = true, suppressed = false)
 
-    /** Whether [other] looks the same but for how far the song is. */
+    /** Whether [other] looks the same but for how far the song is. [suppressed] shows nowhere. */
     fun sameButPlace(other: PlayingNow?): Boolean =
-        other != null && copy(positionMs = 0, at = 0) == other.copy(positionMs = 0, at = 0)
+        other != null && copy(positionMs = 0, at = 0, suppressed = false) == other.copy(positionMs = 0, at = 0, suppressed = false)
 
     fun encode(): JsonElement = buildJsonObject {
         put("id", id)
@@ -87,6 +89,9 @@ data class PlayingNow(
         )
     }
 }
+
+/** What Discord is told of the phone's player: its song, but nothing while a computer is picked. */
+internal fun discordSong(song: PlayingNow?, computerPicked: Boolean): PlayingNow? = song?.takeUnless { computerPicked }
 
 /**
  * Keeps [PlayingNow] for the whole process. It needs nothing else of the app, so drawing a

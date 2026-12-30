@@ -57,6 +57,24 @@ class PlayingNowTest {
     }
 
     @Test
+    fun beingHeldSilentShowsNowhereAndIsNotKept() {
+        val held = song.copy(suppressed = true)
+        assertTrue(song.sameButPlace(held))
+        assertFalse(held.stopped().suppressed)
+        assertEquals(song.encode(), held.encode())
+        assertFalse(PlayingNow.decode(held.encode())!!.suppressed)
+    }
+
+    @Test
+    fun discordHearsOfThePhonesOwnSongOnly() {
+        assertNull(discordSong(null, computerPicked = false))
+        assertNull(discordSong(song, computerPicked = true))
+        assertEquals(song, discordSong(song, computerPicked = false))
+        // Held silent it is still told of, and says so.
+        assertTrue(discordSong(song.copy(suppressed = true), computerPicked = false)!!.suppressed)
+    }
+
+    @Test
     fun whatPlayedIsThereAfterARestart() = runBlocking {
         val store = PlayingNowStore { file }
         assertNull(store.read())

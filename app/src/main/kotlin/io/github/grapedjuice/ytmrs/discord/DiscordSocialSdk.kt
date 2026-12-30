@@ -32,13 +32,7 @@ open class DiscordSocialSdk {
         val manager = DiscordRuntimeManager(context)
         if (!manager.isInstalled()) return false
         return try {
-            val loader = DexClassLoader(
-                manager.dexFile.absolutePath,
-                manager.dexOptDir.absolutePath,
-                manager.runtimeDir.absolutePath,
-                context.classLoader,
-            )
-            val bridge = Class.forName("com.discord.socialsdk.DiscordJniBridge", true, loader)
+            val bridge = bridgeClass(manager, context.classLoader)
             mInit = bridge.getMethod("nativeInit", Long::class.javaPrimitiveType)
             mSetActivity = bridge.getMethod(
                 "nativeSetActivity",
@@ -54,9 +48,7 @@ open class DiscordSocialSdk {
             mIsReady = runCatching { bridge.getMethod("nativeIsReady") }.getOrNull()
             mRunCallbacks = bridge.getMethod("nativeRunCallbacks")
             mDispose = bridge.getMethod("nativeDispose")
-            activityRef?.get()?.let { activity ->
-                bridge.getMethod("setEngineActivity", Activity::class.java).invoke(null, activity)
-            }
+            useEngineSetter(bridge.getMethod("setEngineActivity", Activity::class.java))
             loaded = true
             true
         } catch (t: Throwable) {
@@ -160,11 +152,55 @@ open class DiscordSocialSdk {
     companion object {
         private const val TAG = "DiscordSocialSdk"
 
-        @Volatile
-        private var activityRef: WeakReference<Activity>? = null
+        private const val BRIDGE = "com.discord.socialsdk.DiscordJniBridge"
 
+        private val loaderLock = Any()
+        private var bridgeLoader: ClassLoader? = null
+
+        // Its own lock, so that the main thread never waits for the libraries to load.
+        private val activityLock = Any()
+        private var activityRef: WeakReference<Activity>? = null
+        private var engineSetter: Method? = null
+
+        /** Keeps the activity for the SDK, and hands it over at once if the SDK is already loaded. */
         fun rememberActivity(activity: Activity) {
-            activityRef = WeakReference(activity)
+            synchronized(activityLock) {
+                activityRef = WeakReference(activity)
+                engineSetter?.let { giveActivity(it, activity) }
+            }
         }
+
+        private fun useEngineSetter(setter: Method) {
+            synchronized(activityLock) {
+                engineSetter = setter
+                activityRef?.get()?.let { giveActivity(setter, it) }
+            }
+        }
+
+        private fun giveActivity(setter: Method, activity: Activity) {
+            try {
+                setter.invoke(null, activity)
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed to give the Discord SDK the activity", t)
+            }
+        }
+
+        /**
+         * A native library stays with the class loader that opened it, and no other loader in the
+         * process can open it again. So the loader that brought the bridge up is used from then on,
+         * also after the component was removed and downloaded again. One that failed is dropped.
+         */
+        private fun bridgeClass(manager: DiscordRuntimeManager, parent: ClassLoader): Class<*> =
+            synchronized(loaderLock) {
+                val loader = bridgeLoader ?: DexClassLoader(
+                    manager.dexFile.absolutePath,
+                    manager.dexOptDir.absolutePath,
+                    manager.runtimeDir.absolutePath,
+                    parent,
+                )
+                val bridge = Class.forName(BRIDGE, true, loader)
+                bridgeLoader = loader
+                bridge
+            }
     }
 }

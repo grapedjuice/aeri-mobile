@@ -6,13 +6,20 @@ import android.os.Process
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+
+/** Why the component is not installed. [retry] is true when only the download itself failed. */
+class DiscordDownloadException(message: String, val retry: Boolean, cause: Throwable? = null) :
+    IOException(message, cause)
 
 /**
  * Manages the on-demand Discord Social SDK component (`libdiscord_partner_sdk.so`,
@@ -30,7 +37,7 @@ open class DiscordRuntimeManager(context: Context) {
 
     fun isSupportedAbi(): Boolean = abi in COMPONENT_HASHES
 
-    fun expectedSha256(): String? = COMPONENT_HASHES[abi]
+    open fun expectedSha256(): String? = COMPONENT_HASHES[abi]
 
     open fun isInstalled(): Boolean {
         val expected = expectedSha256() ?: return false
@@ -53,62 +60,128 @@ open class DiscordRuntimeManager(context: Context) {
         true
     }
 
+    /**
+     * Downloads the component and installs it. Returns true once it is installed; every
+     * failure is a [DiscordDownloadException] that says whether another try can help.
+     */
     suspend fun downloadAndInstall(
         url: String = componentUrl(abi),
-        expectedSha256: String = requireNotNull(expectedSha256()) { "Unsupported ABI: $abi" },
+        expectedSha256: String? = expectedSha256(),
         onProgress: (Float?) -> Unit = {},
     ): Boolean =
         withContext(Dispatchers.IO) {
-            require(url.startsWith("https://")) { "Discord component URL must use HTTPS" }
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
-                readTimeout = 60_000
-                instanceFollowRedirects = true
-            }
             try {
-                val code = conn.responseCode
-                check(code in 200..299) { "HTTP $code" }
-                val total = conn.contentLengthLong
-                check(total <= MAX_COMPONENT_BYTES) { "Discord component too large ($total bytes)" }
-                val buffer = ByteArray(16 * 1024)
-                val out = ByteArrayOutputStream()
-                var readTotal = 0L
-                conn.inputStream.use { input ->
-                    while (true) {
-                        ensureActive()
-                        val n = input.read(buffer)
-                        if (n <= 0) break
-                        readTotal += n
-                        check(readTotal <= MAX_COMPONENT_BYTES) { "Discord component exceeded size limit" }
-                        out.write(buffer, 0, n)
-                        onProgress(if (total > 0L) (readTotal.toFloat() / total).coerceIn(0f, 1f) else null)
-                    }
+                val expected = expectedSha256
+                    ?: throw DiscordDownloadException("Unsupported ABI: $abi", retry = false)
+                if (!url.startsWith("https://")) {
+                    throw DiscordDownloadException("Discord component URL must use HTTPS", retry = false)
                 }
-                installFromZipBytes(out.toByteArray(), expectedSha256)
-            } finally {
-                conn.disconnect()
+                val address = URL(url)
+                val conn = transfer { address.openConnection() } as HttpURLConnection
+                try {
+                    conn.connectTimeout = 15_000
+                    conn.readTimeout = 60_000
+                    conn.instanceFollowRedirects = true
+                    val code = transfer { conn.responseCode }
+                    if (code !in 200..299) {
+                        throw DiscordDownloadException("HTTP $code", retry = retryableStatus(code))
+                    }
+                    val total = conn.contentLengthLong
+                    if (total > MAX_COMPONENT_BYTES) {
+                        throw DiscordDownloadException("Discord component too large ($total bytes)", retry = false)
+                    }
+                    val bytes = receive(total, { conn.inputStream }) { read ->
+                        ensureActive()
+                        onProgress(if (total > 0L) (read.toFloat() / total).coerceIn(0f, 1f) else null)
+                    }
+                    if (!installFromZipBytes(bytes, expected)) {
+                        throw DiscordDownloadException("Discord component install failed", retry = false)
+                    }
+                    true
+                } finally {
+                    conn.disconnect()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                // A cancelled download often ends in some other error: it is still a cancel.
+                ensureActive()
+                throw t as? DiscordDownloadException
+                    ?: DiscordDownloadException(t.message ?: "Discord component download failed", retry = false, cause = t)
             }
+        }
+
+    /** Reads the whole body. A transfer that breaks off or ends early can be tried again. */
+    internal fun receive(total: Long, source: () -> InputStream, onRead: (Long) -> Unit = {}): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        var readTotal = 0L
+        val input = transfer(source)
+        try {
+            while (true) {
+                val n = transfer { input.read(buffer) }
+                if (n <= 0) break
+                readTotal += n
+                if (readTotal > MAX_COMPONENT_BYTES) {
+                    throw DiscordDownloadException("Discord component exceeded size limit", retry = false)
+                }
+                out.write(buffer, 0, n)
+                onRead(readTotal)
+            }
+        } finally {
+            runCatching { input.close() }
+        }
+        if (readTotal < total) {
+            throw DiscordDownloadException("Discord component download was cut short", retry = true)
+        }
+        return out.toByteArray()
+    }
+
+    /** One step of the transfer itself: only here is an IOException worth another try. */
+    private inline fun <T> transfer(step: () -> T): T =
+        try {
+            step()
+        } catch (e: IOException) {
+            throw DiscordDownloadException(e.message ?: "Discord component download failed", retry = true, cause = e)
         }
 
     /**
      * Verifies [expectedSha256] over the downloaded component archive, extracts the
      * runtime files, records the hash, and marks them read-only before loading.
+     * Throws [DiscordDownloadException], not worth a retry, when any of that fails.
      */
     suspend fun installFromZipBytes(bytes: ByteArray, expectedSha256: String): Boolean =
         withContext(Dispatchers.IO) {
-            val actual = sha256Hex(bytes)
-            require(actual.equals(expectedSha256.trim(), ignoreCase = true)) {
-                "Discord component checksum mismatch"
+            try {
+                unpack(bytes, expectedSha256)
+            } catch (e: DiscordDownloadException) {
+                throw e
+            } catch (t: Throwable) {
+                throw DiscordDownloadException(t.message ?: "Discord component install failed", retry = false, cause = t)
             }
-            runtimeDir.mkdirs()
-            dexOptDir.mkdirs()
-            val targets = mapOf(
-                LIB_SDK_NAME to sdkLibraryFile,
-                LIB_JNI_NAME to jniLibraryFile,
-                DEX_NAME to dexFile,
-            )
+            isInstalled()
+        }
+
+    private fun unpack(bytes: ByteArray, expectedSha256: String) {
+        val actual = sha256Hex(bytes)
+        if (!actual.equals(expectedSha256.trim(), ignoreCase = true)) {
+            throw DiscordDownloadException("Discord component checksum mismatch", retry = false)
+        }
+        runtimeDir.mkdirs()
+        dexOptDir.mkdirs()
+        val targets = mapOf(
+            LIB_SDK_NAME to sdkLibraryFile,
+            LIB_JNI_NAME to jniLibraryFile,
+            DEX_NAME to dexFile,
+        )
+        // The hash goes first: files replaced only in part must not pass for a complete install.
+        if (hashFile.exists()) {
+            hashFile.setWritable(true)
+            if (!hashFile.delete()) throw IOException("Could not replace the Discord component")
+        }
+        val missing = targets.keys.toMutableSet()
+        try {
             targets.values.forEach { if (it.exists()) it.setWritable(true) }
-            if (hashFile.exists()) hashFile.setWritable(true)
             ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
                 while (true) {
                     val entry = zis.nextEntry ?: break
@@ -123,15 +196,21 @@ open class DiscordRuntimeManager(context: Context) {
                                 tmp.delete()
                             }
                             dest.setReadOnly()
+                            missing.remove(name)
                         }
                     }
                     zis.closeEntry()
                 }
             }
-            hashFile.writeText(actual)
-            hashFile.setReadOnly()
-            isInstalled()
+        } finally {
+            targets.keys.forEach { File(runtimeDir, "$it.tmp").delete() }
         }
+        if (missing.isNotEmpty()) {
+            throw DiscordDownloadException("Discord component is missing ${missing.joinToString()}", retry = false)
+        }
+        hashFile.writeText(actual)
+        hashFile.setReadOnly()
+    }
 
     private fun detectProcessAbi(): String {
         val candidates = if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS
@@ -158,6 +237,9 @@ open class DiscordRuntimeManager(context: Context) {
             "x86_64" to "11d9c5f7c5834e1125a75f4f330c26d8f916049ff586f715177ff25d2ef01160",
             "x86" to "853f7de82dff50fcd897a5190a0a46161e9a4284fd8027437eb0a09d88f4cbd5",
         )
+
+        /** A timeout, too many requests or a server error may pass; any other status will not. */
+        internal fun retryableStatus(code: Int): Boolean = code == 408 || code == 429 || code in 500..599
 
         fun componentUrl(abi: String): String =
             "https://github.com/grapedjuice/aeri-mobile/releases/download/$COMPONENT_TAG/discord-rpc-$abi.zip"

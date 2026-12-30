@@ -149,6 +149,7 @@ class PlaybackService : MediaLibraryService() {
         rules = QueueRules(services, main)
         lastQueue = LastQueuePart(services, { queueNow(player) }) { queue, play -> putBack(player, queue, play) }
         val plug = PlugPart(this, services, main)
+        val playingNow = PlayingNowPart(applicationContext, services, main)
         parts = listOf(
             rules,
             lastQueue,
@@ -165,7 +166,7 @@ class PlaybackService : MediaLibraryService() {
             plug,
             Crossfader(services, main, fader) { newPlayer(handleAudioFocus = false) },
             LikeWatch(services, main),
-            PlayingNowPart(applicationContext, services, main),
+            playingNow,
             SoundInfoPart(services),
             SourcesAhead(services, main),
             LinkPart(
@@ -203,8 +204,8 @@ class PlaybackService : MediaLibraryService() {
         services.onJamChanged = {
             main.post {
                 triggerNotificationUpdate()
-                val now = if (player.currentMediaItem == null) null else PlayingNowStore.get(applicationContext).now.value
-                YtmServices.onDiscordPlayback?.invoke(applicationContext, now)
+                // Sent again though the song is the same: the card's button goes with the jam.
+                playingNow.tellDiscord()
             }
         }
         // And while it plays on a speaker, which fetches its songs from here.

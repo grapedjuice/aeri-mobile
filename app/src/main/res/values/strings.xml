@@ -639,13 +639,14 @@
     <string name="connection_error">%1$s: %2$s</string>
     <string name="connections_note">A play is sent once half the song or 4 minutes of it were heard. Plays that can\'t be sent wait on the phone and go out with the next one.</string>
     <string name="discord">Discord</string>
-    <string name="discord_detail">Show what you\'re playing on your Discord profile using the Discord app.</string>
+    <string name="discord_detail">Show what you\'re playing on your Discord profile.</string>
     <string name="discord_rich_presence">Rich Presence</string>
     <string name="discord_show_when_paused">Show when paused</string>
     <string name="discord_hide_details">Hide details</string>
     <string name="discord_reset">Reset</string>
     <string name="discord_reset_detail">Restore default Discord Rich Presence settings</string>
     <string name="discord_preview">Preview</string>
+    <string name="discord_preview_none">Paused songs aren\'t shown.</string>
     <string name="discord_profile_card">Profile card</string>
     <string name="discord_member_list">Member list</string>
     <string name="discord_buttons_note">Only others see the buttons.</string>
@@ -667,7 +668,7 @@
     <string name="discord_link_artwork">Link album art</string>
     <string name="discord_link_artwork_detail">Make album art clickable to open on YouTube Music</string>
     <string name="discord_buttons_group">Discord buttons</string>
-    <string name="discord_show_buttons">Show listen button</string>
+    <string name="discord_show_buttons">Show buttons</string>
     <string name="discord_first_button">First button</string>
     <string name="discord_second_button">Second button</string>
     <string name="discord_downloading">Downloading Discord component…</string>
@@ -677,12 +678,13 @@
     <string name="discord_connect">Connect</string>
     <string name="discord_disconnect">Disconnect</string>
     <string name="discord_sign_in_detail">Sign in with Discord</string>
+    <string name="discord_signing_in">Signing in…</string>
     <string name="discord_connected_as">Connected as %1$s</string>
     <string name="discord_connected">Connected</string>
     <string name="discord_listen_together_note">Anyone who sees your profile can join.</string>
     <string name="discord_status_app_name">App name</string>
-    <string name="discord_status_line_1">Line 1 · Song title</string>
-    <string name="discord_status_line_2">Line 2 · Artist</string>
+    <string name="discord_status_line_1">Line 1</string>
+    <string name="discord_status_line_2">Line 2</string>
     <string name="discord_status_both">Line 1 + Line 2</string>
     <string name="discord_field_none">None</string>
     <string name="discord_field_song_title">Song title</string>
@@ -705,6 +707,7 @@
     <string name="discord_error_load_failed">Failed to load Discord component</string>
     <string name="discord_error_state_mismatch">Discord sign-in state mismatch</string>
     <string name="discord_error_sign_in_failed">Discord sign-in failed</string>
+    <string name="discord_error_cancelled">Discord sign-in was cancelled.</string>
     <string name="discord_error_session_expired">Discord session expired. Please sign in again.</string>
     <string name="discord_error_no_browser">No browser found to sign in with Discord.</string>
 

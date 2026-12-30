@@ -388,7 +388,10 @@ class YtmServices private constructor(context: Context) {
         /** Runs (on the main thread) when [PlayingNowStore] has something new: the app draws its widgets again. */
         @Volatile var onPlayingNow: ((Context) -> Unit)? = null
 
-        /** Runs when Discord Rich Presence should update or clear (e.g. empty queue, error, service end, or jam change). */
+        /**
+         * Runs (on the main thread) when Discord Rich Presence should update, or clear with null:
+         * an empty queue, a computer picked, the service's end. A jam change sends it again.
+         */
         @Volatile var onDiscordPlayback: ((Context, PlayingNow?) -> Unit)? = null
 
         fun get(context: Context): YtmServices = instance ?: synchronized(this) {

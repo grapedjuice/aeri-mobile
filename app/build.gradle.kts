@@ -1,5 +1,6 @@
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.time.LocalDateTime
 import java.util.Properties
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -63,7 +64,15 @@ val lyricsKey: Pair<String, String> = run {
 
 // Only the release workflow sets this (see the signing below): it made this build.
 val releaseWorkflow = !System.getenv("REQUIRE_RELEASE_KEY").isNullOrEmpty()
-val discordAppId: Long = providers.environmentVariable("DISCORD_APP_ID").orNull?.trim()?.takeIf { it.isNotEmpty() }?.toLongOrNull() ?: 0L
+
+// The Discord application id, from DISCORD_APP_ID. A build without one has Discord off.
+val discordAppId: Long = run {
+    val id = providers.environmentVariable("DISCORD_APP_ID").orNull?.trim().orEmpty()
+    // The value stays out of the message, which ends up in the build's log.
+    checkNotNull(if (id.isEmpty()) 0L else id.toLongOrNull()?.takeIf { it > 0 }) {
+        "DISCORD_APP_ID isn't an application id: it takes a positive number"
+    }
+}
 
 /** Puts the license texts of what is in the app into the APK, from the repository's own files. */
 abstract class LicenseAssets : DefaultTask() {
@@ -259,12 +268,45 @@ tasks.register("packageDiscordComponent") {
         val cmakeName = if (isWin) "bin/cmake.exe" else "bin/cmake"
         val d8Name = if (isWin) "d8.bat" else "d8"
         val javacBin = if (isWin) "javac.exe" else "javac"
-        val cmakeCmd = androidSdk.resolve("cmake").listFiles()?.filter { it.isDirectory }
-            ?.sortedByDescending { it.name }?.firstOrNull()?.resolve(cmakeName)?.takeIf { it.canExecute() }
-            ?.absolutePath ?: if (isWin) "cmake.exe" else "cmake"
-        val d8 = androidSdk.resolve("build-tools").listFiles()?.filter { it.isDirectory }
-            ?.sortedByDescending { it.name }?.firstOrNull()?.resolve(d8Name)?.takeIf { it.canExecute() }
+        // Version folders, newest first: by their numbers, a preview below its release.
+        fun newestFirst(dir: File): List<File> {
+            fun numbers(s: String) = Regex("\\d+").findAll(s).map { it.value.toInt() }.toList()
+            val order = Comparator<File> { a, b ->
+                val x = numbers(a.name.substringBefore('-'))
+                val y = numbers(b.name.substringBefore('-'))
+                (0 until maxOf(x.size, y.size))
+                    .map { x.getOrElse(it) { 0 }.compareTo(y.getOrElse(it) { 0 }) }
+                    .firstOrNull { it != 0 }
+                    ?: compareValuesBy(a, b, { '-' !in it.name }, { numbers(it.name.substringAfter('-', "")).lastOrNull() ?: 0 })
+            }
+            return dir.listFiles()?.filter { it.isDirectory }?.sortedWith(order.reversed()).orEmpty()
+        }
+        val sdkCmake = newestFirst(androidSdk.resolve("cmake")).map { it.resolve(cmakeName) }.firstOrNull { it.canExecute() }
+        val cmakeCmd = sdkCmake?.absolutePath ?: (if (isWin) "cmake.exe" else "cmake").also { cmd ->
+            val found = runCatching {
+                ProcessBuilder(cmd, "--version").redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD).start().waitFor() == 0
+            }.getOrDefault(false)
+            check(found) { "No cmake in $androidSdk/cmake or on PATH: install it with sdkmanager \"cmake;3.22.1\"" }
+        }
+        // The SDK's cmake comes with ninja beside it. On Windows no other generator builds for Android here.
+        val ninja = sdkCmake?.resolveSibling(if (isWin) "ninja.exe" else "ninja")?.takeIf { it.isFile }
+        val generator = when {
+            ninja != null -> listOf("-G", "Ninja", "-DCMAKE_MAKE_PROGRAM=${ninja.invariantSeparatorsPath}")
+            isWin -> listOf("-G", "Ninja")
+            else -> emptyList()
+        }
+        val javacCmd = File(System.getProperty("java.home"), "bin/$javacBin").takeIf { it.isFile }?.absolutePath ?: javacBin
+        val stripBin = ndkDir.resolve("toolchains/llvm/prebuilt").listFiles()
+            ?.firstOrNull { it.isDirectory }
+            ?.resolve("bin")
+            ?.let { bin -> bin.resolve("llvm-strip").takeIf { it.exists() } ?: bin.resolve("llvm-strip.exe").takeIf { it.exists() } }
+            ?: error("llvm-strip not found in $ndkDir: unstripped libraries would carry local paths")
+        val d8 = newestFirst(androidSdk.resolve("build-tools")).firstOrNull()?.resolve(d8Name)?.takeIf { it.canExecute() }
             ?: error("$d8Name not found in $androidSdk/build-tools")
+        // One fixed entry time, so the same inputs make the same zip. Not 1 January 1980, which Java
+        // writes with an extra timestamp that depends on the time zone.
+        val zipTime = LocalDateTime.of(1980, 2, 1, 0, 0)
         val androidJar = androidSdk.resolve("platforms/android-$compileSdkValue/android.jar")
             .takeIf { it.isFile }
             ?: androidSdk.resolve("platforms").listFiles()?.filter { it.isDirectory }
@@ -317,16 +359,16 @@ tasks.register("packageDiscordComponent") {
             """.trimIndent() + "\n"
         )
         ProcessBuilder(
-            javacBin, "--release", "11",
+            javacCmd, "--release", "11",
             "-cp", (listOf(androidJar.absolutePath) + jars).joinToString(File.pathSeparator),
             "-d", bridgeClsDir.absolutePath,
             bridgeSrcDir.resolve("DiscordJniBridge.java").absolutePath,
         ).inheritIO().start().waitFor().also { check(it == 0) { "javac failed ($it)" } }
         val bridgeJar = workDir.resolve("discord_jni_bridge.jar")
         ZipOutputStream(bridgeJar.outputStream()).use { zos ->
-            bridgeClsDir.walkTopDown().filter { it.isFile }.forEach { f ->
+            bridgeClsDir.walkTopDown().filter { it.isFile }.sortedBy { it.relativeTo(bridgeClsDir).invariantSeparatorsPath }.forEach { f ->
                 val rel = f.relativeTo(bridgeClsDir).invariantSeparatorsPath
-                zos.putNextEntry(ZipEntry(rel))
+                zos.putNextEntry(ZipEntry(rel).apply { setTimeLocal(zipTime) })
                 f.inputStream().use { it.copyTo(zos) }
                 zos.closeEntry()
             }
@@ -341,14 +383,16 @@ tasks.register("packageDiscordComponent") {
         for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")) {
             val buildDir = workDir.resolve("cmake-$abi")
             ProcessBuilder(
-                cmakeCmd,
-                "-S", file("src/main/cpp").absolutePath,
-                "-B", buildDir.absolutePath,
-                "-DCMAKE_TOOLCHAIN_FILE=${toolchain.absolutePath}",
-                "-DANDROID_ABI=$abi",
-                "-DANDROID_PLATFORM=android-26",
-                "-DCMAKE_BUILD_TYPE=Release",
-                "-DDISCORD_SDK_DIR=${sdkDir.absolutePath}",
+                listOf(
+                    cmakeCmd,
+                    "-S", file("src/main/cpp").absolutePath,
+                    "-B", buildDir.absolutePath,
+                    "-DCMAKE_TOOLCHAIN_FILE=${toolchain.absolutePath}",
+                    "-DANDROID_ABI=$abi",
+                    "-DANDROID_PLATFORM=android-26",
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DDISCORD_SDK_DIR=${sdkDir.absolutePath}",
+                ) + generator,
             ).inheritIO().start().waitFor().also { check(it == 0) { "cmake configure failed ($it)" } }
             ProcessBuilder(cmakeCmd, "--build", buildDir.absolutePath, "--config", "Release")
                 .inheritIO().start().waitFor().also { check(it == 0) { "cmake build failed ($it)" } }
@@ -359,14 +403,8 @@ tasks.register("packageDiscordComponent") {
                     ?: error("jni/$abi/libdiscord_partner_sdk.so not found in $aar")
                 zip.getInputStream(entry).use { input -> sdkSo.outputStream().use { input.copyTo(it) } }
             }
-            val stripBin = ndkDir.resolve("toolchains/llvm/prebuilt").listFiles()
-                ?.firstOrNull { it.isDirectory }
-                ?.resolve("bin")
-                ?.let { bin -> bin.resolve("llvm-strip").takeIf { it.exists() } ?: bin.resolve("llvm-strip.exe").takeIf { it.exists() } }
-            if (stripBin != null) {
-                ProcessBuilder(stripBin.absolutePath, "--strip-unneeded", jniSo.absolutePath, sdkSo.absolutePath)
-                    .inheritIO().start().waitFor()
-            }
+            ProcessBuilder(stripBin.absolutePath, "--strip-unneeded", jniSo.absolutePath, sdkSo.absolutePath)
+                .inheritIO().start().waitFor().also { check(it == 0) { "llvm-strip failed ($it)" } }
             val zipFile = outDir.resolve("discord-rpc-$abi.zip")
             ZipOutputStream(zipFile.outputStream()).use { zos ->
                 listOf(
@@ -374,7 +412,7 @@ tasks.register("packageDiscordComponent") {
                     "libdiscord_jni.so" to jniSo,
                     "classes.dex" to dexFile,
                 ).forEach { (name, f) ->
-                    zos.putNextEntry(ZipEntry(name).apply { time = 0L })
+                    zos.putNextEntry(ZipEntry(name).apply { setTimeLocal(zipTime) })
                     f.inputStream().use { it.copyTo(zos) }
                     zos.closeEntry()
                 }
