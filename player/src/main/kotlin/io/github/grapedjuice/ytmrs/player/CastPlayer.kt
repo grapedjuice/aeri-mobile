@@ -8,7 +8,6 @@
 
 package io.github.grapedjuice.ytmrs.player
 
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
@@ -151,7 +150,7 @@ internal class CastPlayer(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "the receiver did not do as asked: ${redact(e, link.device.name)}")
+                    AppLog.w(TAG, "the receiver did not do as asked: ${castFailure(e)}")
                 }
             }
         }
@@ -445,7 +444,7 @@ internal class CastPlayer(
                 if (item !== load.song) shownAs(load, item)
                 playback.playWhenReady
             }
-            Log.i(TAG, "sending $id as ${form.offer.mimeType} from ${load.startMs} ms")
+            AppLog.i(TAG, "sending $id as ${form.offer.mimeType} from ${load.startMs} ms")
             // Noted before the load, as a receiver can refuse a song before that returns. Songs
             // are sent one at a time, so this one is the next number on the link.
             attempt = SentSong(load.copy(song = item), link.status.value.load + 1, form.mimeType, form.choice, local = form.noAac, retry = retry != null)
@@ -454,7 +453,7 @@ internal class CastPlayer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "could not send $id: ${redact(e, link.device.name)}")
+            AppLog.w(TAG, "could not send $id: ${castFailure(e)}")
             // A speaker that refuses the song is also reported as FAILED, before load throws, and
             // onStatus has taken that already, perhaps to try AAC: failing it here too would stop
             // the player while the retry plays. Only this attempt's own report counts.
@@ -545,11 +544,11 @@ internal class CastPlayer(
             ReportAction.RETRY_AS_AAC -> {
                 // Looked up again whatever comes of it: its address may simply have expired.
                 server.forget(id)
-                Log.i(TAG, "$id failed as it is: once more as AAC")
+                AppLog.i(TAG, "$id failed as it is: once more as AAC")
                 work.trySend { send(sent.load, retry = sent) }
             }
             ReportAction.FAILED -> {
-                Log.w(TAG, "the receiver could not play $id")
+                AppLog.w(TAG, "the receiver could not play $id")
                 server.forget(id)
                 playback.onReceiver(sent.load.ticket, status)
             }
@@ -581,12 +580,6 @@ internal class CastPlayer(
 
         /** The links' own clock, which every reported position is timed by. */
         fun clock(): Long = System.nanoTime() / 1_000_000L
-
-        /** What went wrong, with no address in it, nor the name of the [speaker], which is often a person's. */
-        fun redact(e: Exception, speaker: String): String {
-            val said = PlaybackServiceLog.redact(e.toString())
-            return if (speaker.isBlank()) said else said.replace(speaker, "<speaker>")
-        }
     }
 }
 

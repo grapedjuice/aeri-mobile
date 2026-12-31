@@ -229,4 +229,6 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Licenses, R.string.licenses, "third party notices credits copyright gpl apache mit"),
     SettingEntry(SettingsPage.About, R.string.source_code, "github repository open source"),
     SettingEntry(SettingsPage.About, R.string.steps_again, "tutorial hints tour help guide learn gestures start show again introduction"),
+    SettingEntry(SettingsPage.About, R.string.logs_share, "log logs bug report crash debug error send"),
+    SettingEntry(SettingsPage.About, R.string.logs_save, "log logs bug report crash debug error file export github"),
 )

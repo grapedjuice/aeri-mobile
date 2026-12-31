@@ -100,7 +100,7 @@ internal class RadioRefill(private val services: YtmServices, private val main: 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "no more radio: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "no more radio: ${e.javaClass.simpleName}")
                 // Offline maybe: the next song asks again.
                 main.post { if (asked == seed) asked = null }
                 return@launch

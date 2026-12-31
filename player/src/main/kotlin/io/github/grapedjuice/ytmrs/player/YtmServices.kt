@@ -42,11 +42,11 @@ class YtmServices private constructor(context: Context) {
     val api: InnerTube = InnerTube(http, FileCache { File(context.filesDir, "ytmapi.json") })
 
     /** The player script's current version, solved with in QuickJS: for the signed-in clients whose URLs need it. */
-    val scripts: PlayerScript = PlayerScript(http, QuickJsSolver(context))
-    val resolver: StreamResolver = StreamResolver(api, scripts = scripts, log = { android.util.Log.i("aeri", it) })
+    val scripts: PlayerScript = PlayerScript(http, QuickJsSolver(context, log = { AppLog.i("aeri", it) }), log = { AppLog.i("aeri", it) })
+    val resolver: StreamResolver = StreamResolver(api, scripts = scripts, log = { AppLog.i("aeri", it) })
 
     /** Where songs' audio is looked for before YouTube. Nowhere, until something adds itself. */
-    internal val audio: AudioProviders = AudioProviders(log = { android.util.Log.w("aeri", it) })
+    internal val audio: AudioProviders = AudioProviders(log = { AppLog.w("aeri", it) })
     val queueSettings: QueueSettings = QueueSettings(context)
     val playbackPrefs: PlaybackPrefs = PlaybackPrefs(context)
     val notificationPrefs: NotificationPrefs by lazy { NotificationPrefs(context) }

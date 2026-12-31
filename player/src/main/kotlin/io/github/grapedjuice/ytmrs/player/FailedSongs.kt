@@ -37,6 +37,9 @@ internal class FailedSongs {
         return n <= most
     }
 
+    /** How many tries of [id] were counted. */
+    fun tried(id: String): Int = tries[id] ?: 0
+
     /** The song [id] loaded, or is to be tried as if it had never failed. */
     fun loaded(id: String) {
         tries.remove(id)

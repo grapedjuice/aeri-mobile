@@ -98,6 +98,7 @@ class ResolvingMediaSource(
         // A downloaded song plays from its file: no network, no account.
         services.offline.playable(videoId)?.let { d ->
             if (BuildConfig.DEBUG) Log.d(TAG, "playing $videoId from its download")
+            AppLog.i("aeri", "$videoId: stream from its download")
             // The child's timeline carries the item, so the queue learns of a change by it.
             item = downloadedAs(item, d)
             val id = item.mediaId
@@ -128,6 +129,7 @@ class ResolvingMediaSource(
                         val id = found.item.mediaId
                         val r = found.looked.stream
                         if (BuildConfig.DEBUG) Log.d(TAG, "resolved $videoId${if (id == videoId) "" else " as its song $id"}: ${r.describe()}")
+                        AppLog.i("aeri", "$videoId${if (id == videoId) "" else " as its song $id"}: stream ${r.summary()}")
                         val db = when (r) {
                             is Resolved.File -> r.stream.loudnessDb
                             is Resolved.Hls -> r.hls.loudnessDb
@@ -198,6 +200,16 @@ class ResolvingMediaSource(
         is Resolved.Hls -> "Hls"
         is Resolved.External -> toString()
     }
+
+    /** What was resolved, for the shared log: nothing of where an audio provider's file is. */
+    private fun Resolved.summary(): String = when (this) {
+        is Resolved.File -> "from $source, itag ${stream.itag}, ${stream.size} bytes" + lasting(stream.durationMs) + if (stream.url.isEmpty()) ", kept from before" else ""
+        is Resolved.Hls -> "over HLS" + lasting(hls.durationMs)
+        is Resolved.External -> "from a source ($kind, $codec, ${size ?: "unknown"} bytes)"
+    }
+
+    /** How long YouTube says the stream is, when it does: a file that is shorter than its song shows here. */
+    private fun lasting(ms: Long): String = if (ms > 0) ", $ms ms long" else ""
 
     /** How the file is read, and what is needed to go on doing so: through what is kept of songs played before. */
     private class FileReading(val through: SongCache.Reading, val external: ExternalStream? = null)

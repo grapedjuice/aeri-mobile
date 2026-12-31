@@ -613,7 +613,7 @@ class SourceFinderTest {
         val list = listOf(mock { Reply.Said(404) }.source("broken"))
         repeat(2) { assertNull(finder.play(list)) }
         assertFalse(list[0].url in finder.state.cooling)
-        assertEquals(listOf("source 127.0.0.1: its answer can't be used"), said)
+        assertEquals(listOf("a source: its answer can't be used"), said)
     }
 
     /** A source that asks for a moment is given it, whichever request it says so to, and the same is asked of it once more. */

@@ -3,7 +3,6 @@ package io.github.grapedjuice.ytmrs.player
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Log
 import io.github.grapedjuice.ytmrs.innertube.Session
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Stored
 import java.io.File
@@ -26,7 +25,7 @@ class SessionVault(context: Context) {
 
     fun load(): Stored<Session> {
         if (!file.exists()) return Stored.None
-        return orWithoutKeystore(Stored.Unreadable, { Log.w(TAG, "the saved session could not be read: $it") }) {
+        return orWithoutKeystore(Stored.Unreadable, { AppLog.w(TAG, "the saved session could not be read: $it") }) {
             val bytes = file.readBytes()
             if (bytes.size <= IV) return Stored.None
             val cipher = Cipher.getInstance(TRANSFORM)
@@ -37,7 +36,7 @@ class SessionVault(context: Context) {
     }
 
     /** False when it could not be saved. */
-    fun save(s: Session): Boolean = orWithoutKeystore(false, { Log.w(TAG, "the session could not be saved: $it") }) {
+    fun save(s: Session): Boolean = orWithoutKeystore(false, { AppLog.w(TAG, "the session could not be saved: $it") }) {
         val cipher = Cipher.getInstance(TRANSFORM)
         cipher.init(Cipher.ENCRYPT_MODE, key(create = true))
         val sealed = cipher.iv + cipher.doFinal(s.toJson().toByteArray())
@@ -55,7 +54,7 @@ class SessionVault(context: Context) {
         file.delete()
         File(file.parentFile, "$FILE.tmp").delete()
         // The file is what signs in; a key left behind opens nothing.
-        orWithoutKeystore(Unit, { Log.w(TAG, "the session's key could not be deleted: $it") }) { keyStore().deleteEntry(ALIAS) }
+        orWithoutKeystore(Unit, { AppLog.w(TAG, "the session's key could not be deleted: $it") }) { keyStore().deleteEntry(ALIAS) }
     }
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(STORE).apply { load(null) }

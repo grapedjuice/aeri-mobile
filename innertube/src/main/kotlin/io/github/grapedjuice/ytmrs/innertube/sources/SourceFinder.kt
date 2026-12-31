@@ -69,7 +69,7 @@ internal class SourceState(internal val now: () -> Long, private val log: (Strin
     }
 
     fun coolOff(s: UserSource) {
-        log("source ${s.host}: can't be reached, left out for a minute")
+        log("a source: can't be reached, left out for a minute")
         cooling.keep(s.url, COOL_OFF, Unit)
     }
 
@@ -84,7 +84,7 @@ internal class SourceState(internal val now: () -> Long, private val log: (Strin
             if (last != null && (last.last == song || started <= last.at)) return
             ((last?.songs ?: 0) + 1).also { slow[s.url] = Slow(it, song, now()) }
         }
-        log("source ${s.host}: didn't answer in time" + if (songs >= 2) " for two songs running, left out for a minute" else "")
+        log("a source: didn't answer in time" + if (songs >= 2) " for two songs running, left out for a minute" else "")
         if (songs >= 2) cooling.keep(s.url, COOL_OFF, Unit)
     }
 
@@ -94,7 +94,7 @@ internal class SourceState(internal val now: () -> Long, private val log: (Strin
 
     /** A source that turns the app away isn't asked again for every song. */
     fun declined(s: UserSource) {
-        log("source ${s.host}: declined the request, left out for ten minutes")
+        log("a source: declined the request, left out for ten minutes")
         cooling.keep(s.url, DECLINED_FOR, Unit)
         turnedAway.keep(s.url, DECLINED_FOR, Unit)
     }
@@ -102,7 +102,7 @@ internal class SourceState(internal val now: () -> Long, private val log: (Strin
     /** A source said it's asked too much: playing leaves it out for as long as it [asked] for, within reason. Told twice, the longer stands. */
     fun leaveAlone(s: UserSource, asked: Long?) {
         val wait = (asked?.takeIf { it > 0 } ?: COOL_OFF).coerceAtMost(LEFT_ALONE)
-        log("source ${s.host}: asked too much, left out of playing for ${wait / 1000} s")
+        log("a source: asked too much, left out of playing for ${wait / 1000} s")
         val already = (leftAlone.until(s.url) ?: 0) - now()
         leftAlone.keep(s.url, maxOf(wait, already), Unit)
     }
@@ -130,7 +130,7 @@ internal class SourceState(internal val now: () -> Long, private val log: (Strin
             ((last?.songs ?: 0) + 1).also { strikes[s.url] = Strikes(it, now()) }
         }
         if (songs >= 2) {
-            log("source ${s.host}: unavailable for two downloads running, not waited for for ten minutes")
+            log("a source: unavailable for two downloads running, not waited for for ten minutes")
             givenUp.keep(s.url, GIVEN_UP, Unit)
         }
     }
@@ -250,7 +250,7 @@ class SourceFinder(val client: SourceClient, private val wall: () -> Long = Syst
                 sure = false
             }
         }
-        if (hits.isEmpty()) log("source ${source.host}: no match by title and artist ($tally)")
+        if (hits.isEmpty()) log("a source: no match by title and artist ($tally)")
         return hits to sure
     }
 
@@ -335,7 +335,7 @@ class SourceFinder(val client: SourceClient, private val wall: () -> Long = Syst
             if (!ranOut) {
                 if (purpose == Purpose.Play) state.noUse.keep(key, SourceState.COOL_OFF, Unit)
                 unusable?.let { throw it }
-                if (state.firstSaid(s, want.title)) log("source ${s.host}: has the song, but not as a file that can be ${if (unsaved) "saved" else "played"}")
+                if (state.firstSaid(s, want.title)) log("a source: has the song, but not as a file that can be ${if (unsaved) "saved" else "played"}")
                 return null
             }
             state.searches.remove(key)
@@ -409,7 +409,7 @@ class SourceFinder(val client: SourceClient, private val wall: () -> Long = Syst
     }
 
     private fun tell(s: UserSource, want: SourceSong) {
-        if (state.firstSaid(s, want.title)) log("source ${s.host}: its answer can't be used")
+        if (state.firstSaid(s, want.title)) log("a source: its answer can't be used")
     }
 
     /** How many sources of [list] a song would still be asked of for playing. */

@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.ConnectivityManager
 import android.os.Build
-import android.util.Log
 import androidx.core.content.edit
 import io.github.grapedjuice.ytmrs.innertube.defaultHttpClient
 import io.github.grapedjuice.ytmrs.innertube.update.Checksum
@@ -161,7 +160,7 @@ class Updates private constructor(context: Context, val version: String) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "the download count failed: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "the download count failed: ${e.javaClass.simpleName}")
             }
         }
     }
@@ -183,7 +182,7 @@ class Updates private constructor(context: Context, val version: String) {
             } catch (e: RateLimited) {
                 UpdateEvent.Limited(e.minutes)
             } catch (e: Exception) {
-                Log.w(TAG, "the update check failed: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "the update check failed: ${e.javaClass.simpleName}")
                 UpdateEvent.Broke(if (offline(e)) UpdateProblem.Offline else UpdateProblem.Check)
             }
             // One found before is still there to install, whatever became of this check.
@@ -287,7 +286,7 @@ class Updates private constructor(context: Context, val version: String) {
 
     /** Says why [u] did not go through. Returns whether it was only the network. */
     private fun broke(u: Update, e: Exception): Boolean {
-        Log.w(TAG, "the update failed: ${(e as? UpdateError)?.problem ?: e.javaClass.simpleName}")
+        AppLog.w(TAG, "the update failed: ${(e as? UpdateError)?.problem ?: e.javaClass.simpleName}")
         val problem = when {
             e is UpdateError -> e.problem
             _state.value is UpdateState.Installing -> UpdateProblem.Install
@@ -377,7 +376,7 @@ class Updates private constructor(context: Context, val version: String) {
             PackageInstaller.STATUS_SUCCESS -> {}
             PackageInstaller.STATUS_FAILURE_ABORTED -> move(UpdateEvent.Stopped)
             else -> {
-                Log.w(TAG, "Android did not install the update: $status")
+                AppLog.w(TAG, "Android did not install the update: $status")
                 val u = _state.value.update ?: return
                 launch { broke(u, UpdateError(UpdateInstaller.problemFor(status))) }
             }

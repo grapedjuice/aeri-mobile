@@ -291,7 +291,7 @@ class PlayerController(context: Context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w(TAG, "no queue from other devices: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "no queue from other devices: ${e.javaClass.simpleName}")
                 return@launch
             } ?: return@launch
             // What is up now decides, as the answer may have come late.
@@ -301,7 +301,7 @@ class PlayerController(context: Context) {
             if (!QueueAdopt.adopts(q, prefs.pickUpQueue.value, idle(), hide, prefs.listenedAt, currentId)) return@launch
             val (list, start) = QueuePlan.withoutExplicit(q.tracks, q.index, hide)
             val track = list.getOrNull(start) ?: return@launch
-            android.util.Log.i(TAG, "picking up ${track.id} from another device (${q.tracks.size} in its queue)")
+            AppLog.i(TAG, "picking up ${track.id} from another device (${q.tracks.size} in its queue)")
             services.queueSettings.source.value = null
             services.hidden.playing(list, null)
             QueueStarts.next()
@@ -330,7 +330,7 @@ class PlayerController(context: Context) {
             withTimeoutOrNull(RESTORE_WAIT_MS) { state.first { it.queueSize > 0 } } ?: return@launch
             val c = controller ?: return@launch
             if (away.on || services.jam.active || c.playWhenReady) return@launch
-            android.util.Log.i(TAG, "resuming last session's song on open")
+            AppLog.i(TAG, "resuming last session's song on open")
             togglePlayPause()
         }
     }

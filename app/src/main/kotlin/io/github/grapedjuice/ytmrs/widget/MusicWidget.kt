@@ -13,12 +13,12 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
-import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
 import io.github.grapedjuice.ytmrs.MainActivity
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.player.AppLog
 import io.github.grapedjuice.ytmrs.player.PlayingNow
 import io.github.grapedjuice.ytmrs.player.PlayingNowStore
 import io.github.grapedjuice.ytmrs.ui.LookStyle
@@ -142,7 +142,7 @@ internal object Widgets {
                 }
             } catch (e: RuntimeException) {
                 // Only a picture in a list: a phone that will not have it keeps the one before.
-                Log.w("aeri", "no widget preview: ${e.javaClass.simpleName}")
+                AppLog.w("aeri", "no widget preview: ${e.javaClass.simpleName}")
             }
         }
     }

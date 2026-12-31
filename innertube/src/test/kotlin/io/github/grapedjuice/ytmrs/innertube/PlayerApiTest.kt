@@ -117,6 +117,36 @@ class PlayerApiTest {
     }
 
     @Test
+    fun theDiagnosisSaysWhatAnAnswerOfNoUseHeld() {
+        fun of(resp: String) = PlayerApi.diagnosis(parse(resp))
+        assertEquals(
+            " [logged in: no; subreason: This helps protect our community. Learn more]",
+            of(
+                """{"responseContext":{"serviceTrackingParams":[{"service":"GFEEDBACK","params":[{"key":"logged_in","value":"0"}]}]},
+                "playabilityStatus":{"status":"LOGIN_REQUIRED","errorScreen":{"playerErrorMessageRenderer":{"subreason":
+                {"runs":[{"text":"This helps protect our community. "},{"text":"Learn more"}]}}}}}""",
+            ),
+        )
+        // Who is named as owning it is left out.
+        assertEquals(
+            " [logged in: not said; subreason: This video contains content from <name>, who has blocked it]",
+            of(
+                """{"playabilityStatus":{"status":"UNPLAYABLE","errorScreen":{"playerErrorMessageRenderer":{"subreason":
+                {"simpleText":"This video contains content from Some Label, who has blocked it"}}}}}""",
+            ),
+        )
+        assertEquals(
+            " [logged in: not said; audio formats: 2, with a link: 1]",
+            of(
+                """{"playabilityStatus":{"status":"OK"},"streamingData":{"serverAbrStreamingUrl":"https://a/sabr","adaptiveFormats":[
+                {"itag":251,"mimeType":"audio/webm","signatureCipher":"s=1"},{"itag":140,"mimeType":"audio/mp4"},{"itag":137,"mimeType":"video/mp4","url":"https://a/137"}]}}""",
+            ),
+        )
+        // Any shape reads, however odd.
+        assertEquals(" [logged in: not said; audio formats: 0, with a link: 0]", of("""{"responseContext":1,"playabilityStatus":[],"streamingData":"x"}"""))
+    }
+
+    @Test
     fun betweenFindsYtcfgValues() {
         val html = """ytcfg.set({"INNERTUBE_CLIENT_VERSION":"1.20261006.10.00","VISITOR_DATA":"Cgt4eXo%3D"});"""
         assertEquals("1.20261006.10.00", between(html, "\"INNERTUBE_CLIENT_VERSION\":\"", "\""))

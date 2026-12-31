@@ -1,12 +1,13 @@
 name: Release
 
-# Builds the signed release APK from a version tag (vX.Y.Z) and attaches it, with a
-# SHA-256 checksum and (while the repository is public) a build provenance attestation,
-# to a DRAFT GitHub release for a person to review and publish. A draft already made for the tag
-# is used as it is; otherwise one is created. Nothing here ever publishes a release.
+# Builds the signed release APKs (arm64-v8a and armeabi-v7a) from a version tag (vX.Y.Z)
+# and attaches them, each with a SHA-256 checksum and its R8 mapping file, to a DRAFT
+# GitHub release for a person to review and publish. While the repository is public the
+# APKs also get a build provenance attestation. A draft already made for the tag is used
+# as it is; otherwise one is created. Nothing here ever publishes a release.
 #
 # Run by hand (workflow_dispatch), it does the same build and checks but only keeps
-# the APK as a workflow artifact: a dry run that creates no release and no attestation.
+# the files as a workflow artifact: a dry run that creates no release and no attestation.
 #
 # The build needs the four signing secrets (see README.md) and fails without them:
 # it never falls back to the debug key. A tag also needs the lyrics proxy's key. Without
@@ -161,6 +162,10 @@ jobs:
             apks=(app/build/outputs/apk/release/*.apk)
             [ "${#apks[@]}" -eq 1 ] || { echo "::error::Expected one release APK, found ${#apks[@]}"; exit 1; }
             cp "${apks[0]}" "dist/aeri-mobile-$VERSION-$abi.apk"
+            # Turns the names in this APK's stack traces back; the next build overwrites it.
+            mapping=app/build/outputs/mapping/release/mapping.txt
+            [ -f "$mapping" ] || { echo "::error::No R8 mapping file at $mapping"; exit 1; }
+            gzip -9 -n -c "$mapping" > "dist/aeri-mobile-$VERSION-$abi-mapping.txt.gz"
           done
 
       - name: Remove the signing key
@@ -226,9 +231,10 @@ jobs:
         run: |
           cd dist
           ls -l
-          [ "$(ls | wc -l)" -eq 4 ] || { echo "::error::Expected two APKs and their checksums"; exit 1; }
+          [ "$(ls | wc -l)" -eq 6 ] || { echo "::error::Expected two APKs, their checksums and their mapping files"; exit 1; }
           for abi in arm64-v8a armeabi-v7a; do
             sha256sum -c "aeri-mobile-$VERSION-$abi.apk.sha256"
+            gzip -t "aeri-mobile-$VERSION-$abi-mapping.txt.gz"
           done
 
       # Attestations in a private repository need GitHub Enterprise Cloud, so this runs

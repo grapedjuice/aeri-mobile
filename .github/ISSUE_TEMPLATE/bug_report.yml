@@ -24,6 +24,11 @@ body:
         3. …
     validations:
       required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Right after it happens, open Settings › About › Save logs, then drag the file here (on the phone, tap the box, then attach it). The log shows which songs played. Web addresses and sign-ins are removed before it is written, and names aren't put in it, but take a look before posting. Aeri 0.0.3 and older don't have this.
   - type: input
     id: version
     attributes:

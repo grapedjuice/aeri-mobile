@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -15,6 +14,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.grapedjuice.ytmrs.player.AppLog
 import io.github.grapedjuice.ytmrs.player.PlaybackService
 import io.github.grapedjuice.ytmrs.player.SessionActions
 import kotlinx.coroutines.CoroutineScope
@@ -64,7 +64,7 @@ class WidgetCommands : BroadcastReceiver() {
                 try {
                     get()
                 } catch (e: ExecutionException) {
-                    Log.w("aeri", "a widget could not reach the player: ${e.cause?.javaClass?.simpleName}")
+                    AppLog.w("aeri", "a widget could not reach the player: ${e.cause?.javaClass?.simpleName}")
                     null
                 } catch (_: java.util.concurrent.CancellationException) {
                     null

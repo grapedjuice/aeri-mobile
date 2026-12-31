@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.Log
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Credentials
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Stored
 import io.github.grapedjuice.ytmrs.link.LinkAddress
@@ -28,6 +27,8 @@ import io.github.grapedjuice.ytmrs.link.LinkSync
 import io.github.grapedjuice.ytmrs.link.LinkWire
 import io.github.grapedjuice.ytmrs.link.Paired
 import io.github.grapedjuice.ytmrs.link.SocketMaker
+import io.github.grapedjuice.ytmrs.player.AppLog
+import io.github.grapedjuice.ytmrs.player.OnChange
 import io.github.grapedjuice.ytmrs.player.readUntilKnown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -399,7 +400,7 @@ class LinkSession internal constructor(
         val network = networks.lastOrNull() ?: homeNetwork()
         fun at() = found.value.firstOrNull { it.id == id }?.addresses ?: addresses
         val paired: Paired = reaching { LinkPairing.pair(sockets(network), { ordered(network, at(), last = null) }, phoneId(), phoneName(), code) }
-        Log.i(TAG, "link: paired with a computer")
+        AppLog.i(TAG, "link: paired with a computer")
         val was = kept.firstOrNull { it.computer.id == paired.id }?.computer
         // Paired anew: what was switched on for it stays, and when it was shared since starts over.
         val computer = Computer(paired.id, paired.name, (listOfNotNull(paired.address) + at()).distinct(), System.currentTimeMillis(), was?.shareSources ?: false, 0, was?.sharePlays ?: false, 0, was?.shareSettings ?: false, 0)
@@ -417,7 +418,7 @@ class LinkSession internal constructor(
         scope.launch {
             val name = kept.firstOrNull { it.computer.id == id }?.computer?.name ?: return@launch
             if (!keep(kept.filter { it.computer.id != id })) {
-                Log.w(TAG, "link: forgetting a computer was not saved")
+                AppLog.w(TAG, "link: forgetting a computer was not saved")
                 _news.tryEmit(LinkNews.NotForgotten(name))
             }
             follow()
@@ -661,7 +662,7 @@ class LinkSession internal constructor(
             _now.update { it.copy(moving = id) }
             try {
                 val end = run(host, remote)
-                Log.i(TAG, "link: moving the music: $end")
+                AppLog.i(TAG, "link: moving the music: $end")
                 // A jam's refusal is said as it comes in, as any command's is.
                 if (end == MoveEnd.Failed) _news.tryEmit(failed(name))
             } finally {
@@ -704,6 +705,11 @@ class LinkSession internal constructor(
 
         /** It was lost while it controlled the phone: until when it is wanted back at once. */
         private var missedUntil = 0L
+
+        // Tries go on and on: what the log was told last on each of these lines isn't told again.
+        private val unreached = OnChange()
+        private val met = OnChange()
+        private val ended = OnChange()
 
         /** The place of the music, for this computer. */
         private val place = object : LinkPlace {
@@ -815,12 +821,14 @@ class LinkSession internal constructor(
             val c = try {
                 connect(on, look)
             } catch (e: LinkException) {
-                Log.i(TAG, "link: no connection to a computer: ${e.why}")
+                if (unreached.changed(e.why)) AppLog.i(TAG, "link: no connection to a computer: ${e.why}")
+                met.reset()
                 show { it.copy(trying = false, trouble = e.why, tried = e.tried) }
                 return false
             } finally {
                 show { it.copy(trying = false) }
             }
+            unreached.reset()
             try {
                 serve(c)
             } finally {
@@ -876,7 +884,8 @@ class LinkSession internal constructor(
         private suspend fun serve(c: LinkConnection) = coroutineScope {
             val k = kept.firstOrNull { it.computer.id == id } ?: return@coroutineScope
             val both = LinkCaps.both(c.hello.caps, offered)
-            Log.i(TAG, "link: connected to a computer, ${both.sorted()}")
+            val since = SystemClock.elapsedRealtime()
+            if (met.changed(both)) AppLog.i(TAG, "link: connected to a computer, ${both.sorted()}")
             show { it.copy(on = true, trouble = null, caps = both) }
             followPicked()
             val now = System.currentTimeMillis()
@@ -903,7 +912,9 @@ class LinkSession internal constructor(
             launch { syncing.serve(peer, { state?.computer?.name ?: k.computer.name }, synced) }
             launch {
                 val why = c.run { inbox.trySendBlocking(it) }
-                Log.i(TAG, "link: the connection to a computer ended: $why")
+                // One that held is always told of; ones that drop right away only once.
+                val new = ended.changed(why)
+                if (new || SystemClock.elapsedRealtime() - since > STEADY_MS) AppLog.i(TAG, "link: the connection to a computer ended: $why")
                 inbox.close()
             }
             try {
@@ -926,6 +937,7 @@ class LinkSession internal constructor(
                 inbox.cancel()
                 // Waits of the remote's own would hold the session open.
                 coroutineContext.cancelChildren()
+                if (SystemClock.elapsedRealtime() - since > STEADY_MS) met.reset()
             }
         }
     }

@@ -2,9 +2,9 @@ package io.github.grapedjuice.ytmrs.discord
 
 import android.app.Activity
 import android.content.Context
-import android.util.Log
 import dalvik.system.DexClassLoader
 import java.lang.ref.WeakReference
+import io.github.grapedjuice.ytmrs.player.AppLog
 import java.lang.reflect.Method
 
 /**
@@ -26,6 +26,9 @@ open class DiscordSocialSdk {
     private var mConsumePresenceResult: Method? = null
     private var mRunCallbacks: Method? = null
     private var mDispose: Method? = null
+
+    private val initFailures = Failures("Failed to initialize Discord Social SDK")
+    private val activityFailures = Failures("setActivity failed")
 
     open fun load(context: Context): Boolean {
         if (loaded) return true
@@ -52,7 +55,7 @@ open class DiscordSocialSdk {
             loaded = true
             true
         } catch (t: Throwable) {
-            Log.e(TAG, "Failed to load Discord Social SDK component", t)
+            AppLog.e(TAG, "Failed to load Discord Social SDK component", t)
             try { manager.removeSync() } catch (_: Throwable) {}
             false
         }
@@ -62,9 +65,9 @@ open class DiscordSocialSdk {
         if (!loaded) return false
         if (initialized) return true
         initialized = try {
-            (mInit?.invoke(null, applicationId) as? Boolean) == true
+            ((mInit?.invoke(null, applicationId) as? Boolean) == true).also { initFailures.worked() }
         } catch (t: Throwable) {
-            Log.e(TAG, "Failed to initialize Discord Social SDK", t)
+            initFailures.failed(t)
             false
         }
         return initialized
@@ -113,8 +116,9 @@ open class DiscordSocialSdk {
                 statusDisplayType,
                 isPlaying,
             )
+            activityFailures.worked()
         } catch (t: Throwable) {
-            Log.e(TAG, "setActivity failed", t)
+            activityFailures.failed(t)
         }
     }
 
@@ -161,6 +165,7 @@ open class DiscordSocialSdk {
         private val activityLock = Any()
         private var activityRef: WeakReference<Activity>? = null
         private var engineSetter: Method? = null
+        private val setterFailures = Failures("Failed to give the Discord SDK the activity")
 
         /** Keeps the activity for the SDK, and hands it over at once if the SDK is already loaded. */
         fun rememberActivity(activity: Activity) {
@@ -180,8 +185,9 @@ open class DiscordSocialSdk {
         private fun giveActivity(setter: Method, activity: Activity) {
             try {
                 setter.invoke(null, activity)
+                setterFailures.worked()
             } catch (t: Throwable) {
-                Log.e(TAG, "Failed to give the Discord SDK the activity", t)
+                setterFailures.failed(t)
             }
         }
 
@@ -202,5 +208,24 @@ open class DiscordSocialSdk {
                 bridgeLoader = loader
                 bridge
             }
+    }
+
+    /** A failure that may come with every call: the trace the first time, then one line when it is another or comes back. */
+    private class Failures(private val what: String) {
+        private var traced = false
+        private var last: String? = null
+
+        fun failed(t: Throwable) {
+            // What the bridge threw, not the reflection around it.
+            val kind = (t.cause ?: t).javaClass.simpleName
+            if (kind == last) return
+            last = kind
+            if (traced) AppLog.e(TAG, "$what: $kind") else AppLog.e(TAG, what, t)
+            traced = true
+        }
+
+        fun worked() {
+            last = null
+        }
     }
 }

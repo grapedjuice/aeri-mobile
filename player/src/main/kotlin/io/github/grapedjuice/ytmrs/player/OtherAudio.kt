@@ -6,7 +6,6 @@ import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
 import android.os.Handler
 import android.os.SystemClock
-import android.util.Log
 
 /**
  * Whether what the system says is sounding on the phone includes another app's music or game. This
@@ -104,7 +103,7 @@ internal class OtherAudio(
             audio.registerAudioPlaybackCallback(sounds, main)
         } catch (e: RuntimeException) {
             // It then only knows what it sees when check() is called.
-            Log.w("aeri", "not told what else is playing", e)
+            AppLog.w("aeri", "not told what else is playing", e)
         }
         check()
     }
@@ -116,7 +115,7 @@ internal class OtherAudio(
         try {
             audio?.unregisterAudioPlaybackCallback(sounds)
         } catch (e: RuntimeException) {
-            Log.w("aeri", "could not stop being told what else is playing", e)
+            AppLog.w("aeri", "could not stop being told what else is playing", e)
         }
         rules.reset()
     }
@@ -127,7 +126,7 @@ internal class OtherAudio(
         val now = try {
             audio?.activePlaybackConfigurations.orEmpty()
         } catch (e: RuntimeException) {
-            Log.w("aeri", "can't see what else is playing", e)
+            AppLog.w("aeri", "can't see what else is playing", e)
             return
         }
         main.removeCallbacks(again)

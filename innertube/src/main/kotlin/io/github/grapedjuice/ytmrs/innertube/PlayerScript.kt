@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.innertube
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
@@ -29,6 +30,33 @@ interface ChallengeSolver {
 
     /** Solves [n] and [sig] with [playerId]'s prepared script; [NotPrepared] when that is gone. */
     suspend fun solve(playerId: String, n: String?, sig: String?): Solved
+
+    companion object {
+        /** How long one run of JavaScript may take: far longer than preparing a player or a solve does, even on a slow phone. */
+        const val JS_LIMIT_MS = 60_000L
+    }
+}
+
+/**
+ * [e] for the log: its kind and message, then what caused it. A JavaScript stack is cut to its
+ * first lines, a cause that only repeats the message is named alone, and a script the engine
+ * stopped at its time limit is said to have timed out.
+ */
+internal fun why(e: Throwable): String {
+    val said = mutableListOf<String>()
+    val messages = StringBuilder()
+    var timedOut = false
+    var next: Throwable? = e
+    while (next != null && said.size < 4) {
+        val message = next.message.orEmpty().lineSequence().map { it.trim() }.filter { it.isNotEmpty() }
+            .take(3).joinToString(" | ") { it.take(200) }
+        if ("InternalError: interrupted" in message) timedOut = true
+        said += next.javaClass.simpleName + if (message.isEmpty() || message in messages) "" else ": $message"
+        messages.append(message).append('\n')
+        next = next.cause
+    }
+    val chain = said.joinToString("; caused by ")
+    return if (timedOut) "JavaScript timed out after ${ChallengeSolver.JS_LIMIT_MS} ms, $chain" else chain
 }
 
 /**
@@ -44,6 +72,8 @@ interface ChallengeSolver {
 class PlayerScript(
     private val http: OkHttpClient,
     private val solver: ChallengeSolver,
+    /** Told which version is prepared, and why preparing or solving failed. */
+    private val log: (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     /** A prepared player version and its signature timestamp. */
@@ -110,13 +140,21 @@ class PlayerScript(
     suspend fun solve(player: Player, n: String?, sig: String?): Solved {
         if (n == null && sig == null) return Solved(null, null)
         return try {
-            solver.solve(player.id, n, sig)
-        } catch (e: NotPrepared) {
-            lock.withLock { if (current?.first === player) current = null }
-            val again = current()
-            // A newer version since: the URL's challenges belong to the old one.
-            if (again.id != player.id) throw e
-            solver.solve(player.id, n, sig)
+            try {
+                solver.solve(player.id, n, sig)
+            } catch (e: NotPrepared) {
+                log("player script ${player.id}: gone, prepared again")
+                lock.withLock { if (current?.first === player) current = null }
+                val again = current()
+                // A newer version since: the URL's challenges belong to the old one.
+                if (again.id != player.id) throw e
+                solver.solve(player.id, n, sig)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("player script ${player.id} (signature timestamp ${player.sts}): solving failed: ${why(e)}")
+            throw e
         }
     }
 
@@ -124,18 +162,29 @@ class PlayerScript(
         val id = try {
             playerId(get(IFRAME_API)) ?: throw IOException("no player version in iframe_api")
         } catch (e: IOException) {
+            log("player script: no version to be had: ${why(e)}")
             throw NoVersion(e)
         }
-        solver.prepared(id)?.let { return Player(id, it) }
+        solver.prepared(id)?.let {
+            log("player script $id ready, signature timestamp $it (kept)")
+            return Player(id, it)
+        }
         var failure: IOException? = null
         for (url in scriptUrls(id)) {
             try {
                 val source = get(url)
                 val sts = signatureTimestamp(source) ?: throw IOException("no signatureTimestamp in player $id")
                 solver.prepare(id, source, sts)
+                log("player script $id ready, signature timestamp $sts")
                 return Player(id, sts)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: IOException) {
+                log("player script $id: preparing failed: ${why(e)}")
                 failure = e
+            } catch (e: Exception) {
+                log("player script $id: preparing failed: ${why(e)}")
+                throw e
             }
         }
         throw failure ?: IOException("player $id couldn't be prepared")

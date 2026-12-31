@@ -43,6 +43,7 @@
 # hub: innertube/src/main/kotlin/**/innertube/TitleClean.kt
 # hub: innertube/src/main/kotlin/**/innertube/TrackJson.kt
 # hub: innertube/src/main/kotlin/**/innertube/YtLocale.kt
+# hub: player/src/main/kotlin/**/player/{AppLog,LogCleaner,LogFile}.kt
 # hub: player/src/main/kotlin/**/player/Keystore.kt
 # hub: player/src/main/kotlin/**/player/LocalNetworkAccess.kt
 # hub: player/src/main/kotlin/**/player/PlaybackPrefs.kt

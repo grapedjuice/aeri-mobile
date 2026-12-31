@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Handler
 import android.os.SystemClock
-import android.util.Log
 import android.view.KeyEvent
 import android.view.ViewConfiguration
 import androidx.annotation.OptIn
@@ -399,7 +398,7 @@ internal class ComputerSession(
         if (press != ComputerPress.Pause && press != ComputerPress.Stop) return false
         val passes = pauses.passes()
         val sounded = pauses.sounded()?.let { "sounding for $it ms" } ?: "not sounding yet"
-        Log.i(TAG, "link: ${if (passes) "passed on" else "dropped"} an outside pause, key ${key.keyCode}, $sounded")
+        AppLog.i(TAG, "link: ${if (passes) "passed on" else "dropped"} an outside pause, key ${key.keyCode}, $sounded")
         return !passes
     }
 

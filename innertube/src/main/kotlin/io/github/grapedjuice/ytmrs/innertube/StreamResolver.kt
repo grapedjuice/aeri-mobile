@@ -102,7 +102,10 @@ class StreamResolver(
     private val api: InnerTube,
     private val clock: () -> Long = System::currentTimeMillis,
     private val scripts: PlayerScript? = null,
-    /** Told why a song wanted in High got standard quality. Never an address, a cookie or a name. */
+    /**
+     * Told how each ask for a song's stream went, and why a song wanted in High got standard
+     * quality. Never an address, a cookie or a name.
+     */
     private val log: (String) -> Unit = {},
     /** How long a song about to play waits for the Premium check and the player script together. */
     private val scriptWaitMs: Long = SCRIPT_WAIT_MS,
@@ -163,6 +166,7 @@ class StreamResolver(
      */
     fun noteRefusal(videoId: String, source: Source): Boolean {
         val news = !refused(videoId, source)
+        log("$videoId: $source: its stream was refused${if (news) "" else " again"}, left out for ten minutes" + if (source == Source.VisionOs) ", and songs go to HLS first" else "")
         refusals["$videoId|$source"] = clock()
         if (source == Source.VisionOs) visionosRefusedAt = clock()
         return news
@@ -194,7 +198,10 @@ class StreamResolver(
         // quality, quietly (as the desktop app does).
         val want = asked.standard
         // Only the account that uploaded a song may play it: no use asking signed out.
-        if (uploaded && api.account == null) throw NeedsAccount(Refused("LOGIN_REQUIRED", "an upload plays only for the account it belongs to"))
+        if (uploaded && api.account == null) {
+            log("$videoId: no player had it: an upload, and signed out")
+            throw NeedsAccount(Refused("LOGIN_REQUIRED", "an upload plays only for the account it belongs to"))
+        }
         var early = false
         var unready = false
         fun passing(waiting: Boolean) {
@@ -219,6 +226,9 @@ class StreamResolver(
             } else {
                 standardStream(videoId, want, hls, wait, highAgain)
             }
+        } catch (e: IOException) {
+            log("$videoId: no player had it: ${said(e, detail = false)}")
+            throw e
         } finally {
             // After the song's own solving, which a newer player would not fit.
             scripts?.takeIf { it.stale }?.let { warmUp(it) }
@@ -250,7 +260,7 @@ class StreamResolver(
     private suspend fun standardStream(videoId: String, want: Want, hls: Boolean, wait: Wait, highAgain: suspend () -> Resolved.File?): Resolved {
         if (hls && onHls && !refused(videoId, Source.VisionOsHls)) {
             try {
-                return Resolved.Hls(players.hlsAudio(videoId, api.visitorData()))
+                return Resolved.Hls(timed(videoId, "${Source.VisionOsHls}", { "${it.segments.size} segments" }) { players.hlsAudio(videoId, api.visitorData()) })
             } catch (e: Refused) {
                 // Signed in, the file path below asks again as the account.
                 if (e.needsAccount && api.account == null) throw NeedsAccount(e)
@@ -259,6 +269,7 @@ class StreamResolver(
             }
         }
         if (refused(videoId, Source.VisionOs)) {
+            log("$videoId: ${Source.VisionOs}: skipped, refused lately")
             // Files cut off for someone signed out can still be whole for the account: the TVs'
             // are, and they have Opus. iOS Producer, which is AAC only, comes after them. The
             // clients that need the player script are left for last when it is not ready in time.
@@ -267,14 +278,17 @@ class StreamResolver(
             if (!wait.full && api.account != null && scripts != null && !scripts.ready) {
                 wait.on(warmUp(scripts))
                 noScript = !scripts.ready
+                if (noScript) log("$videoId: player script not ready: its clients are left for last")
             }
             // A song about to play doesn't sit through one slow client after another.
             var slow = false
             val timedOut: (() -> Unit)? = if (wait.full) null else ({ slow = true })
             // Without Premium the web players' files stop after about 1 MiB: iOS Producer's don't.
             val webLast = !premiumConfirmed()
-            signedIn(videoId, want, timedOut = timedOut) { (!noScript || !it.player.js) && !(webLast && it.web) }?.let { return it }
+            val later: (SignedInClient) -> Boolean = { noScript && it.player.js || webLast && it.web }
+            signedIn(videoId, want, timedOut = timedOut, later = later) { !later(it) }?.let { return it }
             val failed = if (refused(videoId, Source.IosProducer)) {
+                log("$videoId: ${Source.IosProducer}: skipped, refused lately")
                 IOException("this song's stream was refused")
             } else {
                 try {
@@ -298,7 +312,10 @@ class StreamResolver(
                 // Gone, region-blocked, Made for Kids, or the account's own upload: as the
                 // account first, then iOS Producer, which plays Made for Kids songs.
                 e.notAvailable -> highAgain() ?: signedIn(videoId, want) ?: try {
-                    if (refused(videoId, Source.IosProducer)) throw e
+                    if (refused(videoId, Source.IosProducer)) {
+                        log("$videoId: ${Source.IosProducer}: skipped, refused lately")
+                        throw e
+                    }
                     Resolved.File(iosProducer(videoId), Source.IosProducer, Want.Aac)
                 } catch (_: IOException) {
                     throw e
@@ -383,6 +400,13 @@ class StreamResolver(
             if (e !is NoStream && !(e is ApiError && e.status < 500 && e.status != 429)) passing(false)
             lower(e.javaClass.simpleName + if (e is ApiError) " ${e.status}" else "")
         }
+    }
+
+    /** What the account's Premium check has said, false signed out, null while it has not said. Never asks. */
+    fun premiumSaid(): Boolean? {
+        val who = api.account?.who ?: return false
+        if (premiumByHand()) return true
+        return premium?.takeIf { it.who == who }?.premium
     }
 
     /** Starts preparing the player script, or gives the warm-up that is under way. */
@@ -473,20 +497,36 @@ class StreamResolver(
      * [scripts], and so is any client whose stream was refused (a file cut off part way) in
      * the last ten minutes, so a retry goes on to the next one. An [uploaded] song skips the
      * clients that never serve uploads. With [timedOut], the first request that times out ends
-     * the asking and is told. Null signed out, or when none plays it.
+     * the asking and is told. Null signed out, or when none plays it. [later] are the clients
+     * left for a further call, which a time out drops too: only the log asks.
      */
     private suspend fun signedIn(
         videoId: String,
         want: Want,
         uploaded: Boolean = false,
         timedOut: (() -> Unit)? = null,
+        later: (SignedInClient) -> Boolean = { false },
         which: (SignedInClient) -> Boolean = { true },
     ): Resolved.File? {
         val session = api.account ?: return null
+        // Reads only: [refused] would forget an old refusal.
+        fun dropped(at: SignedInClient) {
+            val rest = SIGNED_IN_ORDER.filterIndexed { i, c ->
+                (i > SIGNED_IN_ORDER.indexOf(at) && which(c) || later(c)) && (!uploaded || c.uploads) &&
+                    (!c.player.js || scripts != null) && refusals["$videoId|${c.source}"]?.let { clock() - it < REFUSAL_KEPT_MS } != true
+            }
+            if (rest.isNotEmpty()) log("$videoId: a request timed out, not asked: ${rest.joinToString { "${it.source}" }}")
+        }
         for (client in SIGNED_IN_ORDER) {
             if (uploaded && !client.uploads || !which(client)) continue
-            if (refused(videoId, client.source)) continue
-            if (client.player.js && scripts == null) continue
+            if (refused(videoId, client.source)) {
+                log("$videoId: ${client.source}: skipped, refused lately")
+                continue
+            }
+            if (client.player.js && scripts == null) {
+                log("$videoId: ${client.source}: skipped, no player script")
+                continue
+            }
             try {
                 return Resolved.File(signedInStream(videoId, client, want, session), client.source, want)
             } catch (e: Refused) {
@@ -497,6 +537,7 @@ class StreamResolver(
                         return Resolved.File(signedInStream(videoId, client, want, session), client.source, want)
                     } catch (again: IOException) {
                         if (timedOut != null && again is InterruptedIOException) {
+                            dropped(client)
                             timedOut()
                             return null
                         }
@@ -504,6 +545,7 @@ class StreamResolver(
                 }
             } catch (e: IOException) {
                 if (timedOut != null && e is InterruptedIOException) {
+                    dropped(client)
                     timedOut()
                     return null
                 }
@@ -513,11 +555,14 @@ class StreamResolver(
     }
 
     /** [client]'s file for [videoId], asked as the account. */
-    private suspend fun signedInStream(videoId: String, client: SignedInClient, want: Want, session: Session): AudioStream {
+    private suspend fun signedInStream(videoId: String, client: SignedInClient, want: Want, session: Session): AudioStream = timed(videoId, "${client.source}", ::got) {
         val p = client.player
-        if (!p.js) return players.audioStream(videoId, p, if (client.aacOnly) Want.Aac else want, visitor(session), session)
-        val scripts = scripts ?: throw IOException("no player script solver")
-        return solved(videoId, p, want, session, scripts)
+        if (!p.js) {
+            players.audioStream(videoId, p, if (client.aacOnly) Want.Aac else want, visitor(session), session)
+        } else {
+            val scripts = scripts ?: throw IOException("no player script solver")
+            solved(videoId, p, want, session, scripts)
+        }
     }
 
     private suspend fun solved(videoId: String, client: PlayerClient, want: Want, session: Session, scripts: PlayerScript): AudioStream =
@@ -545,10 +590,42 @@ class StreamResolver(
     }
 
     private suspend fun visionOs(videoId: String, want: Want, fresh: Boolean): AudioStream =
-        players.audioStream(videoId, PlayerClient.VISIONOS, want, api.visitorData(fresh))
+        timed(videoId, "${Source.VisionOs}${if (fresh) " with a fresh visitor" else ""}", ::got) {
+            players.audioStream(videoId, PlayerClient.VISIONOS, want, api.visitorData(fresh))
+        }
 
-    private suspend fun iosProducer(videoId: String): AudioStream =
+    private suspend fun iosProducer(videoId: String): AudioStream = timed(videoId, "${Source.IosProducer}", ::got) {
         players.audioStream(videoId, PlayerClient.IOS_PRODUCER, Want.Aac, api.visitorData())
+    }
+
+    /** Runs one [ask] of [client] for [videoId], and tells how it went and how long it took. */
+    private inline fun <T> timed(videoId: String, client: String, ok: (T) -> String, ask: () -> T): T {
+        val from = TimeSource.Monotonic.markNow()
+        val answer = try {
+            ask()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("$videoId: $client: ${said(e)} (${from.elapsedNow().inWholeMilliseconds} ms)")
+            throw e
+        }
+        log("$videoId: $client: ok, ${ok(answer)} (${from.elapsedNow().inWholeMilliseconds} ms)")
+        return answer
+    }
+
+    private fun got(stream: AudioStream): String = "itag ${stream.itag}, ${stream.size} bytes"
+
+    /**
+     * What went wrong, for the log: what YouTube said, or the error and its causes, without any
+     * address. With [detail], what else the player's answer held.
+     */
+    private fun said(e: Throwable, detail: Boolean = true): String = when (e) {
+        is NeedsAccount -> "needs an account, ${said(e.refused, detail)}"
+        is Refused -> "refused, ${e.status}: ${e.reason}" + if (detail) e.detail else ""
+        is ApiError -> "HTTP ${e.status}"
+        is NoStream -> "no stream: ${e.cause?.let { why(it) } ?: e.message}" + if (detail) e.detail else ""
+        else -> why(e)
+    }.replace(ADDRESS, "<url>")
 
     /**
      * A client asked as the account, the [source] its streams count as, whether it is asked
@@ -567,6 +644,8 @@ class StreamResolver(
         /** How long after a failed check a song's first ask doesn't wait for the next one. */
         const val PREMIUM_FAILED_MS = 30 * 1000L
         const val SCRIPT_WAIT_MS = 4_000L
+
+        private val ADDRESS = Regex("""https?://\S+""")
 
         /** Premium's 256 kbps formats: Opus and AAC. */
         private val PREMIUM_ITAGS = setOf(774, 141)

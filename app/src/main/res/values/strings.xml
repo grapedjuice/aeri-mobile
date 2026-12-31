@@ -365,6 +365,13 @@
     <string name="license_text_failed">This text couldn\'t be read.</string>
     <string name="source_code">Source code</string>
     <string name="about_note">Aeri is free software, made by its contributors. It isn\'t made by or connected to Google or YouTube.</string>
+    <string name="log_group">Logs</string>
+    <string name="logs_share">Share logs</string>
+    <string name="logs_share_detail">To send with a bug report. Shows which songs played, never your sign-in</string>
+    <string name="logs_save">Save logs</string>
+    <string name="logs_save_detail">As a file, to attach to a GitHub issue</string>
+    <string name="toast_logs_saved">Logs saved</string>
+    <string name="toast_logs_failed">Couldn\'t make the log file</string>
     <string name="counting_downloads">Counting downloads…</string>
     <plurals name="downloads_and_counting">
         <item quantity="one">%1$s download and counting</item>

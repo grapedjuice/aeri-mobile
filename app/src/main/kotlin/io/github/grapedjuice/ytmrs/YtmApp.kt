@@ -22,6 +22,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import io.github.grapedjuice.ytmrs.discord.DiscordRpcService
 import io.github.grapedjuice.ytmrs.innertube.scrobble.LastFm
+import io.github.grapedjuice.ytmrs.player.AppLog
 import io.github.grapedjuice.ytmrs.player.Backups
 import io.github.grapedjuice.ytmrs.player.PlayingNowStore
 import io.github.grapedjuice.ytmrs.player.SafeSettings
@@ -38,6 +39,8 @@ class YtmApp : Application(), SingletonImageLoader.Factory {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        // First of all, so that a crash in anything below is in the log.
+        AppLog.start(this)
         // A backup made ready to restore takes its place first, before anything has read what it replaces.
         Backups.finishRestore(this)
         YtmServices.artworkLoader = { context, direct -> CoverBitmapLoader(context, direct) }
