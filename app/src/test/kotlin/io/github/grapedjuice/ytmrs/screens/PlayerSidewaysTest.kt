@@ -112,11 +112,24 @@ class PlayerSidewaysTest : OfflineScreens() {
         part(screen.onAllNodesWithText(string(R.string.up_next))),
     )
 
+    /** The cover is drawn where its place is: its color is just inside of that, and not just outside. */
+    private fun drawnInPlace() {
+        val map = screen.onRoot().captureToImage().toPixelMap()
+        val at = geo.cover(0f, Rect.Zero)
+        val y = at.center.y.toInt()
+        val color = map[at.center.x.toInt(), y]
+        // It is smaller while paused.
+        assertEquals(color, map[(at.left + at.width * 0.1f).toInt(), y])
+        assertEquals(color, map[(at.right - at.width * 0.1f).toInt(), y])
+        assertTrue("no cover at $at", color != map[(at.left - 40f).toInt().coerceAtLeast(0), y] && color != map[(at.right + 40f).toInt().coerceAtMost(map.width - 1), y])
+    }
+
     private fun allThere(name: String, rtl: Boolean = false) {
         picture(name)
         val window = screen.onRoot().fetchSemanticsNode().boundsInRoot
         val cover = geo.bigCover
         assertTrue("$cover", cover.width > window.height * 0.6f && cover.top >= 0f && cover.bottom <= window.height)
+        drawnInPlace()
         val parts = controls()
         for (p in parts) {
             assertTrue("$p is not beside $cover", if (rtl) p.right <= cover.left else p.left >= cover.right)

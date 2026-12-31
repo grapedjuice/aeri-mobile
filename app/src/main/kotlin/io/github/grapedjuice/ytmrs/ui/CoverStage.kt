@@ -9,6 +9,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,7 +20,6 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -398,8 +398,10 @@ internal fun CoverStage(
 
     Box(
         if (full == null) {
+            // From the left in every language: its place is not always the middle.
             Modifier
-                .offset { IntOffset(big.left.roundToInt(), big.top.roundToInt()) }
+                .fillMaxSize().wrapContentSize(AbsoluteAlignment.TopLeft)
+                .absoluteOffset { IntOffset(big.left.roundToInt(), big.top.roundToInt()) }
                 .size(with(density) { big.width.toDp() })
                 .graphicsLayer {
                     alpha = ui.npFade.value
