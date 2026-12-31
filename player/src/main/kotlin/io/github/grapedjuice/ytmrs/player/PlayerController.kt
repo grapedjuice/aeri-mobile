@@ -306,7 +306,8 @@ class PlayerController(context: Context) {
             services.hidden.playing(list, null)
             QueueStarts.next()
             // Paused at its start, not prepared: nothing loads until Play, as a queue put back at launch.
-            c.setMediaItems(list.mapIndexed { i, t -> t.toMediaItem(origin = if (i == list.lastIndex) Origin.Auto else Origin.Context) }, start, 0)
+            c.setMediaItems(list.map { it.toMediaItem() }, start, 0)
+            services.queueSettings.pickedUp = true
             if (c.shuffleModeEnabled) {
                 c.shuffleModeEnabled = false
                 c.shuffleModeEnabled = true

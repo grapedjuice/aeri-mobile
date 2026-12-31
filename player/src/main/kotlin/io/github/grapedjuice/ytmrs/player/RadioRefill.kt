@@ -29,8 +29,8 @@ internal object RadioRules {
     }
 
     /** Whether the queue wants more songs: autoplay is on and adds to it already, and it is about to run out. */
-    fun wants(autoplay: Boolean, repeat: Boolean, guest: Boolean, toCome: Int, lastIsAuto: Boolean): Boolean =
-        autoplay && !repeat && !guest && lastIsAuto && toCome <= LOW
+    fun wants(autoplay: Boolean, repeat: Boolean, guest: Boolean, toCome: Int, lastIsAuto: Boolean, pickedUp: Boolean = false): Boolean =
+        autoplay && !repeat && !guest && (lastIsAuto || pickedUp) && toCome <= LOW
 }
 
 /**
@@ -72,7 +72,7 @@ internal class RadioRefill(private val services: YtmServices, private val main: 
         if (count == 0) return false
         return RadioRules.wants(
             services.queueSettings.autoplay.value, player.repeatMode != Player.REPEAT_MODE_OFF, services.jam.guest,
-            toCome(), player.getMediaItemAt(count - 1).origin == Origin.Auto,
+            toCome(), player.getMediaItemAt(count - 1).origin == Origin.Auto, services.queueSettings.pickedUp,
         )
     }
 

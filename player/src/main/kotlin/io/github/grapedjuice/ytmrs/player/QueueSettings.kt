@@ -43,6 +43,9 @@ class QueueSettings(context: Context) {
     /** What the current queue was started from; for this process only. */
     val source = MutableStateFlow<PlaySource?>(null)
 
+    /** Whether the current queue was picked up from another device. */
+    @Volatile var pickedUp: Boolean = false
+
     /** Done once the saved settings are read. */
     val loaded = CompletableDeferred<Unit>()
 
