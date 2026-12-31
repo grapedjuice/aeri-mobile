@@ -64,11 +64,28 @@ class ListFindTest {
     @Test
     fun noListIsSortedByWhatAllItsSongsShare() {
         val short = listOf(SongSort.Title, SongSort.Default, SongSort.Length)
-        assertEquals(short, ListKind.Album.orders)
-        assertEquals(short, ListKind.Podcast.orders)
-        assertEquals(short, ListKind.Episodes.orders)
-        assertEquals(listOf(SongSort.Title, SongSort.Default, SongSort.Album, SongSort.Length), ListKind.ArtistSongs.orders)
-        assertEquals(listOf(SongSort.Title, SongSort.Default, SongSort.Artist, SongSort.Album, SongSort.Length), ListKind.Playlist.orders)
+        assertEquals(short, ListKind.Album.orders())
+        assertEquals(short, ListKind.Podcast.orders())
+        assertEquals(short, ListKind.Episodes.orders())
+        assertEquals(listOf(SongSort.Title, SongSort.Default, SongSort.Album, SongSort.Length), ListKind.ArtistSongs.orders())
+        val playlist = listOf(SongSort.Title, SongSort.Default, SongSort.Artist, SongSort.Album, SongSort.Length)
+        assertEquals(playlist, ListKind.Playlist.orders())
+        // Most played is offered on a playlist only when it is yours or saved to the library.
+        assertEquals(playlist + SongSort.MostPlayed, ListKind.Playlist.orders(mostPlayed = true))
+        for (kind in listOf(ListKind.Album, ListKind.ArtistSongs, ListKind.Podcast, ListKind.Episodes)) assertEquals(kind.orders(), kind.orders(mostPlayed = true))
+    }
+
+    @Test
+    fun sortsByMostPlayedWithUnplayedKeptInOrder() {
+        // Nothing played yet: the list's own order.
+        assertEquals(listOf(0, 1, 2, 3), SongList.order(list, SongSort.MostPlayed))
+        val plays = mapOf("0" to 5, "3" to 2)
+        // Most plays first; those never played keep the list's own order after the rest.
+        assertEquals(listOf(0, 3, 1, 2), SongList.order(list, SongSort.MostPlayed, plays))
+        // Found songs are sorted too.
+        assertEquals(listOf(3, 1), SongList.shown(list, SongSort.MostPlayed, "abba", plays).rows)
+        // The plays changed: sorted again, and those never played keep the list's order after the one played.
+        assertEquals(listOf(1, 0, 2, 3), SongList.order(list, SongSort.MostPlayed, mapOf("1" to 9)))
     }
 
     /** One kept from before the page left it out gives way to the list's own. */
@@ -77,7 +94,7 @@ class ListFindTest {
         for (kind in ListKind.entries) {
             for (sort in SongSort.entries) {
                 val kept = SongSort.of(sort.name, kind)
-                assertEquals("$kind, $sort", if (sort == SongSort.Reversed || sort in kind.orders) sort else SongSort.Default, kept)
+                assertEquals("$kind, $sort", if (sort == SongSort.Reversed || sort in kind.orders()) sort else SongSort.Default, kept)
             }
             assertEquals(SongSort.Default, SongSort.of(null, kind))
         }
@@ -85,6 +102,12 @@ class ListFindTest {
         assertEquals(SongSort.Default, SongSort.of("Album", ListKind.Album))
         assertEquals(SongSort.Reversed, SongSort.of("Reversed", ListKind.Album))
         assertEquals(SongSort.Default, SongSort.of("Artist", ListKind.ArtistSongs))
+        // Most played only where the list is in the library (or may be once it loads).
+        assertEquals(SongSort.MostPlayed, SongSort.of("MostPlayed", ListKind.Playlist, mostPlayed = true))
+        assertEquals(SongSort.Default, SongSort.of("MostPlayed", ListKind.Playlist, mostPlayed = false))
+        assertEquals(SongSort.Default, SongSort.of("MostPlayed", ListKind.Album, mostPlayed = true))
+        // InLibrary: Unknown offers it and keeps a remembered one; only No drops it.
+        assertTrue(InLibrary.Yes.offered && InLibrary.Unknown.offered && !InLibrary.No.offered)
     }
 
     @Test

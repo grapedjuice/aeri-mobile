@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.player.Listening
+import io.github.grapedjuice.ytmrs.player.PlayCounts
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.ui.glass.LocalGlassBehind
 import io.github.grapedjuice.ytmrs.ui.glass.glass
@@ -116,10 +119,12 @@ internal fun FindBox(state: TextFieldState, hint: Int, modifier: Modifier, onFoc
 /** Over a page's songs: a box to find one ([hint] in it), and the [orders] it offers as chips, the list's own by what it is ([own]). */
 @Composable
 internal fun ListTools(find: TextFieldState, hint: Int, orders: List<SongSort>, sort: SongSort, own: Int, onSort: (SongSort) -> Unit, onFocus: (Boolean) -> Unit) {
+    // The Most played chip says where its counts come from, once picked: under the chips, while the list is in that order.
+    val hintText = if (sort == SongSort.MostPlayed) stringResource(R.string.sort_most_played_hint) else null
     Column(Modifier.fillMaxWidth()) {
         FindBox(find, hint, Modifier.padding(horizontal = 16.dp).fillMaxWidth(), onFocus)
         Row(
-            Modifier.padding(top = 10.dp, bottom = 8.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Modifier.padding(top = 10.dp, bottom = if (hintText == null) 8.dp else 4.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (order in orders) {
@@ -130,6 +135,9 @@ internal fun ListTools(find: TextFieldState, hint: Int, orders: List<SongSort>, 
                     end = if (on && order == SongSort.Default) ({ Direction(reversed) }) else null,
                 ) { onSort(if (order == SongSort.Default && sort == SongSort.Default) SongSort.Reversed else order) }
             }
+        }
+        if (hintText != null) {
+            Text(hintText, color = Ytm.dim, fontSize = 12.5.sp, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp))
         }
     }
 }
@@ -226,15 +234,28 @@ internal fun selectAction(ui: Ui, enabled: Boolean, run: () -> Unit) = Action(Se
 private const val LONG_LIST = 500
 
 /**
- * [tracks] in [sort]'s order and what [query] finds of them. A change is worked out off the main
- * thread, and until it is ready the last one stands. The first time a list has its rows at once
- * (all of them, for a long one), so that its scroll position holds.
+ * Each song's counted plays from the phone's listening history, for Most played. Read only while
+ * a list is in that order ([active]), and again whenever the history changes.
  */
 @Composable
-internal fun rememberListShown(tracks: List<Track>, sort: SongSort, query: String): ListShown {
+internal fun rememberPlayCounts(listening: Listening, active: Boolean): PlayCounts {
+    val changes by listening.changes.collectAsState()
+    var counts by remember { mutableStateOf(PlayCounts.NONE) }
+    LaunchedEffect(active, changes) { if (active) counts = listening.playCounts() }
+    return counts
+}
+
+/**
+ * [tracks] in [sort]'s order and what [query] finds of them. A change is worked out off the main
+ * thread, and until it is ready the last one stands. The first time a list has its rows at once
+ * (all of them, for a long one), so that its scroll position holds. [plays] is each song's
+ * counted plays, for Most played.
+ */
+@Composable
+internal fun rememberListShown(tracks: List<Track>, sort: SongSort, query: String, plays: Map<String, Int> = emptyMap()): ListShown {
     if (sort == SongSort.Default && query.isBlank()) return remember(tracks) { SongList.shown(tracks, SongSort.Default, "") }
-    var shown by remember { mutableStateOf(if (tracks.size <= LONG_LIST) SongList.shown(tracks, sort, query) else SongList.shown(tracks, SongSort.Default, "")) }
-    LaunchedEffect(tracks, sort, query) { shown = withContext(Dispatchers.Default) { SongList.shown(tracks, sort, query) } }
+    var shown by remember { mutableStateOf(if (tracks.size <= LONG_LIST) SongList.shown(tracks, sort, query, plays) else SongList.shown(tracks, SongSort.Default, "")) }
+    LaunchedEffect(tracks, sort, query, plays) { shown = withContext(Dispatchers.Default) { SongList.shown(tracks, sort, query, plays) } }
     return shown
 }
 

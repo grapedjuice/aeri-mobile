@@ -36,7 +36,10 @@ enum class SongSort(@param:StringRes val label: Int) {
     Album(R.string.sort_album),
 
     /** Shortest first. */
-    Length(R.string.sort_length);
+    Length(R.string.sort_length),
+
+    /** Most counted plays first, from the phone's listening history; songs never played keep the list's own order, after the rest. */
+    MostPlayed(R.string.sort_most_played);
 
     /** It goes by a name, so what comes next can be found by its letter. */
     val byName: Boolean get() = this == Title || this == Artist || this == Album
@@ -50,9 +53,9 @@ enum class SongSort(@param:StringRes val label: Int) {
     }
 
     companion object {
-        /** The order kept as [name]; the list's own when there is none, none by that name, or none that a list of this [kind] has. */
-        internal fun of(name: String?, kind: ListKind = ListKind.Playlist): SongSort =
-            entries.firstOrNull { it.name == name && (it == Reversed || it in kind.orders) } ?: Default
+        /** The order kept as [name]; the list's own when there is none, none by that name, or none that a list of this [kind] has ([mostPlayed]: a playlist in the library, which alone offers Most played). */
+        internal fun of(name: String?, kind: ListKind = ListKind.Playlist, mostPlayed: Boolean = false): SongSort =
+            entries.firstOrNull { it.name == name && (it == Reversed || it in kind.orders(mostPlayed)) } ?: Default
     }
 }
 
@@ -61,10 +64,10 @@ private val shortOrders = listOf(SongSort.Title, SongSort.Default, SongSort.Leng
 
 /**
  * What a list of songs is. It says what the page calls itself over them, in its find box ([find]), when that finds
- * nothing ([none]) and for its own order ([own]), and the [orders] it offers, as their chips stand: none by
+ * nothing ([none]) and for its own order ([own]), and the orders it offers ([orders]), as their chips stand: none by
  * what is the same for all of its songs. Its own order turned around is a second tap on that chip.
  */
-internal enum class ListKind(@param:StringRes val find: Int, @param:StringRes val none: Int, @param:StringRes val own: Int, val orders: List<SongSort>) {
+internal enum class ListKind(@param:StringRes val find: Int, @param:StringRes val none: Int, @param:StringRes val own: Int, private val base: List<SongSort>) {
     Playlist(
         R.string.find_in_playlist, R.string.no_match_playlist, R.string.sort_list_order,
         listOf(SongSort.Title, SongSort.Default, SongSort.Artist, SongSort.Album, SongSort.Length),
@@ -81,6 +84,9 @@ internal enum class ListKind(@param:StringRes val find: Int, @param:StringRes va
     /** Episodes of several shows. */
     Episodes(R.string.find_in_playlist, R.string.no_match_playlist, R.string.sort_list_order, shortOrders);
 
+    /** The orders the list offers as chips. A playlist adds Most played when [mostPlayed]: it is one of yours or saved to the library. */
+    fun orders(mostPlayed: Boolean = false): List<SongSort> = if (mostPlayed && this == Playlist) base + SongSort.MostPlayed else base
+
     companion object {
         /** What the list played from [source] is; [oneArtist] when an artist's page opened it as their songs. */
         fun of(source: PlaySource, oneArtist: Boolean = false): ListKind = when {
@@ -91,6 +97,17 @@ internal enum class ListKind(@param:StringRes val find: Int, @param:StringRes va
             else -> Playlist
         }
     }
+}
+
+/** Whether a playlist is one of yours or saved to the library: known, or not yet while the library is still on its way. */
+enum class InLibrary {
+    Yes, No,
+
+    /** The library hasn't arrived, or its playlists failed to load: it may turn out to be in it, so Most played stays offered and a remembered one is not dropped. */
+    Unknown;
+
+    /** Most played is offered: it is in the library, or may be once the library loads. */
+    val offered: Boolean get() = this != No
 }
 
 /** A list as a page shows it: every one of [tracks] in the chosen order ([order], places in it), and those of them found ([rows]). */
@@ -112,8 +129,8 @@ object SongList {
     /** Lowercase without accents, so "Été" sorts among the e's and "ete" finds it. */
     fun fold(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD).replace(marks, "").lowercase()
 
-    /** The places of [tracks] in [sort]'s order. Songs alike keep the list's own; those without an artist, album or length go last. */
-    fun order(tracks: List<Track>, sort: SongSort): List<Int> {
+    /** The places of [tracks] in [sort]'s order. Songs alike keep the list's own; those without an artist, album or length go last. Most played goes by [plays] (each song's counted plays); songs never played go last, in the list's own order. */
+    fun order(tracks: List<Track>, sort: SongSort, plays: Map<String, Int> = emptyMap()): List<Int> {
         val rows = tracks.indices.toList()
         return when (sort) {
             SongSort.Default -> rows
@@ -123,12 +140,13 @@ object SongList {
                 rows.sortedWith(compareBy({ keys[it].first == null }, { keys[it].first }, { keys[it].second }))
             }
             SongSort.Length -> rows.sortedBy { tracks[it].duration ?: Int.MAX_VALUE }
+            SongSort.MostPlayed -> rows.sortedByDescending { plays[tracks[it].id] ?: 0 }
         }
     }
 
     /** [tracks] in [sort]'s order, and what [query] finds of them. */
-    fun shown(tracks: List<Track>, sort: SongSort, query: String): ListShown {
-        val order = order(tracks, sort)
+    fun shown(tracks: List<Track>, sort: SongSort, query: String, plays: Map<String, Int> = emptyMap()): ListShown {
+        val order = order(tracks, sort, plays)
         return ListShown(tracks, order, if (query.isBlank()) order else find(order, tracks.map(::text), query))
     }
 

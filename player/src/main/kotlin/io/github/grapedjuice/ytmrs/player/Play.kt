@@ -8,6 +8,7 @@ import io.github.grapedjuice.ytmrs.innertube.get
 import io.github.grapedjuice.ytmrs.innertube.items
 import io.github.grapedjuice.ytmrs.innertube.long
 import io.github.grapedjuice.ytmrs.innertube.str
+import io.github.grapedjuice.ytmrs.jam.JamWire
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -80,6 +81,11 @@ data class Play(
     val context: PlayContext? = null,
     /** The account and channel it was played under, as a short hash; null while signed out. */
     val account: String? = null,
+    /**
+     * The id a list listed the song by, when that's not its own: a music video played as its
+     * song version, which lists hold under the video's id. Counts go by both.
+     */
+    val listedId: String? = null,
 ) {
     val key: PlayKey get() = PlayKey(startedMs, song.id)
 
@@ -148,6 +154,7 @@ object PlayJson {
         p.lengthMs?.let { put("length_ms", it) }
         put("ended", p.ended.word)
         p.endedMs?.let { put("ended_ms", it) }
+        p.listedId?.let { put("listed_id", it) }
         p.context?.let { c ->
             put("context", c.kind)
             c.id?.let { put("context_id", it) }
@@ -183,6 +190,7 @@ object PlayJson {
             endedMs = v["ended_ms"].long,
             context = v["context"].str?.let { PlayContext(it, v["context_id"].str, v["context_name"].str) },
             account = v["account"].str,
+            listedId = v["listed_id"].str?.takeIf { it != id && JamWire.isVideoId(it) },
         )
     }
 

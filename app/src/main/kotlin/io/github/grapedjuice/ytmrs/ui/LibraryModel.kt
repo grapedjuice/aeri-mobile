@@ -14,6 +14,7 @@ import io.github.grapedjuice.ytmrs.innertube.UploadProblem
 import io.github.grapedjuice.ytmrs.innertube.savedPodcasts
 import io.github.grapedjuice.ytmrs.innertube.uploadProblem
 import io.github.grapedjuice.ytmrs.innertube.who
+import io.github.grapedjuice.ytmrs.player.Listening
 import io.github.grapedjuice.ytmrs.player.Uploader
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.home.HomePrefs
@@ -132,6 +133,9 @@ class LibraryModel(
     /** What is pinned to Home, hidden from it and moved on it. */
     val home = HomePrefs(context)
     val history: StateFlow<List<Track>> = services.history.tracks
+
+    /** The plays kept on this phone, for Most played. */
+    val listening: Listening = services.listening
 
     private val _remote = MutableStateFlow(RemoteLibrary())
     val remote: StateFlow<RemoteLibrary> = _remote.asStateFlow()

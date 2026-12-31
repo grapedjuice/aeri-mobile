@@ -183,7 +183,7 @@ class CoverPullTest {
             }
             val kind = ListKind.Playlist
             PinnedTools(list, barPx, onHeight = { toolsPx = it }, pull = pull) {
-                ListTools(find, kind.find, kind.orders, SongSort.Default, kind.own, onSort = {}, onFocus = {})
+                ListTools(find, kind.find, kind.orders(), SongSort.Default, kind.own, onSort = {}, onFocus = {})
             }
         }
     }

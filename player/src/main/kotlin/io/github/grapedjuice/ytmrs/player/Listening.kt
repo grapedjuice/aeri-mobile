@@ -69,6 +69,9 @@ class Listening(context: Context, private val recent: History) {
         cache?.get() ?: log.read().plays.also { cache = SoftReference(it) }
     }
 
+    /** How many counted plays each song has, over the whole history kept. */
+    suspend fun playCounts(): PlayCounts = withContext(Dispatchers.Default) { PlayCounts(plays()) }
+
     /** The room the log takes on the phone. */
     suspend fun bytes(): Long = withContext(disk) { log.bytes() }
 

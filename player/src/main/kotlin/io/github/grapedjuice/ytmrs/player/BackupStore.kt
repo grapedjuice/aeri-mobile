@@ -177,7 +177,6 @@ internal class BackupStore(
             val v = TrackJson.read(File(from, name).readText())
             val fine = when {
                 name.startsWith(BackupParts.SETTINGS) -> SettingsJson.decode(v) != null
-                name == BackupParts.COUNTS -> v is JsonObject
                 else -> v is JsonArray
             }
             if (!fine) throw BackupError(BackupProblem.Damaged)
@@ -219,11 +218,6 @@ internal class BackupStore(
         if (BackupParts.RECENT in parts) {
             val both = TrackJson.decodeList(json(home, BackupParts.RECENT)) + TrackJson.decodeList(json(from, BackupParts.RECENT))
             write(from, BackupParts.RECENT, TrackJson.encodeList(both.distinctBy(Track::id).take(HistoryList.MAX)))
-        }
-        if (BackupParts.COUNTS in parts) {
-            val counts = counts(json(from, BackupParts.COUNTS)).toMutableMap()
-            for ((id, n) in counts(json(home, BackupParts.COUNTS))) counts[id] = maxOf(n, counts[id] ?: 0)
-            write(from, BackupParts.COUNTS, JsonObject(counts.mapValues { JsonPrimitive(it.value) }))
         }
         val given = decode(signIns).toMutableMap()
         val here = sourcesHere()
@@ -289,8 +283,6 @@ internal class BackupStore(
     private fun json(dir: File, name: String): JsonElement? = File(dir, name).takeIf { it.isFile }?.let { TrackJson.read(it.readText()) }
 
     private fun write(dir: File, name: String, v: JsonElement) = File(dir, name).writeText(TrackJson.write(v))
-
-    private fun counts(v: JsonElement?): Map<String, Int> = (v as? JsonObject)?.mapNotNull { (k, n) -> n.long?.let { k to it.toInt() } }?.toMap().orEmpty()
 
     private fun move(from: File, to: File) {
         to.parentFile?.mkdirs()

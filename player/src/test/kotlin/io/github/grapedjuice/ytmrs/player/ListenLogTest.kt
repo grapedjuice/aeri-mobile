@@ -45,6 +45,14 @@ class ListenLogTest {
         val bare = Play(Track("b", "B"), 5, -300, 0, null, PlayEnd.Quit)
         assertEquals(bare, PlayJson.decode(PlayJson.encode(bare)))
         assertNull(PlayJson.decode(TrackJson.read("""{"started_ms":1}""")))
+        // The listed id a music video played as its song version was listed by survives too, and only as a video id.
+        val listed = p.copy(listedId = "dQw4w9WgXcQ")
+        val back = PlayJson.decode(TrackJson.read(TrackJson.write(PlayJson.encode(listed))))!!
+        assertEquals(listed, back)
+        assertEquals("dQw4w9WgXcQ", back.listedId)
+        assertNull(PlayJson.decode(TrackJson.read("""{"started_ms":1,"video_id":"a","listed_id":"not a video"}"""))!!.listedId)
+        // One that names the song itself is not another id.
+        assertNull(PlayJson.decode(TrackJson.read("""{"started_ms":1,"video_id":"dQw4w9WgXcQ","listed_id":"dQw4w9WgXcQ"}"""))!!.listedId)
     }
 
     @Test
