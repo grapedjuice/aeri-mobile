@@ -40,9 +40,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -112,6 +115,16 @@ internal class PlayerGeometry(private val open: () -> Float, private val dropped
     /** The square cover's place with Now Playing open. */
     var bigCover by mutableStateOf(Rect.Zero)
 
+    /** The cover's place on the Lyrics screen with the phone on its side, and how far under that it has glided; null while that screen has it in its header. */
+    var lyricsCover by mutableStateOf<Rect?>(null)
+    var lyricsDown by mutableStateOf<() -> Float>({ 0f })
+
+    /** How wide the way of the covers is in a sideways swipe with the controls beside them; 0 for the whole screen. */
+    var lane by mutableFloatStateOf(0f)
+
+    /** The way from one cover to the next in a sideways swipe. */
+    val swipeWidth: Float get() = (if (lane > 0f) lane else screen.width.toFloat()).coerceAtLeast(1f)
+
     /** The full-screen cover while it is in use, and null while the cover is square. */
     var full by mutableStateOf<FullCover?>(null)
 
@@ -164,8 +177,8 @@ internal class PlayerGeometry(private val open: () -> Float, private val dropped
     /** The small cover on the screen, where the bar is now. */
     private val miniNow: Rect get() = miniCover.translate(bar.left, bar.top + shift)
 
-    /** The flying cover, with the Lyrics screen's small one at [thumb] as far as [lyrics] says. */
-    fun cover(lyrics: Float, thumb: Rect): Rect = coverRect(open(), lyrics, miniNow, openCover, thumb)
+    /** The flying cover, with the Lyrics screen's own at [thumb], or beside the lines, as far as [lyrics] says. */
+    fun cover(lyrics: Float, thumb: Rect): Rect = coverRect(open(), lyrics, miniNow, openCover, lyricsCover?.translate(0f, lyricsDown()) ?: thumb)
 
     /** How far the bar's words are moved out of the way of the flying cover, in px. On its way to the Lyrics screen it is narrower than here. */
     fun wordsAside(rtl: Boolean): Float = miniNow.let { mini -> openCover.let { big -> wordsAside(coverRect(open(), 0f, mini, big, big), mini, rtl) } }
@@ -286,9 +299,36 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
         }
         if (stage != null && full == null) {
             // A moving cover is a view, which would keep the swipe under it from its touches.
-            PlacedWhile({ flying }, Modifier.sharedTouches(Unit) {}) { stage() }
+            PlacedWhile({ flying }, Modifier.sharedTouches(Unit) {}.inLane(geo) { swipe?.x?.value ?: 0f }) { stage() }
         }
     }
+}
+
+/**
+ * With the controls beside the cover, the covers of a swipe ([at] px from the middle) fade out before they get to them, and
+ * as far on the other side. They are drawn into a layer as large as the screen: one of the cover's own size would cut them off.
+ */
+private fun Modifier.inLane(geo: PlayerGeometry, at: () -> Float): Modifier = drawWithContent {
+    if (geo.lane <= 0f || at() == 0f) {
+        drawContent()
+        return@drawWithContent
+    }
+    val cover = geo.bigCover
+    val soft = (geo.lane - cover.width) / 2f
+    val screen = Size(geo.screen.width.toFloat().coerceAtLeast(1f), geo.screen.height.toFloat())
+    fun part(x: Float) = (x / screen.width).coerceIn(0f, 1f)
+    val canvas = drawContext.canvas
+    canvas.saveLayer(Rect(Offset.Zero, screen), Paint())
+    drawContent()
+    drawRect(
+        Brush.horizontalGradient(
+            0f to Color.Transparent, part(cover.left - soft) to Color.Transparent, part(cover.left) to Color.Black,
+            part(cover.right) to Color.Black, part(cover.right + soft) to Color.Transparent, 1f to Color.Transparent,
+            startX = 0f, endX = screen.width,
+        ),
+        size = screen, blendMode = BlendMode.DstIn,
+    )
+    canvas.restore()
 }
 
 /** The shape, for the layer that cuts everything to it: asked again on every frame that moves it. */

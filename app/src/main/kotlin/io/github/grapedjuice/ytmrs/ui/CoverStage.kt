@@ -279,9 +279,9 @@ internal fun Modifier.coverSwipe(ui: Ui, queue: QueueView, geo: PlayerGeometry, 
         axisDrags(
             // Up and down is the whole player's.
             accept = { it == Axis.X && ui.np.value > 0.97f && !swipe.busy && ui.lyr.value < 0.05f },
-            onDrag = { _, d -> swipe.drag(d.x, geo.screen.width.toFloat().coerceAtLeast(1f), queueNow, motion) },
+            onDrag = { _, d -> swipe.drag(d.x, geo.swipeWidth, queueNow, motion) },
             onEnd = { _, v ->
-                if (swipe.release(v.x, 450.dp.toPx(), geo.screen.width.toFloat().coerceAtLeast(1f), motion)) {
+                if (swipe.release(v.x, 450.dp.toPx(), geo.swipeWidth, motion)) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 }
             },
@@ -295,7 +295,8 @@ internal fun Modifier.coverSwipe(ui: Ui, queue: QueueView, geo: PlayerGeometry, 
  * place in Now Playing as [Ui.np] goes from 0 to 1, inside the shape the two are ([PlayerGeometry]).
  *
  * Open, it is the track-change stage: swiping it sideways ([swipe]) carries it along a shallow arc
- * (it dips 28·t², tilts 7°·t and shrinks by 6%·|t|, t in screen widths) while the next or
+ * (it dips 28·t², tilts 7°·t and shrinks by 6%·|t|, t in screen widths, or in [PlayerGeometry.lane]s
+ * with the controls beside it) while the next or
  * previous cover comes in from the edge on the same arc. Past 21% of the width or a
  * 450 dp/s flick it lands on a 240 / 0.66 spring and the song changes; otherwise it springs
  * home on 380 / 0.6. Any other song change melts the cover in place ([MeltCover]) 90 ms in.
@@ -435,7 +436,7 @@ internal fun CoverStage(
     ) {
         val coverPx = stagePx
         val dpPx = density.density
-        val w = geo.screen.width.toFloat().coerceAtLeast(1f)
+        val w = geo.swipeWidth
         // The neighbor, one screen width away on the same arc (only while swiping), then the
         // card in the middle. Both come from one loop, so a key moves with its card: on a landed
         // swipe the neighbor's composition (and its loaded image) becomes the middle card's.
@@ -456,7 +457,7 @@ internal fun CoverStage(
                         modifier = Modifier.fillMaxSize(), fill = fill,
                     )
                     if (!neighbor && full != null) HeldFrame(ui, full, url)
-                    if (!neighbor && awake) StageClip(ui, clip, url, state.isPlaying, full, swipe)
+                    if (!neighbor && awake) StageClip(ui, geo, clip, url, state.isPlaying, full, swipe)
                 }
             }
         }
@@ -468,10 +469,10 @@ internal fun CoverStage(
  * gives its decoder back. It holds still where the cover can't be seen, on the Lyrics screen with its controls gone.
  */
 @Composable
-private fun StageClip(ui: Ui, clip: ShownClip?, url: String?, playing: Boolean, full: FullCover?, swipe: CoverSwipe) {
+private fun StageClip(ui: Ui, geo: PlayerGeometry, clip: ShownClip?, url: String?, playing: Boolean, full: FullCover?, swipe: CoverSwipe) {
     val stage by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (!stage.isAtLeast(Lifecycle.State.STARTED)) return
-    val seen by remember(ui) { derivedStateOf { ui.lyr.value < 1f - UNSEEN || ui.lyricsBars.value > UNSEEN } }
+    val seen by remember(ui, geo) { derivedStateOf { geo.lyricsCover != null || ui.lyr.value < 1f - UNSEEN || ui.lyricsBars.value > UNSEEN } }
     // Under the picture of a swipe it holds still.
     val swiped by remember(swipe, full) { derivedStateOf { full?.on == true && swipe.x.value != 0f } }
     val room = if (full == null) null else ({ shownRoom(ui, full) })
@@ -566,8 +567,8 @@ private fun ArcCard(
             scaleY = s
             val v = p.value.coerceIn(0f, 1f)
             val l = ui.lyr.value.coerceIn(0f, 1f)
-            // The small cover on the Lyrics screen goes and comes with the controls it sits among.
-            alpha = 1f - l * v * (1f - ui.lyricsBars.value)
+            // The small cover on the Lyrics screen goes and comes with the controls it sits among; the one beside the lines stays.
+            alpha = if (geo.lyricsCover != null) 1f else 1f - l * v * (1f - ui.lyricsBars.value)
             if (full == null) {
                 val scale = geo.cover(l, thumb).width / big.width
                 val radius = lerp(small, lerp(open, onLyrics, l), v) * dpPx / scale.coerceAtLeast(0.05f)

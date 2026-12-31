@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,27 +19,36 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.LyricsActivity
@@ -47,6 +57,7 @@ import io.github.grapedjuice.ytmrs.innertube.LyricsSync
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.player.PlayerController
 import io.github.grapedjuice.ytmrs.player.PlayerState
+import io.github.grapedjuice.ytmrs.player.QueueView
 import io.github.grapedjuice.ytmrs.player.toTrack
 import io.github.grapedjuice.ytmrs.ui.glass.GlassOver
 import io.github.grapedjuice.ytmrs.ui.glass.glassSource
@@ -55,6 +66,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.rememberGlassLayer
 import io.github.grapedjuice.ytmrs.ui.np.NowPlayingBackdrop
 import io.github.grapedjuice.ytmrs.ui.np.PDim
 import io.github.grapedjuice.ytmrs.ui.np.PText
+import io.github.grapedjuice.ytmrs.ui.np.PlayerGeometry
 
 /** Opens the lyrics in full screen, with the phone on its side. */
 internal fun openLyricsSideways(context: Context) {
@@ -77,45 +89,75 @@ internal fun LyricsLandscape(model: AppModel, player: PlayerController, state: P
     }
     val queue by player.queue.collectAsState()
     val song = rememberSongLyrics(ui, queue)
-    val options = song?.shown ?: LyricsOptions()
-    val lyrics = song?.lyrics
-    val sync = lyrics?.let { LyricsTiming.shownSync(it, options.wordSync) } ?: LyricsSync.None
-    val clock = lyricsClock(state, state.isPlaying && sync != LyricsSync.None, ui.player::positionMs)
-    val follow = remember(song?.track?.id, lyrics?.provider) { Follow() }
-    KeepScreenOn(options.keepScreenOn)
     // The activity stays as the phone's settings change, and each change gives it white icons again: they are set anew after it.
     key(LocalConfiguration.current) { SystemBarIcons(Ytm.light) }
-    var touches by remember { mutableIntStateOf(0) }
-    HidingBars(ui.lyricsBars, stay = !options.hideControls || !state.isPlaying || sync == LyricsSync.None, touches = touches)
     CompositionLocalProvider(LocalUi provides ui) {
-        Box(Modifier.fillMaxSize().tapsBringBack({ ui.lyricsBars.targetValue < 0.5f }) { touches++ }) {
+        Box(Modifier.fillMaxSize()) {
             // What the buttons show in the look that has them of glass: the background alone.
             val under = rememberGlassLayer()
             NowPlayingBackdrop(Ytm.theme, moving = state.isPlaying, modifier = Modifier.glassSource(under))
-            Row(
-                // Clear of the camera, whichever side it is on now.
-                Modifier.align(Alignment.Center).windowInsetsPadding(WindowInsets.displayCutout).widthIn(max = 1100.dp).fillMaxSize().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val side = Modifier.weight(1f).fillMaxHeight()
-                GlassOver(under) {
-                    CoverSide(ui, state, queue.current?.item?.toTrack(), side)
-                    LyricsPane(
-                        song, sync, options, clock, state.isPlaying, state.jumps, sheetOpen = false,
-                        follow = follow, seekTo = player::seekTo, modifier = side, margin = 0.dp,
-                    )
+            GlassOver(under) {
+                LyricsBeside(ui, state, queue, song, shown = true) {
+                    // As large as the other circles of glass.
+                    LyricsIcon(LyricsIcons.Shrink, stringResource(R.string.lyrics_upright), if (isGlass()) 40.dp else 44.dp, onClick = onClose)
                 }
-            }
-            Box(
-                Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.displayCutout).padding(start = 12.dp, top = 10.dp)
-                    .graphicsLayer { alpha = ui.lyricsBars.value },
-            ) {
-                // As large as the other circles of glass.
-                GlassOver(under) { LyricsIcon(LyricsIcons.Shrink, stringResource(R.string.lyrics_upright), if (isGlass()) 40.dp else 44.dp, onClick = onClose) }
             }
             LookVeil(Ytm.theme)
         }
+    }
+}
+
+/** The room at both sides of [LyricsBeside], between its halves, and how wide it gets. */
+private val EDGE = 20.dp
+private val BETWEEN = 20.dp
+private val WIDEST_LYRICS = 1100.dp
+
+/** Clear of the camera and the phone's bars, whichever side they are on now. */
+private val clear: WindowInsets
+    @Composable get() = WindowInsets.displayCutout.union(WindowInsets.systemBars)
+
+/** How wide the lines of [LyricsBeside] are, to have them laid out before it opens. */
+@Composable
+internal fun lyricsBesideWidth(): Dp {
+    val direction = LocalLayoutDirection.current
+    val sides = clear.asPaddingValues().let { it.calculateLeftPadding(direction) + it.calculateRightPadding(direction) }
+    return ((windowWidth() - sides).coerceAtMost(WIDEST_LYRICS) - EDGE * 2 - BETWEEN) / 2
+}
+
+/**
+ * [LyricsLandscape] without its background, also what Now Playing fades over to with the phone on its side. There the
+ * cover is the player's own, which flies to its place here: that is kept in [geo], and none is drawn. [wayOut] is the
+ * button in the corner. Nothing in it goes on while it isn't [shown].
+ */
+@Composable
+internal fun LyricsBeside(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?, shown: Boolean, geo: PlayerGeometry? = null, wayOut: @Composable () -> Unit) {
+    val options = song?.shown ?: LyricsOptions()
+    val lyrics = song?.lyrics
+    val sync = lyrics?.let { LyricsTiming.shownSync(it, options.wordSync) } ?: LyricsSync.None
+    val playing = state.isPlaying && shown
+    val clock = lyricsClock(state, playing && sync != LyricsSync.None, ui.player::positionMs)
+    val follow = remember(song?.track?.id, lyrics?.provider) { Follow() }
+    KeepScreenOn(shown && options.keepScreenOn)
+    var touches by remember { mutableIntStateOf(0) }
+    HidingBars(ui.lyricsBars, stay = !options.hideControls || !playing || sync == LyricsSync.None, touches = touches)
+    var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    Box(Modifier.fillMaxSize().onPlaced { root = it }.tapsBringBack({ ui.lyricsBars.targetValue < 0.5f }) { touches++ }) {
+        Row(
+            Modifier.align(Alignment.Center).windowInsetsPadding(clear).widthIn(max = WIDEST_LYRICS).fillMaxSize().padding(horizontal = EDGE),
+            horizontalArrangement = Arrangement.spacedBy(BETWEEN),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val side = Modifier.weight(1f).fillMaxHeight()
+            CoverSide(ui, state, queue.current?.item?.toTrack(), side, geo) { root }
+            LyricsPane(
+                song, sync, options, clock, playing, state.jumps, sheetOpen = false,
+                follow = follow, seekTo = ui.player::seekTo, modifier = side, margin = 0.dp,
+            )
+        }
+        Box(
+            Modifier.align(Alignment.TopStart).windowInsetsPadding(clear).padding(start = 12.dp, top = 10.dp)
+                .graphicsLayer { alpha = ui.lyricsBars.value },
+        ) { wayOut() }
     }
 }
 
@@ -125,22 +167,32 @@ private val UNDER_COVER = 132.dp
 /**
  * The cover as large as the height lets it be, with the song's names and the player's buttons under it.
  * While the buttons are hidden the cover and the names are in the middle without them: half the buttons'
- * height further down.
+ * height further down. With a [geo] the cover is the player's, and only its place in [root] is kept there.
  */
 @Composable
-private fun CoverSide(ui: Ui, state: PlayerState, track: Track?, modifier: Modifier) {
+private fun CoverSide(ui: Ui, state: PlayerState, track: Track?, modifier: Modifier, geo: PlayerGeometry?, root: () -> LayoutCoordinates?) {
     val motion = LocalMotion.current
     // Off as the buttons start to go and back as they start to come. With no movement it is one jump, made while they can't be seen.
     val alone by remember(ui, motion.still) { derivedStateOf { if (motion.still) ui.lyricsBars.value == 0f else ui.lyricsBars.targetValue < 0.5f } }
     // Springs that don't bounce, so one that is turned round half way keeps its speed: slow down, quick up.
     val down = animateFloatAsState(if (alone) 1f else 0f, motion.spring(if (alone) 50f else 220f, 1f, 0.002f), label = "coverDown")
     var buttons by remember { mutableIntStateOf(0) }
+    if (geo != null) SideEffect { geo.lyricsDown = { buttons / 2f * down.value } }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val edge = if (maxHeight < 440.dp) 12.dp else 28.dp
         val side = minOf(maxWidth, maxHeight - UNDER_COVER - edge * 2).coerceAtLeast(80.dp)
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.graphicsLayer { translationY = buttons / 2f * down.value }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Cover(track?.thumbs.orEmpty(), side, Modifier.size(side), Ytm.corners.cover(10))
+                if (geo == null) {
+                    Cover(track?.thumbs.orEmpty(), side, Modifier.size(side), Ytm.corners.cover(10))
+                } else {
+                    // Where it is without its glide, which the flying cover adds by itself.
+                    Spacer(
+                        Modifier.size(side).onGloballyPositioned { slot ->
+                            root()?.let { r -> if (r.isAttached) geo.lyricsCover = r.localBoundingBoxOf(slot, clipBounds = false).translate(0f, -geo.lyricsDown()) }
+                        },
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 Text(state.title.orEmpty(), color = PText, style = tight(16.sp, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(2.dp))

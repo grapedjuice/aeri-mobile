@@ -1,16 +1,23 @@
 package io.github.grapedjuice.ytmrs.ui.np
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,10 +39,14 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueView
 import io.github.grapedjuice.ytmrs.ui.CoverSwipe
+import io.github.grapedjuice.ytmrs.ui.Icons
+import io.github.grapedjuice.ytmrs.ui.LyricsBeside
 import io.github.grapedjuice.ytmrs.ui.LyricsFade
+import io.github.grapedjuice.ytmrs.ui.LyricsIcon
 import io.github.grapedjuice.ytmrs.ui.LyricsScreen
 import io.github.grapedjuice.ytmrs.ui.PreviewShown
 import io.github.grapedjuice.ytmrs.ui.PreviewWhole
@@ -46,8 +57,11 @@ import io.github.grapedjuice.ytmrs.ui.blockPointers
 import io.github.grapedjuice.ytmrs.ui.coverSwipe
 import io.github.grapedjuice.ytmrs.ui.glass.GlassOver
 import io.github.grapedjuice.ytmrs.ui.glass.glassSource
+import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.rememberGlassLayer
+import io.github.grapedjuice.ytmrs.ui.lyrics.LyricDp
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsAhead
+import io.github.grapedjuice.ytmrs.ui.lyricsBesideWidth
 import io.github.grapedjuice.ytmrs.ui.rememberSongLyrics
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.windowWidth
@@ -65,6 +79,8 @@ private const val PREVIOUS_RESTARTS = 3_000L
  * shape: on the way it only goes down with that shape's top edge and fades. While it is closed
  * ([awake] false) it may be kept ready, and then nothing in it goes on. [swipe] is the cover's.
  *
+ * With the phone on its side ([heldSideways]) the cover is beside the title, the seek bar, the transport and the row.
+ *
  * With a full-screen cover ([full]) the stage is given as [cover] and lies over the backdrop, under the parts.
  */
 @Composable
@@ -78,6 +94,11 @@ internal fun NowPlayingLayer(
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val player = ui.player
     val empty = state.mediaId == null
+    val sideways = heldSideways()
+    if (!sideways) SideEffect {
+        geo.lane = 0f
+        geo.lyricsCover = null
+    }
 
     Box(
         Modifier.fillMaxSize()
@@ -100,7 +121,7 @@ internal fun NowPlayingLayer(
             }.glassSource(under).then(if (full != null) Modifier.fullMelt(full, open = { ui.np.value }, lyrics = { ui.lyr.value }) else Modifier),
         )
         val song = rememberSongLyrics(ui, queue, up = awake)
-        if (awake) LyricsAhead(song, windowWidth())
+        if (awake) LyricsAhead(song, if (sideways) lyricsBesideWidth() + LyricDp.MARGIN.dp * 2 else windowWidth())
         val lyr = ui.lyr
         // Only at rest: kept while it flies, the cover would be recorded again in every frame.
         val resting by remember(ui) { derivedStateOf { ui.np.value >= 1f && ui.lyr.value == 0f } }
@@ -119,9 +140,11 @@ internal fun NowPlayingLayer(
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
                 // Inside what moves, so the cover's slot is measured where it is when open.
-                .onPlaced { root = it },
+                .onPlaced { root = it }
+                // Clear of the camera and the phone's buttons, whichever side they are on now.
+                .then(if (sideways) Modifier.windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(WindowInsetsSides.Horizontal)) else Modifier),
         ) {
-            val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(16.dp)
+            val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             GlassOver(overCover) { TopBar(state, ui, queue, overCover = full?.on == true) }
             // The cover's place, centered in the room above the controls and never cut off, and the controls. The
             // title and the seek bar are lifted by a part of the room the cover leaves, the row of buttons stays
@@ -163,13 +186,14 @@ internal fun NowPlayingLayer(
                     Column(Modifier.padding(horizontal = 24.dp)) {
                         Spacer(Modifier.height(ROW_GAP))
                         Actions(ui, queue, empty, away = state.computer != null)
-                        Spacer(Modifier.height(navInset + 14.dp))
+                        Spacer(Modifier.height(if (sideways) navInset + 8.dp else navInset.coerceAtLeast(16.dp) + 14.dp))
                     }
                     // A full-screen cover is swiped anywhere on it.
                     if (full?.on == true) Box(Modifier.coverSwipe(ui, queue, geo, swipe))
                 },
             ) { measurables, constraints ->
                 val (slot, title, transport, actions) = measurables
+                if (sideways) return@Layout besideCover(slot, listOf(title, transport, actions), constraints, geo)
                 val width = constraints.maxWidth
                 val height = constraints.maxHeight
                 // One under the other, each with what those before it have left, as a column gives it out.
@@ -215,7 +239,16 @@ internal fun NowPlayingLayer(
             },
         ) {
             val up by remember { derivedStateOf { p.value > 0.97f } }
-            GlassOver(under) { LyricsScreen(ui, state, queue, song, shown = ui.lyricsOpen && up) }
+            GlassOver(under) {
+                val shown = ui.lyricsOpen && up
+                if (sideways) {
+                    LyricsBeside(ui, state, queue, song, shown, geo) {
+                        LyricsIcon(Icons.ChevronDown, stringResource(R.string.close_lyrics), if (isGlass()) 40.dp else 44.dp) { ui.closeLyrics() }
+                    }
+                } else {
+                    LyricsScreen(ui, state, queue, song, shown)
+                }
+            }
         }
     }
 }

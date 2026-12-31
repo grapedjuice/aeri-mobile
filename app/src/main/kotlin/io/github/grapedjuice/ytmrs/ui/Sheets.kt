@@ -15,15 +15,19 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.ui.glass.TOAST
 import io.github.grapedjuice.ytmrs.ui.glass.glass
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
+import io.github.grapedjuice.ytmrs.ui.np.heldSideways
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -75,7 +80,8 @@ import kotlinx.coroutines.launch
  * A bottom sheet in the app's own look: the menu color, 28 corners, a short handle, a
  * dimmed scrim. It follows the finger and settles on a critically damped spring from the
  * release velocity. A [tall] sheet (Up next) reaches nearly to the top and opens at 44%,
- * with a stop there and at full height; a short one sizes to its content.
+ * with a stop there and at full height; a short one sizes to its content. With the phone on its side a tall one
+ * is a panel over the end of the screen, beside the cover in Now Playing, and opens at full height.
  * [content] gets the modifier that makes its header draggable too. One that only [asks] something is a
  * box in the middle of the screen in the Material You and Liquid Glass looks ([AskBox]).
  */
@@ -101,10 +107,11 @@ fun BottomSheet(
     BackHandler(enabled = open, onBack = onDismiss)
 
     val spring = if (tall) motion.spring(420f, 0.92f, 0.5f) else motion.spring(420f, 1f, 0.5f)
-    fun rest() = if (tall) height * 0.44f else 0f
+    val beside = tall && heldSideways()
+    fun rest() = if (tall && !beside) height * 0.44f else 0f
     // The finger's speed when a drag let the sheet go, so it leaves at that speed.
     var releaseVelocity by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(open, height) {
+    LaunchedEffect(open, height, beside) {
         if (height == 0f) return@LaunchedEffect
         if (open) {
             if (offset.value > height) offset.snapTo(height + 30f)
@@ -121,7 +128,7 @@ fun BottomSheet(
         releaseVelocity = v
         onDismiss()
     }
-    val drag = Modifier.pointerInput(tall) {
+    val drag = Modifier.pointerInput(tall, beside) {
         var y0 = 0f
         axisDrags(
             accept = { it == Axis.Y },
@@ -134,7 +141,7 @@ fun BottomSheet(
             onEnd = { _, v ->
                 if (tall) {
                     val projected = offset.value + v.y * 0.18f
-                    val stops = listOf(0f, height * 0.44f, height + 30f)
+                    val stops = if (beside) listOf(0f, height + 30f) else listOf(0f, height * 0.44f, height + 30f)
                     val best = stops.minBy { kotlin.math.abs(it - projected) }
                     if (best > height) dismiss(v.y) else scope.launch { offset.animateTo(best, spring, v.y) }
                 } else if (offset.value > 140.dp.toPx() || v.y > 500.dp.toPx()) {
@@ -173,14 +180,16 @@ fun BottomSheet(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val sheetMod = if (tall) Modifier.height(maxHeight - top) else Modifier.heightIn(max = maxHeight * 0.92f)
             Column(
-                Modifier.align(Alignment.BottomCenter).sheetWidth(tall).then(sheetMod)
+                Modifier.align(if (beside) Alignment.BottomEnd else Alignment.BottomCenter)
+                    .then(if (beside) Modifier.width(minOf(maxWidth * PANEL_SHARE, PANEL_MOST)) else Modifier.sheetWidth(tall)).then(sheetMod)
                     .onSizeChanged { height = it.height.toFloat() }
                     .graphicsLayer {
                         translationY = offset.value.coerceAtMost(height + 60f)
                         // Reduce motion: the sheet does not slide; it fades with its scrim.
                         if (motion.still) alpha = scrim
                     }
-                    .sheetFace(shape, tall, clear),
+                    .sheetFace(shape, tall, clear)
+                    .then(if (beside) Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End)) else Modifier),
             ) {
                 SheetGround {
                     SheetHandle(drag)
@@ -199,6 +208,10 @@ fun BottomSheet(
         }
     }
 }
+
+/** How much of the width a tall sheet takes with the phone on its side, and the most. */
+private const val PANEL_SHARE = 0.55f
+private val PANEL_MOST = 560.dp
 
 /** The bottom inset a sheet's content leaves under itself (the gesture area plus 6). */
 @Composable

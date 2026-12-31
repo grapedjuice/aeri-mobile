@@ -9,6 +9,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -298,7 +300,8 @@ internal fun PageBarIcons(ui: Ui) {
         delay(SETTLE_MS)
         shown = want
     }
-    SystemBarIcons(own, top = shown)
+    // Turning the phone gives them white icons again: they are set anew after it.
+    key(LocalConfiguration.current) { SystemBarIcons(own, top = shown) }
 }
 
 /** How far Now Playing is open when its top edge is under the clock. */

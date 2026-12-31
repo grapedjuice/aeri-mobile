@@ -89,6 +89,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.rememberGlassLayers
 import io.github.grapedjuice.ytmrs.ui.np.PlacedWhile
 import io.github.grapedjuice.ytmrs.ui.np.PlayerGeometry
 import io.github.grapedjuice.ytmrs.ui.np.PlayerSheet
+import io.github.grapedjuice.ytmrs.ui.np.PlayerTurns
 import io.github.grapedjuice.ytmrs.ui.np.wordsAlpha
 import io.github.grapedjuice.ytmrs.ui.steps.FirstStepsLayer
 import io.github.grapedjuice.ytmrs.ui.steps.LocalFirstSteps
@@ -267,6 +268,7 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
     var dockHeight by remember { mutableStateOf(0.dp) }
     val theme = Ytm.theme
     PageBarIcons(ui)
+    PlayerTurns(ui)
 
     AppEffects(model, player, ui)
 
