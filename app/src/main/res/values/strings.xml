@@ -329,6 +329,12 @@
     <string name="content_country">Country</string>
     <string name="phone_default">Phone\'s</string>
     <string name="region_note">What YouTube Music shows: its words, charts and suggestions. The app\'s own words follow the phone.</string>
+    <!-- In place of region_note when the App language row is there too. -->
+    <string name="region_note_app_language">App language changes the app\'s own words. Language and Country change what YouTube Music shows: its words, charts and suggestions.</string>
+    <!-- The language of the app's own menus and buttons, not of the music or of what YouTube Music shows. -->
+    <string name="app_language">App language</string>
+    <!-- Under a language in the App language list: how much of the app is in it. -->
+    <string name="app_language_percent">%1$d%% translated</string>
     <string name="lyrics_text_size">Text size</string>
     <string name="lyrics_text_size_detail">Also in Lyrics options, on the Lyrics screen.</string>
     <string name="word_sync">Word sync</string>

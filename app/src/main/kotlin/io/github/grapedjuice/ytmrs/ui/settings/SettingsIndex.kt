@@ -38,6 +38,9 @@ internal fun hasLink(model: AppModel) = model.services.link.available
 /** Discord is only in a build that has an app ID for it. */
 internal fun hasDiscord(@Suppress("UNUSED_PARAMETER") model: AppModel) = BuildConfig.DISCORD_APP_ID != 0L
 
+/** Android 13 and later, in a build with a language besides English. */
+internal fun hasAppLanguage(@Suppress("UNUSED_PARAMETER") model: AppModel) = appLanguages().isNotEmpty()
+
 /**
  * Every setting there is, in the order of the pages. A new row on a page of Settings goes in
  * here too (SettingsIndexTest reads the pages and says which one is missing).
@@ -139,6 +142,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Content, R.string.show_podcasts, "episodes shows hide"),
     SettingEntry(SettingsPage.Content, R.string.tell_releases, "notification alert follow followed subscribed artists album single"),
     SettingEntry(SettingsPage.Content, R.string.found_lately, "new releases followed artists albums", or = R.string.tell_releases),
+    SettingEntry(SettingsPage.Content, R.string.app_language, "translation translated locale menus buttons words", shown = ::hasAppLanguage),
     SettingEntry(SettingsPage.Content, R.string.content_language, "region locale youtube music"),
     SettingEntry(SettingsPage.Content, R.string.content_country, "region location charts youtube music"),
     SettingEntry(SettingsPage.Content, R.string.youtube_links, "share url link music.youtube.com"),

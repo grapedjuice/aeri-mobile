@@ -239,7 +239,8 @@ class YtmServices private constructor(context: Context) {
 
     init {
         watchNetwork(context)
-        val l = context.resources.configuration.locales[0]
+        // The phone's, also where the app has a language of its own.
+        val l = phoneLocale(context)
         api.locale = YtLocale.fromSystem(l.language, l.country, l.script)
         // Before the account is read: that may already ask whether it has Premium.
         resolver.premiumByHand = { playbackPrefs.musicPremium.value }

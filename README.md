@@ -286,12 +286,14 @@ Running the workflow by hand from the Actions tab does a dry run: it builds and 
 - Downloads stay inside the app. They are removed if you uninstall it. With **Save downloads as files** on, new ones are also saved in a folder you choose, and those files stay.
 - No audio goes through the Listen together relay. It only passes along what's playing and where; everyone streams the song themselves. Music on a speaker, TV or computer has to come back to the phone before you start or join a jam.
 - Real glass in the Liquid Glass look needs Android 12 or later. Before that, its bars and sheets are nearly solid.
-- The app's own text is in English. The language and country of what YouTube Music shows can be changed in **Settings › Filters and language**.
+- The app's own text is written in English and [can be translated](TRANSLATING.md). On Android 13 or later you can pick its language in **Settings › Filters and language**, once there is a translation; older versions follow the phone's language. The language and country of what YouTube Music shows are set there too.
 - If the music stops by itself in the background, set Aeri's battery use to **Unrestricted** in Android's app info.
 
 ## Contributing
 
 Found a bug or have an idea? [Open an issue](https://github.com/grapedjuice/aeri-mobile/issues), or chat with us on [Discord](https://discord.gg/wj9ycNgHV6). What's planned is on the [roadmap](https://github.com/grapedjuice/aeri-mobile/discussions/1). For the desktop app, use [its own repository](https://github.com/grapedjuice/aeri).
+
+To put the app in your language, or fix a translation, see [TRANSLATING.md](TRANSLATING.md).
 
 > [!CAUTION]
 > **The lyrics proxy is for Aeri only**

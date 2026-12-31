@@ -163,6 +163,10 @@ internal object Widgets {
     private fun empty(context: Context, material: Boolean): RemoteViews =
         RemoteViews(context.packageName, if (material) R.layout.widget_empty_material else R.layout.widget_empty).apply {
             setOnClickPendingIntent(android.R.id.background, open(context))
+            // Said from here: the launcher would take the layout's words in the phone's language,
+            // not the app's own.
+            setTextViewText(R.id.widget_title, context.getString(R.string.widget_nothing))
+            setTextViewText(R.id.widget_artist, context.getString(R.string.widget_nothing_detail))
             if (material && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) wallpaperBase(this, cover = false)
         }
 
@@ -208,16 +212,19 @@ internal object Widgets {
         v.setInt(R.id.widget_play_back, "setColorFilter", colors.accent)
         v.setInt(R.id.widget_play_icon, "setColorFilter", colors.onAccent)
         v.setImageViewResource(R.id.widget_play_icon, if (now.playing) R.drawable.widget_pause else R.drawable.widget_play)
+        // Every button's words are set from here, to be in the app's own language.
         v.setContentDescription(R.id.widget_play, context.getString(if (now.playing) R.string.pause else R.string.play))
         v.setOnClickPendingIntent(R.id.widget_play, WidgetCommands.press(context, WidgetCommand.Toggle))
 
         v.setViewVisibility(R.id.widget_next, if (look.next) View.VISIBLE else View.GONE)
         v.setInt(R.id.widget_next_icon, "setImageAlpha", if (now.hasNext) 255 else 90)
+        v.setContentDescription(R.id.widget_next, context.getString(R.string.next))
         v.setOnClickPendingIntent(R.id.widget_next, WidgetCommands.press(context, WidgetCommand.Next))
 
         if (look.card) {
             v.setTextViewText(R.id.widget_album, now.album)
             v.setViewVisibility(R.id.widget_album, if (now.album.isEmpty() || !look.album) View.GONE else View.VISIBLE)
+            v.setContentDescription(R.id.widget_previous, context.getString(R.string.previous))
             v.setOnClickPendingIntent(R.id.widget_previous, WidgetCommands.press(context, WidgetCommand.Previous))
             v.setViewVisibility(R.id.widget_like, if (look.like) View.VISIBLE else View.GONE)
             v.setImageViewResource(R.id.widget_like_icon, if (now.liked) PlayerR.drawable.ic_ctl_like_on else PlayerR.drawable.ic_ctl_like)

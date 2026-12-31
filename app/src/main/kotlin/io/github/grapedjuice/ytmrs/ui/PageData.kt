@@ -185,7 +185,12 @@ class OneShot<T>(private val scope: CoroutineScope, private val fetch: suspend (
  * kept for a while, so going back or rotating shows them at once. All calls run on the IO
  * pool; results are published on the main thread.
  */
-class PageData(private val api: InnerTube, private val scope: CoroutineScope) {
+class PageData(
+    private val api: InnerTube,
+    private val scope: CoroutineScope,
+    /** The phone's country, which the app's own language does not change. */
+    private val phoneCountry: () -> String,
+) {
     private val cache = object : LinkedHashMap<String, Any>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Any>?): Boolean = size > 32
     }
@@ -273,7 +278,7 @@ class PageData(private val api: InnerTube, private val scope: CoroutineScope) {
     fun moods(): OneShot<List<MoodGroup>> = cached("moods") { OneShot(scope) { api.moods() } }
 
     /** The charts of the country the phone is set to (the worldwide ones when it has none). */
-    fun charts(): OneShot<Charts> = cached("charts") { OneShot(scope) { api.charts(java.util.Locale.getDefault().country.ifEmpty { null }) } }
+    fun charts(): OneShot<Charts> = cached("charts") { OneShot(scope) { api.charts(phoneCountry().ifEmpty { null }) } }
 
     fun newReleases(): OneShot<List<Card>> = cached("new") { OneShot(scope) { api.newReleases() } }
 }

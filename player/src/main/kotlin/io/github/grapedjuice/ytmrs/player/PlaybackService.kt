@@ -3,6 +3,7 @@ package io.github.grapedjuice.ytmrs.player
 import android.app.ActivityManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -13,6 +14,7 @@ import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.UnknownHostException
 import android.os.Handler
+import android.os.LocaleList
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -66,6 +68,9 @@ class PlaybackService : MediaLibraryService() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var services: YtmServices
     private var radioJob: Job? = null
+
+    /** The languages its words were last said in. */
+    private var locales: LocaleList? = null
 
     /** What runs beside the player, in the order it hears the player's events: a feature adds its own. */
     private var parts: List<PlaybackPart> = emptyList()
@@ -135,6 +140,7 @@ class PlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        locales = resources.configuration.locales
         AppLog.i(TAG, "playback service created")
         val notifications = DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_playback) }
         setMediaNotificationProvider(ComputerNotifications(notifications, ::decidesForeground) { main.post { triggerNotificationUpdate() } })
@@ -269,6 +275,17 @@ class PlaybackService : MediaLibraryService() {
             buttons.attach(it, scope)
             car.attach(it)
         }
+    }
+
+    /** Another language: the notification's buttons and words are said again, without touching playback. */
+    @OptIn(UnstableApi::class)
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.locales == locales) return
+        locales = newConfig.locales
+        buttons.repaintSoon()
+        // After the buttons, which are drawn on the main thread's next turn.
+        main.post { triggerNotificationUpdate() }
     }
 
     /**

@@ -234,7 +234,7 @@ class WholePlayTest {
             }
             Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(200).message("").body(answer.toResponseBody("text/plain".toMediaType())).build()
         }.build()
-        val all = withTimeout(30_000) { PageData(InnerTube(client), this@runBlocking).playlist("PLendless").loadAll() }
+        val all = withTimeout(30_000) { PageData(InnerTube(client), this@runBlocking) { "US" }.playlist("PLendless").loadAll() }
         assertTrue(all.complete)
         assertEquals(listOf("a"), all.items.map { it.id })
         assertEquals(InnerTube.MAX_PLAYLIST_PAGES, later)

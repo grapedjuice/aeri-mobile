@@ -19,6 +19,7 @@ import io.github.grapedjuice.ytmrs.innertube.Unavailable
 import io.github.grapedjuice.ytmrs.innertube.songsWithIds
 import io.github.grapedjuice.ytmrs.player.SmartDownloads
 import io.github.grapedjuice.ytmrs.player.YtmServices
+import io.github.grapedjuice.ytmrs.player.phoneLocale
 import io.github.grapedjuice.ytmrs.player.transfer.Importer
 import io.github.grapedjuice.ytmrs.ui.home.HomeArrival
 import io.github.grapedjuice.ytmrs.ui.home.HomeMore
@@ -159,7 +160,7 @@ class AppModel private constructor(context: Context) {
     /** The tabs and their back stacks. */
     val nav = Nav()
     /** Album, playlist, artist and browse pages. */
-    val pages = PageData(api, scope)
+    val pages = PageData(api, scope) { phoneLocale(context).country }
     /** What Search opens with, next to the recent searches. */
     internal val searchMemory = SearchMemory(context, services, pages, scope).also { nav.opened = it::note }
     /** The tip at the top of Settings. */

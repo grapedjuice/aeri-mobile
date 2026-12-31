@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.ui.settings
 
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -28,7 +29,7 @@ internal val contentSection = SettingsSection(
 ) { ContentPage(it) }
 
 @Composable
-private fun ContentPage(model: AppModel) {
+internal fun ContentPage(model: AppModel, languages: List<AppLanguage> = remember { appLanguages() }) {
     val ui = LocalUi.current
     val content = model.contentPrefs
     val prefs = model.services.playbackPrefs
@@ -59,6 +60,10 @@ private fun ContentPage(model: AppModel) {
         }
         ReleasesGroup(model)
         Group(stringResource(R.string.grp_region)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && languages.isNotEmpty()) {
+                AppLanguageRow(languages)
+                Divider()
+            }
             NavRow(Icons.Languages, stringResource(R.string.content_language), if (language.isEmpty()) "$phone · ${languageName(sys.hl)}" else languageName(language)) {
                 val codes = listOf("") + ContentPrefs.LANGUAGES
                 ui.openChoice(
@@ -73,7 +78,7 @@ private fun ContentPage(model: AppModel) {
                 )
             }
         }
-        Note(stringResource(R.string.region_note))
+        Note(stringResource(if (languages.isEmpty()) R.string.region_note else R.string.region_note_app_language))
         Group(stringResource(R.string.grp_sharing)) {
             val ytLinks by prefs.youtubeLinks.collectAsState()
             Toggle(stringResource(R.string.youtube_links), stringResource(R.string.youtube_links_detail), ytLinks) { prefs.setYoutubeLinks(it) }
