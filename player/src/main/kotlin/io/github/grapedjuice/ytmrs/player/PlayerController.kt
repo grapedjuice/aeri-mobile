@@ -450,13 +450,38 @@ class PlayerController(context: Context) {
             c.play()
             return
         }
-        startRadio(track, startMs)
+        playWithRadio(track, startMs)
     }
 
-    /** Plays [track] now (from [startMs] in it) with its radio after it, in the queue's place (Start radio). */
-    fun startRadio(track: Track, startMs: Long = 0) {
-        if (away.on) return away.play(track, startMs)
+    /** Start radio: [track] plays with its radio after it, in the queue's place. The song playing goes on where it is ([radioInPlace]). */
+    fun startRadio(track: Track) {
+        if (away.on) return away.play(track, 0)
         if (guest) return services.jam.request(io.github.grapedjuice.ytmrs.jam.Cmd.Add(track))
+        if (!radioInPlace(track)) playWithRadio(track, 0)
+    }
+
+    /**
+     * Whether [track] is the song this phone's own player is on, so that its radio can take the
+     * place of the rest of the queue without a break in it. Not an upload, which has no radio.
+     */
+    fun goesOnWithRadio(track: Track): Boolean =
+        !away.on && !guest && !track.uploaded && controller?.currentMediaItem?.goesBy(track.id) == true
+
+    /**
+     * Starts the radio of [track] while it plays on, as the notification's Radio does; paused, it
+     * plays from where it was. False, and nothing is done, when it is not the current song or
+     * there is no network to get a radio with.
+     */
+    fun radioInPlace(track: Track): Boolean {
+        if (!goesOnWithRadio(track) || !services.online.value) return false
+        val c = controller ?: return false
+        c.sendCustomCommand(SessionCommand(SessionActions.RADIO, Bundle.EMPTY), Bundle.EMPTY)
+        c.playOn()
+        return true
+    }
+
+    /** Plays [track] from [startMs] in it, with its radio after it, in the queue's place. */
+    private fun playWithRadio(track: Track, startMs: Long) {
         // An episode has no radio after it: it plays from its show.
         services.queueSettings.source.value = track.show?.let { PlaySource(SourceKind.Playlist, it.name, it.id) } ?: PlaySource(SourceKind.Radio, track.title)
         services.hidden.playing(emptyList(), null)

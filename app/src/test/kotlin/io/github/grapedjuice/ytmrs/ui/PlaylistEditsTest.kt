@@ -101,6 +101,18 @@ class PlaylistEditsTest {
     }
 
     @Test
+    fun loadedAgainTheListHasTheEditsStillWaiting() {
+        val gone = remove('b')
+        val moved = move('e', 0)
+        shown = edits.reloaded("abcdefg".toList()).joinToString("")
+        assertEquals("eacdfg", shown)
+        edits.done(moved)
+        refused(gone)
+        assertEquals("eabcdfg", shown)
+        assertEquals("ab", edits.reloaded("ab".toList()).joinToString(""))
+    }
+
+    @Test
     fun aMoveNextToASongThatIsGoneKeepsItsPlace() {
         // b goes before e, then e is taken out; the first edit (c out) is refused.
         val gone = remove('c')

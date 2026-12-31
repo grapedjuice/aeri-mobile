@@ -64,8 +64,7 @@ internal val songMenuItems: List<SongMenuItem> = listOf(
     SongMenuItem(80, MenuPart.Go, show = { _, track, _ -> !track.episode }) { ui, track, _ ->
         MenuItem(Icons.Radio, stringResource(R.string.start_radio)) {
             ui.closeSheet()
-            ui.player.play(track)
-            ui.toast(ui.string(R.string.toast_radio, track.title))
+            ui.startRadio(track)
         }
     },
     SongMenuItem(90, MenuPart.Away, show = { _, track, _ -> track.artists.isNotEmpty() && !track.episode }) { ui, track, _ ->

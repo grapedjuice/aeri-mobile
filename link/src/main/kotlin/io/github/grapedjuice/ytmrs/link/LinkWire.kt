@@ -34,8 +34,11 @@ object LinkCaps {
     /** Each shows and controls what the other plays, not only the phone the computer. Of no use without [REMOTE] and [PLAY]. */
     const val CONTROL = "control"
 
+    /** The computer says the speed and effects it plays with ([LinkState.effects]), and the phone can change them. */
+    const val EFFECTS = "effects"
+
     /** Those that are no kind that syncs. */
-    val FEATURES = setOf(REMOTE, PLAY, COME, SPEED, CONTROL)
+    val FEATURES = setOf(REMOTE, PLAY, COME, SPEED, CONTROL, EFFECTS)
 
     // What syncs: the name of each is its kind's as well.
     const val SOUND = "sound"
@@ -62,6 +65,20 @@ enum class LinkRepeat(val wire: String) {
         fun known(wire: String?): LinkRepeat? = entries.firstOrNull { it.wire == wire }
     }
 }
+
+/** The computer's speed and effects, as they are set there. */
+data class LinkEffects(
+    val speed: Float = 1f,
+    /** The pitch stays as the speed changes. How low [transpose] can go hangs on it. */
+    val keepPitch: Boolean = true,
+    /** In semitones. */
+    val transpose: Int = 0,
+    /** 0 to 100, as [reverb]. */
+    val bass: Int = 0,
+    val reverb: Int = 0,
+    /** The reverb's room, by the name both apps save it under. */
+    val room: String = "room",
+)
 
 /** What the computer plays, as it says, or this phone. [pos] is where it was when it was sent. */
 data class LinkState(
@@ -90,6 +107,8 @@ data class LinkState(
     val cmd: Long = 0,
     /** How fast it plays. An older computer does not say, and puts the phone right instead. */
     val speed: Float = 1f,
+    /** Null when it does not say: it is an older one, or has them switched off. */
+    val effects: LinkEffects? = null,
 )
 
 /** What the phone asks the computer to do, or the computer the phone. */
@@ -113,6 +132,25 @@ sealed interface LinkCmd {
     /** [to] is the song's place once it has moved. */
     data class Move(val from: Int, val to: Int, val id: String) : LinkCmd
     data class Add(val track: Track, val next: Boolean) : LinkCmd
+
+    /** Sets those that are not null. Only the phone asks for it. */
+    data class Effects(
+        val speed: Float? = null, val transpose: Int? = null, val bass: Int? = null, val reverb: Int? = null, val room: String? = null,
+    ) : LinkCmd {
+        /** Both in one, [later] over this. */
+        operator fun plus(later: Effects) =
+            Effects(later.speed ?: speed, later.transpose ?: transpose, later.bass ?: bass, later.reverb ?: reverb, later.room ?: room)
+
+        /** What [e] comes to with it. */
+        fun on(e: LinkEffects): LinkEffects = e.copy(
+            speed = speed ?: e.speed, transpose = transpose ?: e.transpose, bass = bass ?: e.bass, reverb = reverb ?: e.reverb, room = room ?: e.room,
+        )
+
+        companion object {
+            /** All of it back to normal. The room is a taste, and stays. */
+            val NORMAL = Effects(speed = 1f, transpose = 0, bass = 0, reverb = 0)
+        }
+    }
 }
 
 /** A queue handed over, in the order it plays. */
@@ -200,6 +238,9 @@ object LinkWire {
 
     /** How fast a computer can play. */
     private val SPEEDS = 0.5..2.0
+
+    /** How far it can transpose, in semitones either way. */
+    private const val OCTAVE = 12
 
     private const val NAME_MAX = 40
     private const val TITLE_MAX = 200
@@ -297,6 +338,14 @@ object LinkWire {
                 put("k", "add")
                 put("track", JamWire.encodeTrack(cmd.track))
                 put("next", cmd.next)
+            }
+            is LinkCmd.Effects -> {
+                put("k", "effects")
+                cmd.speed?.let { put("speed", hundredths(it).coerceIn(SPEEDS)) }
+                cmd.transpose?.let { put("transpose", it.coerceIn(-OCTAVE, OCTAVE)) }
+                cmd.bass?.let { put("bass", it.coerceIn(0, 100)) }
+                cmd.reverb?.let { put("reverb", it.coerceIn(0, 100)) }
+                cmd.room?.let { put("room", it) }
             }
         }
     }
@@ -554,6 +603,16 @@ object LinkWire {
         queue = o["queue"].long ?: 0,
         cmd = o["cmd"].long ?: 0,
         speed = o["speed"].double?.toFloat()?.takeIf { it in 0.1f..10f } ?: 1f,
+        effects = (o["effects"] as? JsonObject)?.let(::effects),
+    )
+
+    private fun effects(o: JsonObject) = LinkEffects(
+        speed = o["speed"].double?.takeIf { it in SPEEDS }?.toFloat() ?: 1f,
+        keepPitch = o["keep_pitch"].bool ?: true,
+        transpose = o["transpose"].long?.coerceIn(-OCTAVE.toLong(), OCTAVE.toLong())?.toInt() ?: 0,
+        bass = o["bass"].long?.coerceIn(0, 100)?.toInt() ?: 0,
+        reverb = o["reverb"].long?.coerceIn(0, 100)?.toInt() ?: 0,
+        room = o["room"].str ?: "room",
     )
 
     private fun given(o: JsonObject): LinkIn.Give? = o["re"].long?.let { re -> handed(o, BEFORE + AFTER + 1)?.let { LinkIn.Give(re, it) } }

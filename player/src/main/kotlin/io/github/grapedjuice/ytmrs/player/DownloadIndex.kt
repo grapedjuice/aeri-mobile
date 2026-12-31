@@ -187,9 +187,11 @@ class DownloadIndex(path: () -> File) {
 
     fun add(track: Track, listId: String?, now: Long, auto: Boolean = false) = change { DownloadsJson.put(it, Downloaded(track, now, listId, auto = auto)) }
 
-    /** The songs [ids] are the listener's own from now on. */
-    fun own(ids: Set<String>) = whenLoaded { all ->
-        if (all.any { it.auto && it.id in ids }) change { DownloadsJson.own(it, ids) }
+    /** The songs [ids] are the listener's own from now on. [became]: each that wasn't, once it is. */
+    fun own(ids: Set<String>, became: (String) -> Unit = {}) = whenLoaded { all ->
+        val new = all.filter { it.auto && it.id in ids }
+        if (new.isNotEmpty()) change { DownloadsJson.own(it, ids) }
+        new.forEach { became(it.id) }
     }
 
     fun finish(id: String, mime: String, size: Long, loudnessDb: Float?, from: String? = null, song: Track? = null) =

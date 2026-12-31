@@ -110,6 +110,9 @@ internal fun AppEffects(model: AppModel, player: PlayerController, ui: Ui) {
     // Whatever any other part of the app has to say.
     LaunchedEffect(Unit) { ui.toasts.follow(model.notices, ui.context) }
 
+    // Many songs joined a playlist kept downloaded: asked about first.
+    LaunchedEffect(Unit) { ui.askJoined() }
+
     // Something was played in place of a queue with songs the person had added: it can come back.
     LaunchedEffect(Unit) {
         val last = model.services.lastQueue

@@ -27,13 +27,13 @@ internal data class ClipSong(val track: Track, val artwork: String?)
 internal data class ClipRules(val allowed: Boolean, val wifiOnly: Boolean)
 
 /**
- * What a clip for [track] is looked up by, or null when there is none to look for: uploads and
- * episodes have none, nor has a video without an album. A song's album may still be missing.
+ * What a clip for [track] is looked up by, or null when there is none to look for: episodes have
+ * none, nor has a video without an album. A song's album may still be missing.
  */
 internal fun clipFor(track: Track): CoverSong? {
     val artist = track.artists.firstOrNull()?.name
     val album = track.album?.name?.takeIf { it.isNotBlank() }
-    if (track.uploaded || track.episode || track.title.isBlank() || artist.isNullOrBlank()) return null
+    if (track.episode || track.title.isBlank() || artist.isNullOrBlank()) return null
     if (track.video && album == null) return null
     return CoverSong(track.id, track.title, artist, album)
 }

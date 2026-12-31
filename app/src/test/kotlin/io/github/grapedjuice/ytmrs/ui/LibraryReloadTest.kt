@@ -15,6 +15,7 @@ import io.github.grapedjuice.ytmrs.innertube.Uploads
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -818,6 +819,50 @@ class LibraryReloadTest {
         assertEquals(setOf("two-first-liked"), likes.onAccount.value)
     }
 
+    // ------------------------------------------------------------------ a playlist's page
+
+    private fun songsOf(page: PagedSource<*, Track>) = (page.state.value as? Load.Ready)?.value?.items?.map { it.id }
+
+    /** A check of the playlists kept downloaded found new songs, or one was added from its own page. */
+    @Test
+    fun aPlaylistOnScreenLoadsAgainInPlace() {
+        openLoaded()
+        server.songs = listOf("a", "b", "c")
+        val page = model.pages.playlist("PLroad")
+        val screen = CoroutineScope(Dispatchers.Unconfined)
+        screen.launch { page.state.collect {} }
+        until("The playlist did not load") { songsOf(page) == listOf("a", "b", "c") }
+
+        server.songs = listOf("a", "b", "c", "d")
+        server.hold("road/one")
+        val again = started(scopeOf(model)) { model.editor.refresh("PLroad") }
+        until("It was not asked for again") { server.times("road/one") == 2 }
+        assertEquals("It went off the screen", listOf("a", "b", "c"), songsOf(page))
+        // Taken out meanwhile, with an answer on its way that still has it.
+        val removal = started(scopeOf(model)) { model.editor.remove("PLroad", Track("a", "A")) {} }
+        assertEquals(listOf("b", "c"), songsOf(page))
+        server.release("road/one")
+        ended(again + removal)
+        assertEquals(listOf("b", "c", "d"), songsOf(page))
+        assertEquals("The removal was not sent", 1, server.times("edit/one"))
+
+        // The page still is the one that edits go to.
+        ended(started(scopeOf(model)) { model.editor.remove("PLroad", Track("d", "D")) {} })
+        assertEquals(listOf("b", "c"), songsOf(page))
+        assertEquals(2, server.times("edit/one"))
+
+        server.refused += "road"
+        ended(started(scopeOf(model)) { model.editor.refresh("PLroad") })
+        assertEquals("A failed try took the list away", listOf("b", "c"), songsOf(page))
+
+        // Closed, it loads when it is next opened.
+        screen.cancel()
+        val asked = server.times("road/one")
+        model.editor.refresh("PLroad")
+        assertEquals(asked, server.times("road/one"))
+        assertTrue(model.pages.playlist("PLroad") !== page)
+    }
+
     @Test
     fun aSavedSessionReadLateKeepsTheLikedIds() {
         open(signedIn = false)
@@ -933,6 +978,7 @@ internal class MadeUpServer : Interceptor {
     @Volatile var offline = false
     @Volatile var extraPages = 0
     @Volatile var edition = "first"
+    @Volatile var songs = emptyList<String>()
 
     private val gates = ConcurrentHashMap<String, CountDownLatch>()
 
@@ -992,12 +1038,14 @@ internal class MadeUpServer : Interceptor {
     private fun part(path: String, body: String): String? = when {
         path.endsWith("/next") && "one-first-liked" in body -> "lookup"
         path.endsWith("/like/dislike") -> "dislike"
+        path.endsWith("/edit_playlist") -> "edit"
         path.endsWith("/like/like") || path.endsWith("/like/removelike") -> "like"
         path.endsWith("/delete_privately_owned_entity") -> "delete " + body.substringAfter("\"entityId\":\"").substringBefore('"')
         !path.endsWith("/browse") -> null
         "4qmFsgIrEhdGRW11c2ljX2xpa2VkX3BsYXlsaXN0cx" in body -> "playlists"
         "4qmFsgIoEhRGRW11c2ljX2xpa2VkX2FsYnVtcx" in body -> "albums"
         "\"VLLM\"" in body -> "liked"
+        "\"VLPLroad\"" in body -> "road"
         "liked-more" in body -> "more"
         "\"FEmusic_library_corpus_artists\"" in body -> "artists"
         "\"FEmusic_history\"" in body -> "history"
@@ -1013,6 +1061,9 @@ internal class MadeUpServer : Interceptor {
         return when (part) {
             "lookup" -> """{"playerOverlays":{"playerOverlayRenderer":{"actions":[{"likeButtonRenderer":{"target":{"videoId":"one-first-liked"},"likeStatus":"INDIFFERENT"}}]}}}"""
             "more" -> """{"continuationContents":{"musicPlaylistShelfContinuation":{"contents":[${row("$id-liked")},${row("$id-last")}]}}}"""
+            "road" -> """{"contents":{"twoColumnBrowseResultsRenderer":{""" +
+                tabs("""{"musicResponsiveHeaderRenderer":{"title":${runs("Road trip")}}}""") +
+                ""","secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"contents":[${songs.joinToString(",", transform = ::row)}]}}]}}}}}"""
             "liked" -> """{"contents":{"twoColumnBrowseResultsRenderer":{""" +
                 tabs("""{"musicResponsiveHeaderRenderer":{"title":${runs("Liked Music")}}}""") +
                 ""","secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"contents":[${row("$id-liked")}]$next}}]}}}}}"""

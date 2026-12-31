@@ -132,9 +132,9 @@ internal fun nextRepeatMode(mode: Int): Int = when (mode) {
 }
 
 /**
- * Radio, from the notification: the song plays on without a break, and its radio takes the place
- * of the rest of the queue, after songs the person added. Offline there is no radio to get, so
- * the queue stays as it is.
+ * Radio, from the notification or in the app ([PlayerController.radioInPlace]): the song plays on
+ * without a break, and its radio takes the place of the rest of the queue, after songs the person
+ * added. Offline there is no radio to get, so the queue stays as it is.
  */
 private fun startRadioInPlace(player: Player, services: YtmServices, controls: ServiceControls) {
     val item = player.currentMediaItem ?: return

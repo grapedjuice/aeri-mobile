@@ -66,6 +66,7 @@ class SettingsIndexTest {
         "HeadphonesPage.kt" to listOf("h.name"), // headphone_presets
         "LicensesPage.kt" to listOf("Icons.Shield"), // licenses: the license texts' rows
         "OwnPresets.kt" to listOf("p.name"), // save_preset
+        "StoragePage.kt" to listOf("name"), // download_files
         "UpdatesGroup.kt" to listOf("if (new != null) stringResource(R.string.update_name"), // check_for_updates
     )
 

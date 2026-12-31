@@ -7,6 +7,11 @@
     <string name="reverb_detail">Songs sound as if played in a room or a hall. Only you hear it: downloads don\'t get it.</string>
     <string name="less_reverb">Less reverb</string>
     <string name="more_reverb">More reverb</string>
+    <string name="less_bass">Less bass</string>
+    <string name="more_bass">More bass</string>
+    <!-- On that sheet while a computer plays; %1$s is the computer's name -->
+    <string name="computer_effects_detail">Changes how it sounds on %1$s. Your phone\'s own sound stays as it is.</string>
+    <string name="computer_effects_jam">Back to normal on %1$s while it\'s in a jam, so everyone hears the same song.</string>
     <string name="room_room">Room</string>
     <string name="room_hall">Hall</string>
     <string name="room_big_hall">Big hall</string>

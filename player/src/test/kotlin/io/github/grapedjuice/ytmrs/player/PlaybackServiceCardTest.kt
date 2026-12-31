@@ -206,33 +206,26 @@ class PlaybackServiceCardTest {
 
     @Test
     fun `picking a computer that plays puts its card up in the foreground`() {
-        phone.playsThere()
-        settle()
-        assertTrue(cardOf() === computer!!.session)
+        cardUp()
         assertEquals("Song", notifications.single().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertTrue(inForeground)
         phone.pick(null)
-        settle()
-        assertTrue(notifications.none { it.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() == "Song" }, "$notifications")
+        until("the computer's card to go") { notifications.none { it.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() == "Song" } }
         assertEquals(emptyList<String>(), phone.sent)
     }
 
     @Test
     fun `the phone's own music takes the notification, and gives it back when paused`() {
-        phone.playsThere()
-        settle()
+        cardUp()
         phonePlaysSilence()
-        assertTrue(cardOf() === own)
+        until("the phone's card") { showing(own) }
         own.player.pause()
-        settle()
-        assertTrue(cardOf() === computer!!.session)
+        until("the computer's card again") { showing(computer?.session) }
         assertEquals(emptyList<String>(), phone.sent)
     }
 
     @Test
     fun `swiped away in recents while the computer plays, the card stays`() {
-        phone.playsThere()
-        settle()
+        cardUp()
         service.onTaskRemoved(null)
         settle()
         assertTrue(cardOf() === computer!!.session)
@@ -256,15 +249,12 @@ class PlaybackServiceCardTest {
     @Test
     fun `swiped away with a card that no longer holds, it goes and the computer is not paused`() {
         phone.playsThere(LinkedPhone.SONG.copy(playing = false))
+        until("the computer's card") { showing(computer?.session) && inForeground }
         phone.pass(11 * 60_000L)
-        settle()
+        until("the hold to end") { !computer!!.holds }
         assertTrue(computer!!.shown)
-        assertFalse(computer!!.holds)
         service.onTaskRemoved(null)
-        settle()
-        assertFalse(computer!!.shown)
-        assertTrue(shadowOf(service).isStoppedBySelf)
-        assertTrue(notifications.isEmpty(), "$notifications")
+        until("the card to go") { !computer!!.shown && notifications.isEmpty() && shadowOf(service).isStoppedBySelf }
         assertEquals(emptyList<String>(), phone.sent)
         destroy()
         assertEquals(emptyList<String>(), phone.sent)
@@ -275,12 +265,9 @@ class PlaybackServiceCardTest {
         // Read first, or the first load could write the old value over the new one.
         runBlocking { phone.services.playbackPrefs.loaded.await() }
         phone.services.playbackPrefs.setStopWhenClosed(true)
-        phone.playsThere()
-        settle()
+        cardUp()
         service.onTaskRemoved(null)
-        settle()
-        assertTrue(shadowOf(service).isStoppedBySelf)
-        assertTrue(notifications.isEmpty(), "$notifications")
+        until("the card to go") { notifications.isEmpty() && shadowOf(service).isStoppedBySelf }
         assertEquals(emptyList<String>(), phone.sent)
         destroy()
         assertTrue(notifications.isEmpty(), "$notifications")

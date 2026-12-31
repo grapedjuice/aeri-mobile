@@ -65,7 +65,7 @@ class Backups private constructor(context: Context) {
     private val app = context.applicationContext
     private val disk = Dispatchers.IO.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + disk)
-    private val prefs by lazy { app.getSharedPreferences("backup", Context.MODE_PRIVATE) }
+    private val prefs by lazy { prefsOf(app) }
     private val store by lazy { storeFor(app) }
     private val places by lazy { placesOf(app) }
 
@@ -191,26 +191,20 @@ class Backups private constructor(context: Context) {
     /** Turns automatic backups on, into the folder [tree] picked in Android's picker, and makes the first one. */
     fun automaticTo(tree: Uri) {
         scope.launch {
-            val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             val old = prefs.getString(FOLDER, null)
             try {
-                app.contentResolver.takePersistableUriPermission(tree, both)
+                app.contentResolver.takePersistableUriPermission(tree, FOLDER_ACCESS)
             } catch (_: SecurityException) {
                 _auto.value = _auto.value.copy(problem = BackupProblem.Unreachable)
                 return@launch
             }
-            if (old != null && old != tree.toString()) {
-                try {
-                    app.contentResolver.releasePersistableUriPermission(Uri.parse(old), both)
-                } catch (_: SecurityException) {
-                }
-            }
             prefs.edit {
                 putBoolean(ON, true).putString(FOLDER, tree.toString())
-                putString(FOLDER_NAME, BackupFolder(app, tree).name() ?: tree.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':'))
+                putString(FOLDER_NAME, BackupFolder(app, tree).shownName())
                 // A folder that has none yet gets one now.
                 if (old != tree.toString()) remove(LAST).remove(TRIED).remove(PROBLEM)
             }
+            if (old != null) letGoOfFolder(app, old)
             show()
             makeDue()
         }
@@ -314,6 +308,11 @@ class Backups private constructor(context: Context) {
         fun get(context: Context): Backups = instance ?: synchronized(this) {
             instance ?: Backups(context.applicationContext).also { instance = it }
         }
+
+        private fun prefsOf(app: Context) = app.getSharedPreferences("backup", Context.MODE_PRIVATE)
+
+        /** The folder automatic backups go in, on or not. */
+        internal fun folder(app: Context): String? = prefsOf(app).getString(FOLDER, null)
 
         /** Kept out of Android's own backups. */
         private fun placesOf(app: Context) = RestorePlaces(File(app.noBackupFilesDir, "restore"))

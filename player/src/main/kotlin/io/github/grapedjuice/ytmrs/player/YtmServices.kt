@@ -92,6 +92,9 @@ class YtmServices private constructor(context: Context) {
     /** Songs downloaded for offline play. */
     val offline: Offline = Offline(context, this)
 
+    /** Copies of them as files, in a folder of the listener's. */
+    val downloadFiles: DownloadFiles = DownloadFiles(context, this)
+
     /** The listener's library, when the app gave one ([libraryOf]). */
     val library: AppLibrary? by lazy { libraryOf?.invoke(context) }
 

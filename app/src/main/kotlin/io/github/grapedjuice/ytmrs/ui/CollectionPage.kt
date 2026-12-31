@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -219,8 +218,8 @@ fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
         val p = paged ?: return@LaunchedEffect
         if (route.id == "LM" || io.github.grapedjuice.ytmrs.innertube.isEndlessMix(route.id)) return@LaunchedEffect
         val by = p.head.owners.joinToString(", ") { it.name }
-        val all = if (p.token == null) p.items.map { it.id } else emptyList()
-        ui.offline.seenLists(listOf(DownloadedList(route.id, if (show) SavedKind.Podcast else SavedKind.Playlist, p.head.title, by, p.head.thumbs, all)))
+        val all = if (p.token == null) p.items else emptyList()
+        ui.offline.seenLists(listOf(DownloadedList(route.id, if (show) SavedKind.Podcast else SavedKind.Playlist, p.head.title, by, p.head.thumbs, all.map { it.id })), all)
     }
     // An artist's songs in the account's library, from their page: only the account sees it.
     val library = isLibraryArtist(route.id)
@@ -276,6 +275,9 @@ fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
             pin = pin.takeIf { !library },
         )
     }
+    // One kept downloaded that is gone (deleted, or private now) can still be let go of.
+    val records by ui.offline.lists.entries.collectAsState()
+    val letGo = remember(records) { ui.offline.lists.kept(route.id)?.let { ui.keepAction(it.id, null, enabled = true) } }
     // A mix has no end: there is no whole of it to wait for.
     val whole: (suspend () -> Whole<Track>)? = remember(src) { if (io.github.grapedjuice.ytmrs.innertube.isEndlessMix(route.id)) null else suspend { src.loadAll() } }
     val covers by ui.editor.covers.collectAsState()
@@ -283,7 +285,7 @@ fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
         entry, route.title.orEmpty(), covers[route.id.removePrefix("VL")] ?: route.thumbs, c, if (kept != null) Load.Ready(Unit) else load,
         hasMore = paged?.token != null, failedMore = paged?.failed == true, busy = paged?.busy == true,
         // The downloaded copy, when that is what shows, is all there is to play.
-        onMore = { src.more() }, onRetry = { src.load() }, whole = whole.takeIf { kept == null },
+        onMore = { src.more() }, onRetry = { src.load() }, whole = whole.takeIf { kept == null }, whileFailed = letGo,
     )
 }
 
@@ -305,6 +307,8 @@ fun CollectionScreen(
     preview: Boolean = false,
     /** Every song of a list that loads in pages as it is scrolled, for Play and Shuffle; null where [given] has them all. */
     whole: (suspend () -> Whole<Track>)? = null,
+    /** What the menu has while there is no page: it did not load. */
+    whileFailed: Action? = null,
 ) {
     val ui = LocalUi.current
     val filters = LocalContentFilter.current
@@ -496,11 +500,7 @@ fun CollectionScreen(
                                         t, isNow,
                                         onClick = { playRow(i) },
                                         lead = if (c.numbered) Lead.Number(t.trackNr ?: (i + 1)) else Lead.Cover,
-                                        sub = when {
-                                            c.numbered -> linkedText(t.artistLine, t.artists)
-                                            c.episodes -> episodeLine(t, c.source.browseId)
-                                            else -> null
-                                        },
+                                        sub = if (c.episodes) episodeLine(t, c.source.browseId) else null,
                                         menuTrack = if (isNow && now != null) now else t,
                                         dimmed = filter.dims(t),
                                         pick = pick(i),
@@ -548,7 +548,8 @@ fun CollectionScreen(
             if (tools) ToolsWash(list, barPx) { toolsPx }
             GlassHeader(
                 title, scrolled, collapsed, onBack = { ui.nav.pop() },
-                onMore = c?.takeUnless { partial }?.let { cc -> { ui.openActions(collectionMenu(ui, cc.copy(tracks = shown.songs), play, radio) { picks.start() }) } },
+                onMore = c?.takeUnless { partial }?.let { cc -> { ui.openActions(collectionMenu(ui, cc.copy(tracks = shown.songs), play, radio) { picks.start() }) } }
+                    ?: whileFailed?.takeIf { load is Load.Failed }?.let { a -> { ui.openActions(ActionMenu(title, "", thumbs, round = false, listOf(a))) } },
                 underClock = underClock,
                 cover = { m ->
                     val art = c?.art
@@ -594,7 +595,7 @@ private fun startRadio(ui: Ui, mix: String?, first: Track?, name: String) {
 
 /**
  * The page's ⋮ menu: the same as a card's long press (Play, Shuffle, Play next and Add to queue on
- * top, then Go to artist, Start radio, Download, Select songs, Export, Share), with the page's own ([Collection.extra]).
+ * top, then Go to artist, Start radio, Download, Keep downloaded, Select songs, Export, Share), with the page's own ([Collection.extra]).
  */
 private fun collectionMenu(ui: Ui, c: Collection, play: (Boolean) -> Unit, radio: () -> Unit, select: () -> Unit): ActionMenu {
     val any = c.tracks.isNotEmpty()
@@ -613,7 +614,8 @@ private fun collectionMenu(ui: Ui, c: Collection, play: (Boolean) -> Unit, radio
                 Action(Icons.User, ui.string(R.string.go_to_artist), part = MenuPart.Go) { routeFor(a)?.let { ui.go(it) } }
             },
             if (!c.episodes && !c.downloadsOnly) Action(Icons.Radio, ui.string(R.string.start_radio), part = MenuPart.Go) { radio() } else null,
-            c.download?.let { d -> Action(Icons.Download, ui.string(R.string.download), enabled = any) { ui.downloadAll(d.listId, d.card, d.all) } },
+            c.download?.let { d -> Action(Icons.Download, ui.string(R.string.download), enabled = any) { ui.downloadAll(d.listId, d.card, all = d.all) } },
+            ui.keepAction(c.source.browseId, c.download, enabled = any),
             selectAction(ui, any, select),
             c.pin?.let { ui.pinAction(it) },
             // Every song in the list's own order, however it is looked at now.
@@ -814,7 +816,7 @@ private fun DownloadButton(c: Collection, d: Downloadable) {
         when {
             p.active > 0 -> ui.cancelDownloads(p.ids)
             p.all -> ui.removeDownloads(p.ids, d.removeBody ?: ui.string(R.string.remove_downloads_body, c.title))
-            else -> ui.downloadAll(d.listId, d.card, d.all)
+            else -> ui.downloadAll(d.listId, d.card, all = d.all)
         }
     }
     HeadButton(label, action, enabled = c.tracks.isNotEmpty(), tap) {
@@ -875,10 +877,9 @@ fun Description(text: String) {
 
 /** The line under an episode on [page], a list of them: its show, unless the page is that show's, when it came out and how long it is. */
 @Composable
-private fun episodeLine(t: Track, page: String?): AnnotatedString {
+private fun episodeLine(t: Track, page: String?): String {
     val by = t.artistLine.takeIf { it.isNotEmpty() && (page == null || t.show?.id != page) }
-    val line = listOfNotNull(by, t.published, t.duration?.takeIf { it > 0 }?.let { durationWords(it) }).joinToString(" · ")
-    return linkedText(line, if (by != null) t.artists else emptyList())
+    return listOfNotNull(by, t.published, t.duration?.takeIf { it > 0 }?.let { durationWords(it) }).joinToString(" · ")
 }
 
 /** "1 hr 5 min" or "36 min". */

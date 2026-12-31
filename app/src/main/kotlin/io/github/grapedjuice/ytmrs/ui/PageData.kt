@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** A list that loads in pages: what came with the first page ([head]), the items so far, and the token for more. */
@@ -48,6 +50,12 @@ class PagedSource<H, I>(
     private val _state = MutableStateFlow<Load<Paged<H, I>>>(Load.Loading)
     val state: StateFlow<Load<Paged<H, I>>> = _state.asStateFlow()
 
+    /** Whether it is on screen now. */
+    val shown: Boolean get() = _state.subscriptionCount.value > 0
+
+    /** Pages come one at a time: one asked for before a [reload] is no part of the list after it. */
+    private val turn = Mutex()
+
     init {
         load()
     }
@@ -70,25 +78,55 @@ class PagedSource<H, I>(
         _state.update { s -> if (s is Load.Ready) Load.Ready(f(s.value)) else s }
     }
 
+    /**
+     * Loads it again while it stays as it is on screen: as far as it was loaded, with [change] made on
+     * what came. When that fails, it stays as it was.
+     */
+    suspend fun reload(change: (Paged<H, I>) -> Paged<H, I>) = turn.withLock {
+        val had = (_state.value as? Load.Ready)?.value?.items?.size ?: return@withLock
+        try {
+            var p = withContext(Dispatchers.IO) { first() }
+            while (p.items.size < had && !p.failed) {
+                val token = p.token ?: break
+                p = try {
+                    val (items, nextToken) = withContext(Dispatchers.IO) { next(token) }
+                    p.copy(items = p.items + items, token = nextToken.takeIf { items.isNotEmpty() || it != token })
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    p.copy(failed = true)
+                }
+            }
+            _state.value = Load.Ready(change(p))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
     /** The next page, unless one is loading or there is none. */
     fun more() {
         val p = (_state.value as? Load.Ready)?.value ?: return
         val token = p.token ?: return
         if (p.busy) return
         _state.value = Load.Ready(p.copy(busy = true, failed = false))
-        scope.launch {
-            try {
-                val (items, nextToken) = withContext(Dispatchers.IO) { next(token) }
-                val now = (_state.value as? Load.Ready)?.value ?: return@launch
-                // A page that brings nothing and the same token would loop: stop there.
-                val stop = items.isEmpty() && nextToken == token
-                _state.value = Load.Ready(now.copy(items = now.items + items, token = if (stop) null else nextToken, busy = false))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                val now = (_state.value as? Load.Ready)?.value ?: return@launch
-                _state.value = Load.Ready(now.copy(busy = false, failed = true))
-            }
+        scope.launch { turn.withLock { loadMore(token) } }
+    }
+
+    private suspend fun loadMore(token: String) {
+        // Loaded again while this waited: the page asks for more of the new list by itself.
+        if ((_state.value as? Load.Ready)?.value?.let { it.busy && it.token == token } != true) return
+        try {
+            val (items, nextToken) = withContext(Dispatchers.IO) { next(token) }
+            val now = (_state.value as? Load.Ready)?.value ?: return
+            // A page that brings nothing and the same token would loop: stop there.
+            val stop = items.isEmpty() && nextToken == token
+            _state.value = Load.Ready(now.copy(items = now.items + items, token = if (stop) null else nextToken, busy = false))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            val now = (_state.value as? Load.Ready)?.value ?: return
+            _state.value = Load.Ready(now.copy(busy = false, failed = true))
         }
     }
 
@@ -165,7 +203,14 @@ class PageData(private val api: InnerTube, private val scope: CoroutineScope) {
         return make().also { cache[key] = it }
     }
 
-    /** Drops a playlist's kept page, so opening it asks again (songs were added to it from elsewhere). */
+    /** The page of a playlist that is on screen now; null when it isn't. */
+    fun shownPlaylist(id: String): PagedSource<PlaylistPage, Track>? {
+        @Suppress("UNCHECKED_CAST")
+        val src = cache["playlist:${id.removePrefix("VL")}"] as PagedSource<PlaylistPage, Track>?
+        return src?.takeIf { it.shown }
+    }
+
+    /** Drops a playlist's kept page, so opening it asks again. One that may be on screen is for [PlaylistEditor.refresh]. */
     fun forgetPlaylist(id: String) {
         cache.remove("playlist:${id.removePrefix("VL")}")
     }

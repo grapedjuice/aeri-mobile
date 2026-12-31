@@ -68,7 +68,7 @@ Aeri isn't the YouTube Music website in a wrapper. Every page is drawn by the ap
 - **Songs, not music videos:** an official music video plays as its album recording when there is one. For the videos that are left, you can turn on skipping of the parts without music, as marked by SponsorBlock.
 - **Recognize a song:** the button in the search box listens for up to 12 seconds and finds what is playing around you.
 - **Explicit songs:** marked with an E. Hide explicit leaves them out of lists and autoplay, and YouTube's Restricted mode can be turned on as well. You can also hide any song or artist.
-- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days. Smart downloads, off at first, keeps the songs you play most on the phone.
+- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days. Smart downloads, off at first, keeps the songs you play most on the phone. Keep a playlist downloaded, and songs added to it later download too. Songs you download can also be saved as files in a folder you choose.
 - **Comments:** read a song's comments and replies from Now Playing. Signed in, you can comment, reply and like.
 
 **Lyrics and looks**
@@ -166,7 +166,7 @@ Tap your picture at the top of Home to open **Settings**. The search box there f
 | **Play on a speaker or TV** | Tap the button with the headphones in Now Playing, then pick it from the list. Both need to be on the same Wi-Fi. |
 | **Import playlists** | **Library › Playlists › Import**, or **Settings › Import playlists**. Sign in to Spotify for your own playlists and Liked Songs, paste a link to a public Spotify playlist, or choose a file. |
 | **Upload your own songs** | **Library › Uploads › Upload**, signed in. Pick MP3, M4A, FLAC, OGG or WMA files of up to 300 MB each. |
-| **Download songs** | Hold a song and tap **Download**, or use the button on an album or playlist. They are in **Library › Downloaded**, and in the **Downloads** playlist. Format, quality and Smart downloads are in **Settings › Downloads and storage**. |
+| **Download songs** | Hold a song and tap **Download**, or use the button on an album or playlist. **Keep downloaded** in a playlist's **⋮** menu also gets the songs added to it later. They are in **Library › Downloaded**, and in the **Downloads** playlist. Format, quality and Smart downloads are in **Settings › Downloads and storage**. |
 | **Change the look** | **Settings › Theme**. Colors, corners, text size and the background are there too. |
 | **Shape the sound** | **Settings › Equalizer** has the equalizer and headphone presets, **Settings › Audio quality** normalization, **Settings › Speed and effects** speed and reverb, and **Settings › Playback** crossfade and gapless playback. |
 | **Tune the lyrics** | **Settings › Lyrics** sets the look, translation, timing offset and the order of the sources. |
@@ -283,7 +283,7 @@ Running the workflow by hand from the Actions tab does a dry run: it builds and 
 - YouTube sometimes asks for a sign-in before it plays a song. Signing in under **Settings** usually gets it playing.
 - The 256 kbps streams, and picking up the queue from your other devices, need YouTube Premium.
 - Lyrics come from other services, so availability depends on the song. Machine translations and romanization can be rough.
-- Downloads stay inside the app. They are removed if you uninstall it.
+- Downloads stay inside the app. They are removed if you uninstall it. With **Save downloads as files** on, new ones are also saved in a folder you choose, and those files stay.
 - No audio goes through the Listen together relay. It only passes along what's playing and where; everyone streams the song themselves. Music on a speaker, TV or computer has to come back to the phone before you start or join a jam.
 - Real glass in the Liquid Glass look needs Android 12 or later. Before that, its bars and sheets are nearly solid.
 - The app's own text is in English. The language and country of what YouTube Music shows can be changed in **Settings › Filters and language**.

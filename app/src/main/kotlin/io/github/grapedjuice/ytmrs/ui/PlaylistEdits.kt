@@ -40,6 +40,12 @@ class PlaylistEdits<T>(private val key: (T) -> String) {
         return waiting.fold(base, ::apply)
     }
 
+    /** The list was loaded again, as [loaded]. Returns what to show: that, with the edits still waiting. */
+    fun reloaded(loaded: List<T>): List<T> {
+        base = loaded
+        return waiting.fold(loaded, ::apply)
+    }
+
     private fun forget(edit: ListEdit): Boolean {
         val i = waiting.indexOfFirst { it === edit }
         if (i >= 0) waiting.removeAt(i)

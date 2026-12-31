@@ -1,6 +1,8 @@
 package io.github.grapedjuice.ytmrs.ui.settings
 
 import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +57,8 @@ private fun StoragePage(model: AppModel) {
     val dlLiked by prefs.downloadLiked.collectAsState()
     val smart by prefs.smartDownloads.collectAsState()
     val smartCount by prefs.smartDownloadsCount.collectAsState()
+    val files by model.services.downloadFiles.state.collectAsState()
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree -> if (tree != null) model.services.downloadFiles.saveTo(tree) }
     LaunchedEffect(round) {
         images = withContext(Dispatchers.IO) { SingletonImageLoader.get(context).diskCache?.size ?: 0L } + model.coverClips.bytes()
         lyrics = model.lyrics.cacheBytes()
@@ -101,6 +105,18 @@ private fun StoragePage(model: AppModel) {
                 Opt(stringResource(R.string.smart_downloads_count), stringResource(R.string.smart_downloads_count_detail)) {
                     Segmented(SmartDownloads.COUNTS.map { "$it" }, SmartDownloads.COUNTS.indexOf(smartCount)) { prefs.setSmartDownloadsCount(SmartDownloads.COUNTS[it]) }
                 }
+            }
+            Divider()
+            Toggle(stringResource(R.string.download_files), stringResource(R.string.download_files_detail), files.on) { on ->
+                if (on && files.folder == null) pick(ui, folder, null) else model.services.downloadFiles.setOn(on)
+            }
+            if (files.on) {
+                Divider()
+                val name = files.folder?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.download_files_folder)
+                Service(
+                    name,
+                    stringResource(if (files.failed) R.string.download_files_failed else R.string.download_files_status),
+                ) { SheetButton(stringResource(R.string.backup_change_folder), filled = false, enabled = true) { pick(ui, folder, null) } }
             }
         }
         Note(stringResource(R.string.downloads_note))

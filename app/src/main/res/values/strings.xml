@@ -365,6 +365,11 @@
     <string name="license_text_failed">This text couldn\'t be read.</string>
     <string name="source_code">Source code</string>
     <string name="about_note">Aeri is free software, made by its contributors. It isn\'t made by or connected to Google or YouTube.</string>
+    <string name="counting_downloads">Counting downloads…</string>
+    <plurals name="downloads_and_counting">
+        <item quantity="one">%1$s download and counting</item>
+        <item quantity="other">%1$s downloads and counting</item>
+    </plurals>
 
     <!-- Uploads -->
     <string name="no_uploads">Songs you upload to YouTube Music show up here. Tap Upload to add some from this phone.</string>
@@ -400,6 +405,11 @@
     <string name="downloaded">Downloaded</string>
     <string name="downloading_n_of_m">Downloading %1$d of %2$d</string>
     <string name="all_downloaded">All songs are on this phone</string>
+    <string name="keep_downloaded">Keep downloaded</string>
+    <string name="stop_keeping_downloaded">Stop keeping downloaded</string>
+    <string name="toast_playlist_kept">Kept downloaded: songs added to this playlist are downloaded too</string>
+    <string name="toast_playlist_not_kept">Songs added from now on aren\'t downloaded. The ones here stay</string>
+    <string name="kept_many_joined_body">These songs are new in %1$s, which is kept downloaded. They take about %2$s on this phone. If you cancel, they aren\'t asked about again.</string>
     <string name="remove_downloads">Remove downloads</string>
     <string name="remove_downloads_title">Remove downloads?</string>
     <string name="remove_downloads_body">The songs of “%1$s” are taken off this phone. They still play online.</string>
@@ -439,7 +449,7 @@
     <string name="download_format_detail">AAC plays everywhere. Opus sounds a little better for its size; songs without it come as AAC.</string>
     <string name="format_aac">AAC</string>
     <string name="format_opus">Opus</string>
-    <string name="downloads_note">Downloads stay in the app and play without a connection, signed in or not. They are removed if you uninstall the app.</string>
+    <string name="downloads_note">Downloads stay in the app and play without a connection, signed in or not. They are removed if you uninstall the app; songs saved as files stay.</string>
     <!-- Listen together (a jam). -->
     <string name="jam">Jam</string>
     <string name="nav_listen_together">Listen together</string>
@@ -533,6 +543,11 @@
     <string name="smart_downloads_detail">Keeps the songs you play most on this phone, picked from your listening history. As you open the app, new ones are downloaded and the ones you play less are removed. On Wi-Fi only. Songs you download yourself always stay.</string>
     <string name="smart_downloads_count">Songs to keep</string>
     <string name="smart_downloads_count_detail">About 4 MB a song. Your own downloads don\'t count.</string>
+    <string name="download_files">Save downloads as files</string>
+    <string name="download_files_detail">Songs you download from now on are also saved in a folder you choose, for other apps to play. That takes up twice the space, and the files stay when you remove a download. AAC works best: Opus files have no title or cover in them, and many music apps don\'t list them. Smart downloads aren\'t saved.</string>
+    <string name="download_files_folder">Folder for files</string>
+    <string name="download_files_status">New downloads are saved here.</string>
+    <string name="download_files_failed">The last song couldn\'t be saved here. Check that the folder is still there and there is room.</string>
     <string name="smart_downloads_off_title">Delete the songs too?</string>
     <plurals name="smart_downloads_off_body">
         <item quantity="one">Smart downloads will be turned off. It downloaded %d song, which you can keep.</item>

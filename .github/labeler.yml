@@ -96,7 +96,7 @@
       - any-glob-to-any-file:
           - "**/{transfer,releases}/**"
           - "**/ui/stats/**"
-          - "**/*{Backup,History,Offline,Playlist,Upload}*.kt"
+          - "**/*{Backup,History,M4a,Offline,Playlist,Upload}*.kt"
           - "**/{,LyricsFor,On,Smart,Ui}Download*.kt"
           - "**/{AppLibrary,Library,LocalLibrary,RemoteLibrary,RestorePlaces}*.kt"
           - "**/innertube/{InnerTubePodcasts,Like,Podcasts}*.kt"
