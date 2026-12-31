@@ -223,7 +223,7 @@ class YtmServices private constructor(context: Context) {
     @Volatile var onJamChanged: (() -> Unit)? = null
 
     /** Listen together: the room this phone is in, if any. */
-    val jam: JamSession = JamSession(http, { playbackPrefs.hideExplicit.value }, { onJamChanged?.invoke() }, { queueSettings.source.value = null }, { casting.active })
+    val jam: JamSession = JamSession(http, { playbackPrefs.hideExplicit.value }, { onJamChanged?.invoke() }, { queueSettings.source.value = null; queueSettings.pickedUp = false }, { casting.active })
 
     /** Playing on speakers and TVs. */
     val casting: Casting by lazy { Casting(context, this) }
