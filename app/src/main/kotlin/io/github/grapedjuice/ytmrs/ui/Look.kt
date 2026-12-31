@@ -38,6 +38,9 @@ enum class LookBackground(val kind: BackdropKind?) {
     }
 }
 
+/** How the cover is on Now Playing: a square, or over the whole screen. */
+enum class PlayerCover { Square, Full }
+
 /** Where the accent comes from, when it isn't the look's own. */
 sealed interface AccentChoice {
     data object Cover : AccentChoice
@@ -62,6 +65,7 @@ data class Look(
     val animatedCovers: Boolean = false,
     /** Clips are only looked for and loaded on Wi-Fi. */
     val clipsOnWifi: Boolean = true,
+    val playerCover: PlayerCover = PlayerCover.Square,
 )
 
 /** The accents to pick from when it is one color everywhere. */
@@ -91,7 +95,10 @@ class LookPrefs(context: Context) {
         scope.launch {
             // Whatever is saved, or a restored backup put there, the app opens.
             lastCover = LastCover.decode(try { last.getString(LAST, null) } catch (_: ClassCastException) { null })?.also { coverColors.pin(it) }
-            publish(try { read() } catch (_: ClassCastException) { Look() })
+            val look = try { read() } catch (_: ClassCastException) { Look() }
+            // So that a full-screen cover has its colors in the first frame.
+            if (look.playerCover == PlayerCover.Full) CoverEdgeCache.restore(app)
+            publish(look)
         }
     }
 
@@ -114,6 +121,7 @@ class LookPrefs(context: Context) {
             hideCovers = prefs.getBoolean(HIDE_COVERS, false),
             animatedCovers = prefs.getBoolean(ANIMATED_COVERS, false),
             clipsOnWifi = prefs.getBoolean(CLIPS_ON_WIFI, true),
+            playerCover = pick(PLAYER_COVER, PlayerCover.entries) ?: PlayerCover.Square,
         )
     }
 
@@ -148,6 +156,8 @@ class LookPrefs(context: Context) {
 
     fun setClipsOnWifi(on: Boolean) = change { it.copy(clipsOnWifi = on) }
 
+    fun setPlayerCover(cover: PlayerCover) = change { it.copy(playerCover = cover) }
+
     private fun change(to: (Look) -> Look) {
         val before = _look.value ?: return
         val next = to(before)
@@ -180,6 +190,7 @@ class LookPrefs(context: Context) {
         putBoolean(HIDE_COVERS, look.hideCovers)
         putBoolean(ANIMATED_COVERS, look.animatedCovers)
         putBoolean(CLIPS_ON_WIFI, look.clipsOnWifi)
+        putString(PLAYER_COVER, look.playerCover.name)
     }
 
     private fun <E : Enum<E>> pick(key: String, all: List<E>): E? = prefs.getString(key, null)?.let { name -> all.firstOrNull { it.name == name } }
@@ -198,6 +209,7 @@ class LookPrefs(context: Context) {
         const val HIDE_COVERS = "hide_covers"
         const val ANIMATED_COVERS = "animated_covers"
         const val CLIPS_ON_WIFI = "animated_covers_wifi"
+        const val PLAYER_COVER = "player_cover"
     }
 }
 

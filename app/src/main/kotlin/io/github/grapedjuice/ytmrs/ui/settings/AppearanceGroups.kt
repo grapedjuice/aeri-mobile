@@ -10,6 +10,7 @@ import io.github.grapedjuice.ytmrs.ui.LocalLook
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookBackground
 import io.github.grapedjuice.ytmrs.ui.LookPrefs
+import io.github.grapedjuice.ytmrs.ui.PlayerCover
 import io.github.grapedjuice.ytmrs.ui.Rounding
 import io.github.grapedjuice.ytmrs.ui.TextSize
 import io.github.grapedjuice.ytmrs.ui.Ytm
@@ -53,7 +54,7 @@ internal fun AppearanceGroups(model: AppModel) {
     }
 }
 
-/** How covers show: dimmed, hidden or moving. */
+/** How covers show: dimmed, hidden, over the whole screen or moving. */
 @Composable
 internal fun CoversGroup(prefs: LookPrefs) {
     val look = LocalLook.current
@@ -64,6 +65,8 @@ internal fun CoversGroup(prefs: LookPrefs) {
         Divider()
         Toggle(stringResource(R.string.hide_covers), stringResource(R.string.hide_covers_detail), look.hideCovers) { prefs.setHideCovers(it) }
         Divider()
+        PlayerCoverRow(look.playerCover, look.hideCovers, light) { prefs.setPlayerCover(it) }
+        Divider()
         val shown = !look.hideCovers
         val moving = look.animatedCovers && shown
         Toggle(stringResource(R.string.animated_covers), stringResource(if (shown) R.string.animated_covers_detail else R.string.animated_covers_hidden), moving, enabled = shown) { prefs.setAnimatedCovers(it) }
@@ -71,6 +74,20 @@ internal fun CoversGroup(prefs: LookPrefs) {
             Divider()
             Toggle(stringResource(R.string.clips_on_wifi), stringResource(R.string.clips_on_wifi_detail), look.clipsOnWifi) { prefs.setClipsOnWifi(it) }
         }
+    }
+}
+
+/** The cover on Now Playing, square or over the whole screen. With covers [hidden] it shows as square and can't be picked. */
+@Composable
+internal fun PlayerCoverRow(cover: PlayerCover, hidden: Boolean, light: Boolean, onPick: (PlayerCover) -> Unit) {
+    // A light look keeps the square one, and says so: the pick is for when it is dark again.
+    val detail = if (hidden) R.string.player_cover_hidden else if (light) R.string.player_cover_light else R.string.player_cover_detail
+    Opt(stringResource(R.string.player_cover), stringResource(detail)) {
+        Segmented(
+            listOf(R.string.player_cover_square, R.string.player_cover_full).map { stringResource(it) },
+            if (hidden) PlayerCover.Square.ordinal else cover.ordinal,
+            disabled = if (hidden) setOf(0, 1) else emptySet(),
+        ) { onPick(PlayerCover.entries[it]) }
     }
 }
 

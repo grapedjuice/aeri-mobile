@@ -69,6 +69,12 @@
     <string name="dim_bright_light">In light mode bright covers are easy to read over already.</string>
     <string name="hide_covers">Hide covers</string>
     <string name="hide_covers_detail">Shows a plain tile in place of every cover. Colors then come from the look instead of the song.</string>
+    <string name="player_cover">Player cover</string>
+    <string name="player_cover_detail">How the cover looks on Now Playing.</string>
+    <string name="player_cover_light">How the cover looks on Now Playing. Full screen needs a dark look.</string>
+    <string name="player_cover_hidden">Covers are hidden.</string>
+    <string name="player_cover_square">Square</string>
+    <string name="player_cover_full">Full screen</string>
     <string name="animated_covers">Animated covers</string>
     <string name="animated_covers_detail">Covers move in Now Playing when Apple Music has a clip for the album. Finding them sends each song\'s title, artist and album to Apple Music. Not in battery saver, or with Reduce motion on.</string>
     <string name="animated_covers_hidden">There is nothing to move while covers are hidden.</string>

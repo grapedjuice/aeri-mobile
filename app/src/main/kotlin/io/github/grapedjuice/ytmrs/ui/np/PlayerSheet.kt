@@ -22,6 +22,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
@@ -107,8 +109,26 @@ internal class PlayerGeometry(private val open: () -> Float, private val dropped
     /** The address of the picture that is loaded there. */
     var smallCover by mutableStateOf<String?>(null)
 
-    /** The big cover's place with Now Playing open. */
+    /** The square cover's place with Now Playing open. */
     var bigCover by mutableStateOf(Rect.Zero)
+
+    /** The full-screen cover while it is in use, and null while the cover is square. */
+    var full by mutableStateOf<FullCover?>(null)
+
+    /** Where the controls under the cover begin, and how far under that the title is with a line of the lyrics there. */
+    var controlsTop by mutableFloatStateOf(0f)
+    var titleDown by mutableFloatStateOf(0f)
+
+    /** The title's top with Now Playing open, the same for every song; 0 until it is laid out. */
+    val titleTop: Float get() = if (controlsTop > 0f && titleDown > 0f) controlsTop + titleDown else 0f
+
+    /** The big cover's place with Now Playing open: the square one, or on the way to the whole art area. */
+    val openCover: Rect
+        get() {
+            val f = full ?: return bigCover
+            val amount = f.amount.value
+            return if (amount <= 0f) bigCover else lerp(bigCover, Rect(Offset.Zero, f.art), amount)
+        }
 
     /** How round the bar is, and the phone's own screen. */
     var barCorner by mutableFloatStateOf(0f)
@@ -145,10 +165,10 @@ internal class PlayerGeometry(private val open: () -> Float, private val dropped
     private val miniNow: Rect get() = miniCover.translate(bar.left, bar.top + shift)
 
     /** The flying cover, with the Lyrics screen's small one at [thumb] as far as [lyrics] says. */
-    fun cover(lyrics: Float, thumb: Rect): Rect = coverRect(open(), lyrics, miniNow, bigCover, thumb)
+    fun cover(lyrics: Float, thumb: Rect): Rect = coverRect(open(), lyrics, miniNow, openCover, thumb)
 
     /** How far the bar's words are moved out of the way of the flying cover, in px. On its way to the Lyrics screen it is narrower than here. */
-    fun wordsAside(rtl: Boolean): Float = miniNow.let { wordsAside(coverRect(open(), 0f, it, bigCover, bigCover), it, rtl) }
+    fun wordsAside(rtl: Boolean): Float = miniNow.let { mini -> openCover.let { big -> wordsAside(coverRect(open(), 0f, mini, big, big), mini, rtl) } }
 
     /** How much taller than the bar the shape is: its bottom edge is that far under the bar's own, which goes along with the top one. */
     val lineDrop: Float get() = if (ready) (frame().height - bar.height).coerceAtLeast(0f) else 0f
@@ -186,7 +206,7 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
         withFrameNanos {}
         geo.screenCorner = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) cornerOf(view) else 0f
     }
-    LaunchedEffect(ui, geo) { snapshotFlow { geo.bigCover.width.roundToInt() }.collect { ui.coverSide = it } }
+    LaunchedEffect(ui, geo) { snapshotFlow { (geo.full?.side ?: geo.bigCover.width).roundToInt() }.collect { ui.coverSide = it } }
     val awake = ui.npAwake
     val kept = rememberKept(loaded = state.mediaId != null, idle = idle)
     val there = awake || kept
@@ -224,8 +244,23 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
     ) {
         if (glass) GlassMini(ui, geo)
         val swipe = if (there) remember { CoverSwipe(ui.player, scope, state.artworkUri) } else null
+        // It goes with the swipe, so a player that is put away for want of memory keeps none of its pictures.
+        val full = if (swipe != null) rememberFullCover(geo, state.artworkUri) else null
+        if (swipe == null) SideEffect { geo.full = null }
+        // The stage is moved, not made again, between its two places: over everything, or under Now Playing's parts.
+        val stateNow by rememberUpdatedState(state)
+        val queueNow by rememberUpdatedState(queue)
+        val awakeNow by rememberUpdatedState(awake)
+        val fullNow by rememberUpdatedState(full)
+        val stage = swipe?.let {
+            remember(it) { movableContentOf { CoverStage(ui, stateNow, queueNow, geo, it, awakeNow, ui.coverClip, fullNow) } }
+        }
         if (swipe != null) {
-            PlacedWhile({ npThere }) { NowPlayingLayer(ui, state, queue, geo, swipe, awake) }
+            SideEffect { swipe.full = full }
+            if (full != null) {
+                FullCoverFaces(full, swipe, queue, geo, state.artworkUri, open = { ui.np.value > 0f }, awake = awake)
+            }
+            PlacedWhile({ npThere }) { NowPlayingLayer(ui, state, queue, geo, swipe, awake, full, if (full != null) stage else null) }
         }
         // The mini player's place, over the tabs and the gap between them: never wider than 480.
         Box(
@@ -249,9 +284,9 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
                 },
             ) { MiniPlayer(state, queue, ui, geo) }
         }
-        if (swipe != null) {
+        if (stage != null && full == null) {
             // A moving cover is a view, which would keep the swipe under it from its touches.
-            PlacedWhile({ flying }, Modifier.sharedTouches(Unit) {}) { CoverStage(ui, state, queue, geo, swipe, awake, ui.coverClip) }
+            PlacedWhile({ flying }, Modifier.sharedTouches(Unit) {}) { stage() }
         }
     }
 }

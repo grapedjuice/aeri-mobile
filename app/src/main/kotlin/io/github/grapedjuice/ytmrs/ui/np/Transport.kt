@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +65,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.FILLED
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -73,11 +75,13 @@ import kotlin.math.roundToInt
  * the song ([jump]).
  */
 @Composable
-internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJump) {
+internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJump, onStep: (Int) -> Unit = {}) {
     val player = ui.player
     val scope = rememberCoroutineScope()
     var pending by remember { mutableIntStateOf(0) }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // Told of a single step, forward (1) or back (-1), as it is taken.
+    val step by rememberUpdatedState(onStep)
     fun skip(d: Int) {
         pending += d
         job?.cancel()
@@ -85,6 +89,7 @@ internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJum
             delay(140)
             val n = pending
             pending = 0
+            if (abs(n) == 1) step(n)
             player.jumpBy(n)
         }
     }

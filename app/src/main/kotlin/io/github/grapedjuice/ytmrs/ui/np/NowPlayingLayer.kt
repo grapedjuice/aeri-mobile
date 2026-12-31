@@ -26,10 +26,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueView
 import io.github.grapedjuice.ytmrs.ui.CoverSwipe
@@ -47,8 +49,12 @@ import io.github.grapedjuice.ytmrs.ui.glass.glassSource
 import io.github.grapedjuice.ytmrs.ui.glass.rememberGlassLayer
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsAhead
 import io.github.grapedjuice.ytmrs.ui.rememberSongLyrics
+import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.windowWidth
 import kotlin.math.roundToInt
+
+/** This far into a song, Previous starts it again, ms. */
+private const val PREVIOUS_RESTARTS = 3_000L
 
 /**
  * Now Playing: the backdrop tinted from the cover, the top bar, a slot for the cover (the
@@ -58,10 +64,16 @@ import kotlin.math.roundToInt
  * It is laid out once, as big as the screen, and is a part of the [PlayerSheet], which cuts it to its
  * shape: on the way it only goes down with that shape's top edge and fades. While it is closed
  * ([awake] false) it may be kept ready, and then nothing in it goes on. [swipe] is the cover's.
+ *
+ * With a full-screen cover ([full]) the stage is given as [cover] and lies over the backdrop, under the parts.
  */
 @Composable
-internal fun NowPlayingLayer(ui: Ui, state: PlayerState, queue: QueueView, geo: PlayerGeometry, swipe: CoverSwipe, awake: Boolean) {
+internal fun NowPlayingLayer(
+    ui: Ui, state: PlayerState, queue: QueueView, geo: PlayerGeometry, swipe: CoverSwipe, awake: Boolean,
+    full: FullCover? = null, cover: (@Composable () -> Unit)? = null,
+) {
     val p = ui.np
+    val motion = LocalMotion.current
     val theme = Ytm.theme
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val player = ui.player
@@ -76,6 +88,8 @@ internal fun NowPlayingLayer(ui: Ui, state: PlayerState, queue: QueueView, geo: 
         val shown by lifecycle.currentStateAsState()
         // What the glass over the player shows, in the look that has any: the background alone, and only while this is up.
         val under = if (awake) rememberGlassLayer() else null
+        // And the cover, for the top bar's glass over a full-screen one.
+        val coverUnder = if (awake && full != null) rememberGlassLayer() else null
         // What moves in it does only while a song plays: paused, nothing redraws.
         NowPlayingBackdrop(
             theme, moving = awake && state.isPlaying && shown.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED),
@@ -83,11 +97,20 @@ internal fun NowPlayingLayer(ui: Ui, state: PlayerState, queue: QueueView, geo: 
                 translationY = geo.top
                 alpha = backdropAlpha(p.value)
                 compositingStrategy = CompositingStrategy.ModulateAlpha
-            }.glassSource(under),
+            }.glassSource(under).then(if (full != null) Modifier.fullMelt(full, open = { ui.np.value }, lyrics = { ui.lyr.value }) else Modifier),
         )
         val song = rememberSongLyrics(ui, queue, up = awake)
         if (awake) LyricsAhead(song, windowWidth())
         val lyr = ui.lyr
+        // Only at rest: kept while it flies, the cover would be recorded again in every frame.
+        val resting by remember(ui) { derivedStateOf { ui.np.value >= 1f && ui.lyr.value == 0f } }
+        if (cover != null) {
+            Box(Modifier.fillMaxSize().glassSource(coverUnder.takeIf { resting })) {
+                cover()
+                if (full != null) FullCoverLiquid(full, swipe, geo, ui)
+            }
+        }
+        val overCover = if (full?.on == true && resting && under != null && coverUnder != null) rememberCombinedBackdrop(under, coverUnder) else under
         GlassOver(under) { Column(
             Modifier.fillMaxSize()
                 .graphicsLayer {
@@ -99,12 +122,12 @@ internal fun NowPlayingLayer(ui: Ui, state: PlayerState, queue: QueueView, geo: 
                 .onPlaced { root = it },
         ) {
             val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(16.dp)
-            TopBar(state, ui, queue)
+            GlassOver(overCover) { TopBar(state, ui, queue, overCover = full?.on == true) }
             // The cover's place, centered in the room above the controls and never cut off, and the controls. The
             // title and the seek bar are lifted by a part of the room the cover leaves, the row of buttons stays
             // at the bottom, and the transport is in the middle between the times and that row.
             Layout(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth().onPlaced { geo.controlsTop = it.positionInParent().y },
                 content = {
                     // A computer that is gone for the moment: its player goes gray until it is back.
                     val dim = Modifier.graphicsLayer { alpha = if (state.computer?.connected == false) 0.45f else 1f }
@@ -125,15 +148,28 @@ internal fun NowPlayingLayer(ui: Ui, state: PlayerState, queue: QueueView, geo: 
                     }
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().then(dim)) {
                         Spacer(Modifier.height(TRANSPORT_GAP))
-                        Transport(state, ui, empty, jump)
+                        // With a full-screen cover, Next and Previous bring the cover in as a swipe would.
+                        Transport(state, ui, empty, jump) { step ->
+                            val target = if (step > 0) queue.next else queue.previous
+                            // Previous a few seconds in goes back to the start of this song, and a jam's guest only asks.
+                            val restarts = step < 0 && ui.player.positionMs() > PREVIOUS_RESTARTS
+                            val asks = ui.player.jam.state.value.guest
+                            val onShow = ui.np.value > 0.97f && !motion.still
+                            if (full?.on == true && onShow && target != null && !restarts && !asks) {
+                                swipe.press(target, -step, geo.screen.width.toFloat(), motion)
+                            }
+                        }
                     }
                     Column(Modifier.padding(horizontal = 24.dp)) {
                         Spacer(Modifier.height(ROW_GAP))
                         Actions(ui, queue, empty, away = state.computer != null)
                         Spacer(Modifier.height(navInset + 14.dp))
                     }
+                    // A full-screen cover is swiped anywhere on it.
+                    if (full?.on == true) Box(Modifier.coverSwipe(ui, queue, geo, swipe))
                 },
-            ) { (slot, title, transport, actions), constraints ->
+            ) { measurables, constraints ->
+                val (slot, title, transport, actions) = measurables
                 val width = constraints.maxWidth
                 val height = constraints.maxHeight
                 // One under the other, each with what those before it have left, as a column gives it out.
@@ -149,7 +185,10 @@ internal fun NowPlayingLayer(ui: Ui, state: PlayerState, queue: QueueView, geo: 
                 val up = controlsLift((steady - coverSide(steady)).toDp()).roundToPx()
                 val side = coverSide(room)
                 val cover = slot.measure(Constraints.fixed(side, side))
+                geo.titleDown = (steady - up).toFloat()
+                val art = measurables.getOrNull(4)?.measure(Constraints.fixed(width, (room - up).coerceAtLeast(0)))
                 layout(width, height) {
+                    art?.place(0, 0)
                     cover.place((width - side) / 2, ((room - up - side) / 2f).roundToInt() + 4.dp.roundToPx())
                     top.place(0, room - up)
                     val rowAt = room + top.height + mid.height

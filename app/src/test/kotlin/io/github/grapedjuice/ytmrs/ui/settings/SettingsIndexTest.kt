@@ -142,6 +142,7 @@ class SettingsIndexTest {
         assertEquals(SettingsPage.Hidden to "set_hidden", first("hidden artists"))
         assertEquals(SettingsPage.Theme to "animated_covers", first("animated"))
         assertEquals(SettingsPage.Theme to "clips_on_wifi", first("only on wi"))
+        assertEquals(SettingsPage.Theme to "player_cover", first("full screen"))
     }
 
     @Test

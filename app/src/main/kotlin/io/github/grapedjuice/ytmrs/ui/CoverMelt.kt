@@ -45,10 +45,11 @@ import kotlin.math.max
  * slight warp and RGB split at the midpoint (a GPU shader, Android 13 and later). Below 13,
  * with Reduce motion, or with Lite effects, it crossfades over 200 ms. Without [animate] it swaps at once.
  * A melt cut short goes on from whichever cover was mostly showing. [small] is the cover the mini
- * player has loaded: that one stands in until the big one is there.
+ * player has loaded: that one stands in until the big one is there. With [fill] the picture's shorter side
+ * is [sizePx], as a cover that is cut to the screen needs it.
  */
 @Composable
-fun MeltCover(url: String?, animate: Boolean, sizePx: Int, small: String?, modifier: Modifier = Modifier) {
+fun MeltCover(url: String?, animate: Boolean, sizePx: Int, small: String?, modifier: Modifier = Modifier, fill: Boolean = false) {
     if (LocalHideCovers.current) {
         HiddenCover(modifier, RectangleShape)
         return
@@ -75,8 +76,8 @@ fun MeltCover(url: String?, animate: Boolean, sizePx: Int, small: String?, modif
         }
         if (shaderMelt) {
             val pair = coroutineScope {
-                val a = async { load(context, from, sizePx) }
-                val b = async { load(context, url, sizePx) }
+                val a = async { coverBitmap(context, from, sizePx, fill) }
+                val b = async { coverBitmap(context, url, sizePx, fill) }
                 a.await() to b.await()
             }
             val (a, b) = pair
@@ -101,10 +102,10 @@ fun MeltCover(url: String?, animate: Boolean, sizePx: Int, small: String?, modif
         val next = incoming
         for (u in listOfNotNull(base, next).distinct()) {
             key(u) {
-                CoverImage(u, sizePx, small == u, if (u == next) Modifier.graphicsLayer { alpha = progress.value } else Modifier)
+                CoverImage(u, sizePx, fill, small == u, if (u == next) Modifier.graphicsLayer { alpha = progress.value } else Modifier)
             }
         }
-        if (base == null && next == null) CoverImage(null, sizePx, small = false)
+        if (base == null && next == null) CoverImage(null, sizePx, fill, small = false)
         val pair = bitmaps
         if (pair != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             MeltCanvas(pair.first, pair.second) { progress.value }
@@ -121,11 +122,11 @@ fun MeltCover(url: String?, animate: Boolean, sizePx: Int, small: String?, modif
  * closed: it would come up from nothing in the middle of its flight.
  */
 @Composable
-private fun CoverImage(url: String?, sizePx: Int, small: Boolean, modifier: Modifier = Modifier) {
+private fun CoverImage(url: String?, sizePx: Int, fill: Boolean, small: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val smallPx = with(LocalDensity.current) { MINI_COVER.roundToPx() }
     var loaded by remember(url) { mutableStateOf(false) }
-    val request = remember(url, sizePx) { ImageRequest.Builder(context).data(url).size(sizePx).allowHardware(false).crossfade(false).build() }
+    val request = remember(url, sizePx, fill) { coverRequest(context, url, sizePx, fill).crossfade(false).build() }
     Box(modifier.fillMaxSize()) {
         if (small && !loaded) {
             val same = remember(url, smallPx) {
@@ -146,9 +147,18 @@ private fun CoverImage(url: String?, sizePx: Int, small: Boolean, modifier: Modi
     }
 }
 
+/**
+ * How the stage asks for a cover: everything that loads one for it asks just so, and they share it in memory.
+ * With [fill] a picture smaller than asked for stays as it is.
+ */
+internal fun coverRequest(context: android.content.Context, url: String?, sizePx: Int, fill: Boolean): ImageRequest.Builder =
+    ImageRequest.Builder(context).data(url).size(sizePx).allowHardware(false).apply {
+        if (fill) scale(Scale.FILL).precision(Precision.INEXACT)
+    }
+
 /** The cover's bitmap at [sizePx], from the memory cache when it is there. */
-private suspend fun load(context: android.content.Context, url: String, sizePx: Int): Bitmap? {
-    val request = ImageRequest.Builder(context).data(url).size(sizePx).allowHardware(false).build()
+internal suspend fun coverBitmap(context: android.content.Context, url: String, sizePx: Int, fill: Boolean): Bitmap? {
+    val request = coverRequest(context, url, sizePx, fill).build()
     val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return null
     return result.image.toBitmap()
 }

@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -58,9 +59,10 @@ internal val LocalClipScreen = staticCompositionLocalOf<ClipScreen> { VideoScree
  * The moving cover, over the still one ([MeltCover]) at [url]: it fades in once its first frame is there, and out
  * when [clip] is no longer the one of that cover. It has one clip at a time, so there are never two
  * decoders: the next one waits until the last has faded out. One that can't be played is left out, and the still cover stays.
+ * It is cut to fill its own room, or the [room] around its middle where only that much of it shows.
  */
 @Composable
-internal fun CoverClip(clip: ShownClip?, url: String?, playing: Boolean, modifier: Modifier = Modifier) {
+internal fun CoverClip(clip: ShownClip?, url: String?, playing: Boolean, modifier: Modifier = Modifier, room: (() -> Size?)? = null) {
     val hidden = LocalHideCovers.current
     var current by remember { mutableStateOf<ShownClip?>(null) }
     var broken by remember { mutableStateOf<ShownClip?>(null) }
@@ -74,7 +76,7 @@ internal fun CoverClip(clip: ShownClip?, url: String?, playing: Boolean, modifie
     val shown = current ?: return
     key(shown) {
         FadingClip(
-            shown, wanted = shown == wanted, playing = playing, modifier = modifier,
+            shown, wanted = shown == wanted, playing = playing, modifier = modifier, room = room,
             onFailed = { broken = shown },
             onGone = { current = null },
         )
@@ -83,7 +85,7 @@ internal fun CoverClip(clip: ShownClip?, url: String?, playing: Boolean, modifie
 
 /** One clip from its first frame until it has faded out, which [onGone] tells. */
 @Composable
-private fun FadingClip(clip: ShownClip, wanted: Boolean, playing: Boolean, modifier: Modifier, onFailed: () -> Unit, onGone: () -> Unit) {
+private fun FadingClip(clip: ShownClip, wanted: Boolean, playing: Boolean, modifier: Modifier, room: (() -> Size?)?, onFailed: () -> Unit, onGone: () -> Unit) {
     val context = LocalContext.current
     val motion = LocalMotion.current
     val failedNow by rememberUpdatedState(onFailed)
@@ -133,21 +135,31 @@ private fun FadingClip(clip: ShownClip, wanted: Boolean, playing: Boolean, modif
             this.clip = true
         },
     ) {
-        Box(Modifier.fillMaxSize().cropped { shape }, propagateMinConstraints = true) {
+        Box(Modifier.fillMaxSize().cropped(room) { shape }, propagateMinConstraints = true) {
             LocalClipScreen.current.Frames(clip.file, playing && up && wanted, events)
         }
     }
 }
 
 /** Fills its room with what is [ratio] times as wide as high, around the middle; what sticks out is for the parent to cut. */
-private fun Modifier.cropped(ratio: () -> Float): Modifier = layout { m, c ->
+private fun Modifier.cropped(room: (() -> Size?)?, ratio: () -> Float): Modifier = layout { m, c ->
     val r = usable(ratio())
     val w = c.maxWidth
     val h = c.maxHeight
     val wide = if (r > 1f) (h * r).roundToInt() else w
     val high = if (r < 1f) (w / r).roundToInt() else h
     val p = m.measure(Constraints.fixed(wide, high))
-    layout(w, h) { p.place((w - wide) / 2, (h - high) / 2) }
+    layout(w, h) {
+        val x = (w - wide) / 2
+        val y = (h - high) / 2
+        // Less of it shows: it is made smaller by its layer, so the view keeps its size as the player opens and closes.
+        if (room == null) p.place(x, y) else p.placeWithLayer(x, y) {
+            val shows = room() ?: return@placeWithLayer
+            val scale = maxOf(shows.width, shows.height * r) / wide.coerceAtLeast(1)
+            scaleX = scale
+            scaleY = scale
+        }
+    }
 }
 
 /** A clip's [ratio] as it can be measured with: 1 when it is none, and nothing extreme. */
