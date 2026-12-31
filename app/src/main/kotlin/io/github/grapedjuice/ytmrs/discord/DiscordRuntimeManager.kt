@@ -224,7 +224,7 @@ open class DiscordRuntimeManager(context: Context) {
             .joinToString("") { "%02x".format(it) }
 
     companion object {
-        const val COMPONENT_TAG = "discord-component-1"
+        private const val COMPONENT_VERSION = 1
         const val LIB_SDK_NAME = "libdiscord_partner_sdk.so"
         const val LIB_JNI_NAME = "libdiscord_jni.so"
         const val DEX_NAME = "classes.dex"
@@ -242,6 +242,6 @@ open class DiscordRuntimeManager(context: Context) {
         internal fun retryableStatus(code: Int): Boolean = code == 408 || code == 429 || code in 500..599
 
         fun componentUrl(abi: String): String =
-            "https://github.com/grapedjuice/aeri-mobile/releases/download/$COMPONENT_TAG/discord-rpc-$abi.zip"
+            "https://files.aerimusic.app/discord/$COMPONENT_VERSION/discord-rpc-$abi.zip"
     }
 }

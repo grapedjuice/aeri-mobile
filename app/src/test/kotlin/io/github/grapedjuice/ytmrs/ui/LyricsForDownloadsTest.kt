@@ -62,6 +62,13 @@ class LyricsForDownloadsTest {
     }
 
     @Test
+    fun `songs of Smart downloads wait for Wi-Fi`() {
+        val all = listOf(song("own"), song("smart").copy(auto = true))
+        assertEquals(listOf("own"), mayAskLyrics(all, smartHeld = true).map { it.id })
+        assertEquals(all, mayAskLyrics(all, smartHeld = false))
+    }
+
+    @Test
     fun `a song a source failed for is tried again after the others, a few times at most`() {
         val got = run(song("bad"), song("good"), pauseMs = 20, ms = 600) { if (it == "bad") LyricsGot.Partly else LyricsGot.Whole }
         assertEquals(listOf("bad", "good", "bad", "bad"), got)

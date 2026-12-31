@@ -56,8 +56,8 @@ internal object SettingsKinds {
         "motion" to keys(Kind.Fraction to "durationScale", Kind.Switch to "reduceMotion", Kind.Number to "effects"),
         "notification" to keys(Kind.Text to "buttons"),
         "playback" to keys(
-            Kind.Number to "quality normalize downloadFormat mobileQuality downloadQuality",
-            Kind.Switch to "skipSilence hideExplicit downloadWifiOnly downloadLiked fadeWhenPausing resumeOnOpen stopWhenClosed pickUpQueue skipOnDislike " +
+            Kind.Number to "quality normalize downloadFormat mobileQuality downloadQuality smartDownloadsCount",
+            Kind.Switch to "skipSilence hideExplicit downloadWifiOnly downloadLiked smartDownloads fadeWhenPausing resumeOnOpen stopWhenClosed pickUpQueue skipOnDislike " +
                 "youtubeLinks eq eqNoClip tempo keepPitch shuffleUnplayedAlbums smartShuffle",
             Kind.Time to "listenedAt",
             Kind.Text to "eqGains",

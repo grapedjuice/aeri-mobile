@@ -215,7 +215,8 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     // The progress is read where it is drawn; here only what comes and goes.
     val uploading = lib.uploader.state.collectAsState()
     val arrivals = lib.arrivals.collectAsState()
-    val uploadRows by remember { derivedStateOf { UploadRows(uploading.value, arrivals.value) } }
+    val deletion = lib.deletion.collectAsState()
+    val uploadRows by remember { derivedStateOf { UploadRows(uploading.value, arrivals.value, deletion.value) } }
     val songFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { ui.upload(it) }
     // Opened on a chip from outside (the app icon's shortcut).
     LaunchedEffect(Unit) {
@@ -234,6 +235,8 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
         }
     }
     LaunchedEffect(chip, signedIn) { if (chip == LibChip.Uploads) lib.loadUploads() }
+    // The songs were picked further down: how far it is, and Stop, are at the top.
+    LaunchedEffect(uploadRows.deletion) { if (chip == LibChip.Uploads && uploadRows.deletion != null) list.animateScrollToItem(0) }
     // Again after the library was cleared for another account.
     LaunchedEffect(chip, remote.podcasts) { if (chip == LibChip.Podcasts && remote.podcasts is Load.Loading) lib.loadPodcasts() }
 
@@ -576,6 +579,9 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
             // Unliking needs the account: not on the downloads.
             LibChip.Songs -> if (downloadsShown) null else ({ l -> ui.unlikeAll(l) })
             LibChip.Downloaded -> ({ l -> ui.removeDownloads(l.map { it.id }, ui.plural(R.plurals.remove_n_downloads_body, l.size, l.size)) })
+            // Deleting needs the account too, and the downloaded uploads show without it.
+            // Picked songs already on their way out come first.
+            LibChip.Uploads -> if (downloadsShown || uploadRows.deletion != null) null else ({ l -> ui.deleteUploads(l) })
             else -> null
         },
     )
@@ -759,13 +765,17 @@ private fun DownloadedHead(count: Int, shown: Int, onPlay: () -> Unit, onShuffle
     LaunchedEffect(entries, removed) { bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ui.offline.bytes() } }
     val songs = pluralString(R.plurals.songs_count, count, count)
     val states by ui.offline.states.collectAsState()
-    val pending = entries.filter { states[it.id]?.status.let { s -> s == io.github.grapedjuice.ytmrs.player.DownloadStatus.Queued || s == io.github.grapedjuice.ytmrs.player.DownloadStatus.Downloading } }.map { it.id }
+    val pending = entries.filter { states[it.id]?.status.let { s -> s == io.github.grapedjuice.ytmrs.player.DownloadStatus.Queued || s == io.github.grapedjuice.ytmrs.player.DownloadStatus.Downloading } }
     val notMet by ui.offline.notMet.collectAsState()
+    // Those of Smart downloads wait for Wi-Fi with Wi-Fi only off too.
+    val smartHeld by ui.offline.smartHeld.collectAsState()
+    val going = pending.filter { !(it.auto && smartHeld) }
     val waiting = io.github.grapedjuice.ytmrs.player.Offline.waitingText(notMet)
+        ?: if (going.isEmpty()) io.github.grapedjuice.ytmrs.player.R.string.download_waiting_wifi else null
     val summary = if (pending.isNotEmpty() && waiting != null) {
         stringResource(waiting)
     } else if (pending.isNotEmpty()) {
-        pluralString(R.plurals.toast_downloading, pending.size, pending.size)
+        pluralString(R.plurals.toast_downloading, going.size, going.size)
     } else if (shown != count) {
         // Found in library (or explicit ones hidden): the songs listed, not the whole set's size.
         pluralString(R.plurals.songs_count, shown, shown)
@@ -780,7 +790,7 @@ private fun DownloadedHead(count: Int, shown: Int, onPlay: () -> Unit, onShuffle
         PlayPill(enabled = shown > 0, onClick = onPlay)
         Spacer(Modifier.width(8.dp))
         Text(summary, color = Ytm.dim, style = tight(13.sp, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (pending.isNotEmpty()) IconButton(Icons.Close, stringResource(R.string.cancel_download), { ui.cancelDownloads(pending) }, iconSize = 20.dp)
+        if (pending.isNotEmpty()) IconButton(Icons.Close, stringResource(R.string.cancel_download), { ui.cancelDownloads(pending.map { it.id }) }, iconSize = 20.dp)
         IconButton(Icons.Shuffle, stringResource(R.string.shuffle), onShuffle, iconSize = 22.dp, enabled = shown > 0, tonal = true)
     }
 }
@@ -1035,7 +1045,11 @@ fun DownloadsPage(entry: Entry, model: AppModel) {
         empty = stringResource(R.string.no_downloads),
         emptyTitle = stringResource(R.string.no_downloads_yet),
         emptyIcon = Icons.Download,
-        download = Downloadable(null, removeBody = pluralString(R.plurals.remove_all_downloads_body, tracks.size, tracks.size)) { tracks },
+        // Trying again what failed doesn't make the songs of Smart downloads the listener's own.
+        download = Downloadable(null, removeBody = pluralString(R.plurals.remove_all_downloads_body, tracks.size, tracks.size), asked = true) {
+            val smart = downloaded.filter { it.auto }.mapTo(HashSet()) { it.id }
+            tracks.filter { it.id !in smart }
+        },
         downloadsOnly = !online,
     )
     val load: Load<Unit> = if (ready) Load.Ready(Unit) else Load.Loading

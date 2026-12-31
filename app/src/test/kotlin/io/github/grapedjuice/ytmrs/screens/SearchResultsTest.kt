@@ -7,14 +7,17 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Card
@@ -29,6 +32,7 @@ import io.github.grapedjuice.ytmrs.innertube.Target
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
+import io.github.grapedjuice.ytmrs.ui.CardListRow
 import io.github.grapedjuice.ytmrs.ui.ContentFilter
 import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.LookStyle
@@ -152,6 +156,32 @@ class SearchResultsTest : OfflineScreens() {
         screen.onNodeWithText("Low Tide Talk").performClick()
         settle()
         assertEquals(PlaySource(SourceKind.Playlist, "Tea and Tides", "MPSPPL9"), source)
+    }
+
+    // ------------------------------------------------------------------ a finger on the artist's words
+
+    @Test
+    fun aTapOnTheArtistInASongsRowPlaysTheSong() {
+        results(found(songs = listOf(song("Blue Kettle"))))
+        val page = model.nav.top.route
+        // The top result has the name too; the row is the last.
+        screen.onAllNodesWithText("The Lantern Club", useUnmergedTree = true).onLast().performTouchInput { click() }
+        settle()
+        assertEquals(PlaySource(SourceKind.Radio, "Blue Kettle"), source)
+        assertEquals(page, model.nav.top.route)
+    }
+
+    @Test
+    fun aTapOnTheArtistInASongCardsRowIsTheRows() {
+        app(downloads = false)
+        var taps = 0
+        show { CardListRow(songCard(song("Blue Kettle"))) { taps++ } }
+        val page = model.nav.top.route
+        // The artist's words are in the middle of the line.
+        screen.onNodeWithText("The Lantern Club", substring = true, useUnmergedTree = true).performTouchInput { click() }
+        settle()
+        assertEquals(1, taps)
+        assertEquals(page, model.nav.top.route)
     }
 
     // ------------------------------------------------------------------ how many songs

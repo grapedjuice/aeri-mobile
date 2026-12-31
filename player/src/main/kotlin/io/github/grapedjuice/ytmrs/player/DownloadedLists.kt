@@ -42,6 +42,10 @@ data class DownloadedList(
     val tracks: List<String> = emptyList(),
     /** [tracks] were the whole list when noted; not when only the downloads told which there are. */
     val complete: Boolean = false,
+    /** Keep downloaded is on: the songs that join it are downloaded too. */
+    val keep: Boolean = false,
+    /** Every song it had while kept downloaded: one of them that was taken off the phone, or left the list for a while, is not new. */
+    val offered: Set<String> = emptySet(),
 )
 
 /** [DownloadedList] entries as `lists.json` holds them, newest first. Plain data, no Android. */
@@ -60,6 +64,8 @@ object DownloadedListsJson {
                 }
                 put("tracks", JsonArray(l.tracks.map { JsonPrimitive(it) }))
                 if (l.complete) put("complete", true)
+                if (l.keep) put("keep", true)
+                if (l.offered.isNotEmpty()) put("offered", JsonArray(l.offered.map { JsonPrimitive(it) }))
             }
         },
     )
@@ -75,12 +81,28 @@ object DownloadedListsJson {
             thumbs = e["thumbs"].items.mapNotNull { t -> Thumb(t["url"].str ?: return@mapNotNull null, t["w"].long?.toInt() ?: 0, t["h"].long?.toInt() ?: 0) },
             tracks = e["tracks"].items.mapNotNull { it.str },
             complete = e["complete"].bool == true,
+            keep = e["keep"].bool == true,
+            offered = e["offered"].items.mapNotNullTo(LinkedHashSet()) { it.str },
         )
     }.distinctBy { it.id }
 
-    /** [list] with [l] as its record, whole: it was just downloaded. */
-    fun put(list: List<DownloadedList>, l: DownloadedList): List<DownloadedList> =
-        listOf(l.copy(id = key(l.id))) + list.filter { it.id != key(l.id) }
+    /** [list] with [l] as its record, whole: it was just downloaded. One kept downloaded still is. */
+    fun put(list: List<DownloadedList>, l: DownloadedList): List<DownloadedList> {
+        val id = key(l.id)
+        val old = list.firstOrNull { it.id == id }
+        val keep = l.keep || old?.keep == true
+        return listOf(l.copy(id = id, keep = keep, offered = if (keep) old?.offered.orEmpty() + l.tracks else emptySet())) + list.filter { it.id != id }
+    }
+
+    /** [list] with [songs] added at the end of the one kept downloaded as [id]. */
+    fun added(list: List<DownloadedList>, id: String, songs: List<String>): List<DownloadedList> =
+        list.map { if (it.id == key(id) && it.keep) it.copy(tracks = (it.tracks + songs).distinct(), offered = it.offered + songs) else it }
+
+    /** The songs of [seen], just loaded whole, that its record in [list] never had; none for a list not kept downloaded. */
+    fun joined(list: List<DownloadedList>, seen: DownloadedList): Set<String> {
+        val old = list.firstOrNull { it.id == key(seen.id) && it.keep } ?: return emptySet()
+        return seen.tracks.toSet() - old.tracks.toSet() - old.offered
+    }
 
     /**
      * [list] after [seen] was loaded from the account. A record takes its name, cover and, when
@@ -109,6 +131,7 @@ object DownloadedListsJson {
                 thumbs = seen.thumbs.ifEmpty { old.thumbs },
                 tracks = tracks,
                 complete = complete,
+                offered = if (old.keep) old.offered + old.tracks + tracks else old.offered,
             )
             return if (new == old) list else list.map { if (it.id == id) new else it }
         }
@@ -167,8 +190,22 @@ class DownloadedLists(path: () -> File) {
 
     fun put(l: DownloadedList) = change { DownloadedListsJson.put(it, l) }
 
-    fun seen(lists: List<DownloadedList>, downloads: List<Downloaded>) =
-        change { all -> lists.fold(all) { now, l -> DownloadedListsJson.seen(now, l, downloads) } }
+    /** [joined] gets each list kept downloaded that has new songs, and their ids ([DownloadedListsJson.joined]). */
+    fun seen(lists: List<DownloadedList>, downloads: List<Downloaded>, joined: (String, Set<String>) -> Unit = { _, _ -> }) = change { all ->
+        lists.fold(all) { now, l ->
+            DownloadedListsJson.joined(now, l).let { if (it.isNotEmpty()) joined(l.id, it) }
+            DownloadedListsJson.seen(now, l, downloads)
+        }
+    }
+
+    /** The record of the list [id] while it is kept downloaded. */
+    fun kept(id: String): DownloadedList? = entries.value.firstOrNull { it.id == DownloadedListsJson.key(id) && it.keep }
+
+    /** Keep downloaded is turned off for the list [id]: its songs stay. */
+    fun stopKeeping(id: String) = change { all -> all.map { if (it.id == DownloadedListsJson.key(id)) it.copy(keep = false, offered = emptySet()) else it } }
+
+    /** [songs] were just added to the playlist [id] here ([DownloadedListsJson.added]). */
+    fun added(id: String, songs: List<String>) = change { DownloadedListsJson.added(it, id, songs) }
 
     /** [downloaded] is read in turn with the other changes, so a record put meanwhile is kept. */
     fun prune(downloaded: () -> Set<String>) = change { DownloadedListsJson.prune(it, downloaded()) }
@@ -214,6 +251,10 @@ class LikedIds(path: () -> File) {
     fun set(ids: List<String>) = change { ids.distinct() }
 
     fun put(id: String, liked: Boolean) = change { l -> if (liked) listOf(id) + (l - id) else l - id }
+
+    fun add(ids: Collection<String>) = change { l -> (ids + l).distinct() }
+
+    fun remove(ids: Set<String>) = change { l -> l.filter { it !in ids } }
 
     /** Another account: its likes are others. */
     fun clear() = change { emptyList() }

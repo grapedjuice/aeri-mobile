@@ -114,6 +114,15 @@ fun Ui.banArtist(track: Track) {
     toast(context.getString(R.string.toast_banned, artist.name), { player.unban(keys) })
 }
 
+/** Start radio in a song's menu. The song playing goes on where it is; offline it keeps its queue, as there is no radio to get. */
+fun Ui.startRadio(track: Track) {
+    if (!player.radioInPlace(track)) {
+        if (player.goesOnWithRadio(track)) return toast(string(R.string.error_offline))
+        player.play(track)
+    }
+    toast(string(R.string.toast_radio, track.title))
+}
+
 /**
  * Plays the mix [playlistId] (its songs fetched first), named [name]; when it does not
  * load, [fallback]'s own radio instead, and a toast when there is neither.

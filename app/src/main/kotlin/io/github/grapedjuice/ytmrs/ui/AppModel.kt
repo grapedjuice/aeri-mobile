@@ -17,6 +17,7 @@ import io.github.grapedjuice.ytmrs.innertube.Suggestion
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.Unavailable
 import io.github.grapedjuice.ytmrs.innertube.songsWithIds
+import io.github.grapedjuice.ytmrs.player.SmartDownloads
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.player.transfer.Importer
 import io.github.grapedjuice.ytmrs.ui.home.HomeArrival
@@ -42,7 +43,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -452,7 +455,10 @@ class AppModel private constructor(context: Context) {
                 if (on && ready && acc is AccountState.SignedIn && liked != null) liked else null
             }.collect { liked ->
                 if (liked == null) return@collect
-                val known = offline.states.value.keys + offline.index.entries.value.map { it.track.id }
+                offline.index.loaded()
+                // One Smart downloads has here is asked for all the same: it stays from then on.
+                val (auto, own) = offline.index.entries.value.partition { it.auto }
+                val known = offline.states.value.keys - auto.map { it.id }.toSet() + own.map { it.id }
                 val missing = liked.filter { it.id !in known && !it.uploaded }
                 if (missing.isNotEmpty()) offline.download(missing)
             }
@@ -460,14 +466,79 @@ class AppModel private constructor(context: Context) {
     }
 
     init {
+        // The playlists kept downloaded are looked at for new songs as the app comes into view, but
+        // each not again within the hour, whether it loaded or not.
+        scope.launch {
+            val offline = services.offline
+            val looked = HashMap<String, Long>()
+            combine(inFront, services.online, offline.ready) { front, online, ready -> front && online && ready }.distinctUntilChanged().collectLatest { go ->
+                if (!go) return@collectLatest
+                services.accountLoaded.await()
+                offline.lists.loaded()
+                for (l in offline.lists.entries.value.filter { it.keep }) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (looked[l.id]?.let { now - it < KEPT_EVERY_MS } == true) continue
+                    // Its page may be open or kept from before, without the new songs.
+                    if (offline.follow(l, ::allPlaylistTracks)) editor.refresh(l.id)
+                    looked[l.id] = now
+                }
+            }
+        }
+
+        // Settings > Smart downloads: brought up to date as the app comes into view, but not again
+        // within a few hours, and when it is switched on or asked for another number of songs.
+        scope.launch {
+            val prefs = services.playbackPrefs
+            var count = 0
+            var at = 0L
+            combine(prefs.smartDownloads, prefs.smartDownloadsCount, services.offline.ready, inFront) { on, n, ready, front ->
+                if (!on) 0 else if (ready && front) n else null
+            }.distinctUntilChanged().collectLatest { n ->
+                if (n == 0) count = 0
+                if (n == null || n == 0) return@collectLatest
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (n == count && now - at < SMART_EVERY_MS) return@collectLatest
+                updateSmartDownloads(n)
+                count = n
+                at = now
+            }
+        }
+
         // A downloaded song's lyrics come along, when and where downloads run.
         scope.launch {
             val offline = services.offline
             offline.index.loaded()
             val allowed = combine(services.online, offline.ready, offline.notMet) { online, ready, notMet -> online && ready && notMet == 0 }
                 .stateIn(this, SharingStarted.Eagerly, false)
-            LyricsForDownloads(offline.index.entries, allowed, lyrics::keep).run()
+            val songs = combine(offline.index.entries, offline.smartHeld, ::mayAskLyrics).stateIn(this, SharingStarted.Eagerly, emptyList())
+            LyricsForDownloads(songs, allowed, lyrics::keep).run()
         }
+    }
+
+    private suspend fun updateSmartDownloads(count: Int) {
+        val offline = services.offline
+        val prefs = services.playbackPrefs
+        offline.index.loaded()
+        offline.likedIds.loaded()
+        offline.leftOut.loaded()
+        offline.dislikedIds.loaded()
+        library.local.loaded.await()
+        services.hidden.loaded.await()
+        val plays = services.listening.plays()
+        val leftOut = offline.leftOut.ids.value.toSet()
+        val hidden = services.hidden.state.value
+        val noExplicit = prefs.hideExplicit.value
+        val disliked = library.disliked.value + offline.dislikedIds.ids.value
+        val liked = if (prefs.downloadLiked.value) offline.likedIds.ids.value.toSet() else emptySet()
+        val downloads = offline.index.entries.value
+        val busy = offline.inUse
+        val plan = withContext(Dispatchers.Default) {
+            SmartDownloads.plan(plays, System.currentTimeMillis(), count, downloads, liked, busy) { t ->
+                t.id in leftOut || t.id in disliked || t.uploaded || hidden.hides(t) || (noExplicit && t.explicit)
+            }
+        }
+        // Switched off in the meantime: what it had here was dealt with then.
+        if (prefs.smartDownloads.value) offline.smart(plan)
     }
 
     /** The tabs' pages and the Search tab's text and results, to keep through the process being ended. */
@@ -538,6 +609,8 @@ class AppModel private constructor(context: Context) {
         private const val SAVED_SEARCHED = "searched"
         private const val SAVED_TAB = "search_tab"
         private const val MAX_RECENT = 20
+        private const val KEPT_EVERY_MS = 60 * 60_000L
+        private const val SMART_EVERY_MS = 6 * 60 * 60_000L
 
         @Volatile private var instance: AppModel? = null
 

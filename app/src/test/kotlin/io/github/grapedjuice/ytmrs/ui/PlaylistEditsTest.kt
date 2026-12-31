@@ -101,6 +101,18 @@ class PlaylistEditsTest {
     }
 
     @Test
+    fun loadedAgainTheListHasTheEditsStillWaiting() {
+        val gone = remove('b')
+        val moved = move('e', 0)
+        shown = edits.reloaded("abcdefg".toList()).joinToString("")
+        assertEquals("eacdfg", shown)
+        edits.done(moved)
+        refused(gone)
+        assertEquals("eabcdfg", shown)
+        assertEquals("ab", edits.reloaded("ab".toList()).joinToString(""))
+    }
+
+    @Test
     fun aMoveNextToASongThatIsGoneKeepsItsPlace() {
         // b goes before e, then e is taken out; the first edit (c out) is refused.
         val gone = remove('c')
@@ -111,5 +123,18 @@ class PlaylistEditsTest {
         edits.done(out)
         refused(gone)
         assertEquals("acdb", shown)
+    }
+
+    @Test
+    fun aChangedCoverIsAskedForUntilTheOldOneIsGone() = kotlinx.coroutines.runBlocking {
+        val waits = listOf(1L, 1L)
+        suspend fun ask(vararg answers: String): Pair<String, Int> {
+            var asked = 0
+            return PlaylistEditor.changedFrom("old", waits) { answers[asked++] } to asked
+        }
+        assertEquals("new" to 1, ask("new"))
+        assertEquals("new" to 2, ask("old", "new"))
+        // Taking off a picture that was none changes nothing: it is not asked for ever.
+        assertEquals("old" to 3, ask("old", "old", "old"))
     }
 }

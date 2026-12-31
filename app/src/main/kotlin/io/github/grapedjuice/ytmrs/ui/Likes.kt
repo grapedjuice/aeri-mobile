@@ -71,7 +71,22 @@ class Likes private constructor(context: Context) : AppLibrary {
         scope.launch {
             services.accountLoaded.await()
             account.value++
+            readDislikes()
         }
+    }
+
+    /** The account's dislikes made here before, from the phone. */
+    private suspend fun readDislikes() {
+        val asked = account.value
+        val kept = services.offline.dislikedIds
+        kept.loaded()
+        if (account.value == asked && signedIn) dislikedOnAccount.update { now -> now + kept.ids.value.filter { it !in edited && it !in pending && it !in onAccount.value } }
+    }
+
+    /** The account says [ids] are liked: a dislike made here was taken back somewhere else. */
+    private fun notDisliked(ids: List<String>) {
+        dislikedOnAccount.update { it - ids.toSet() }
+        services.offline.dislikedIds.remove(ids.toSet())
     }
 
     private val signedIn: Boolean get() = services.api.account != null
@@ -183,6 +198,7 @@ class Likes private constructor(context: Context) : AppLibrary {
                 _taken.emit(Taken(t, liked, asked))
                 if (account.value != asked) return@launch
                 services.offline.likedIds.put(id, liked)
+                services.offline.dislikedIds.put(id, rating == Rating.Dislike)
                 saved()
             }
         }
@@ -205,7 +221,10 @@ class Likes private constructor(context: Context) : AppLibrary {
         // Liked or unliked here meanwhile, or another account's by now: that stands.
         if (liked == null || id in edited || id in pending || id in lookedUp || account.value != asked) return
         lookedUp += id
-        if (liked) set(id, true)
+        if (liked) {
+            set(id, true)
+            notDisliked(listOf(id))
+        }
     }
 
     /** Positive evidence only. A like or unlike made here meanwhile takes precedence. */
@@ -218,6 +237,7 @@ class Likes private constructor(context: Context) : AppLibrary {
             writes == null
         }
         onAccount.update { it + present }
+        notDisliked(present)
     }
 
     /** The account's Liked list was read: [ids]. */
@@ -229,7 +249,7 @@ class Likes private constructor(context: Context) : AppLibrary {
 
     /**
      * Signed in, out, or to another channel: its likes are others. With [sameAccount] (the saved
-     * session was only read late) the ones kept for offline are still its own.
+     * session was only read late) the ones kept on the phone are still its own.
      */
     fun accountChanged(sameAccount: Boolean = false) {
         lookedUp.clear()
@@ -238,8 +258,12 @@ class Likes private constructor(context: Context) : AppLibrary {
         listed = false
         onAccount.value = emptySet()
         dislikedOnAccount.value = emptySet()
-        if (!sameAccount) services.offline.likedIds.clear()
+        if (!sameAccount) {
+            services.offline.likedIds.clear()
+            services.offline.dislikedIds.clear()
+        }
         account.value++
+        if (sameAccount) scope.launch { readDislikes() }
     }
 
     private fun set(id: String, liked: Boolean) = onAccount.update { if (liked) it + id else it - id }

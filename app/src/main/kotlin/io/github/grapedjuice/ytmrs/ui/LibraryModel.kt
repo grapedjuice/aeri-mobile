@@ -3,13 +3,17 @@ package io.github.grapedjuice.ytmrs.ui
 import android.content.Context
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.AddResult
+import io.github.grapedjuice.ytmrs.innertube.ApiError
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.HistoryShelf
 import io.github.grapedjuice.ytmrs.innertube.Dedupe
 import io.github.grapedjuice.ytmrs.innertube.Podcasts
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.TrackPage
+import io.github.grapedjuice.ytmrs.innertube.UploadProblem
 import io.github.grapedjuice.ytmrs.innertube.savedPodcasts
+import io.github.grapedjuice.ytmrs.innertube.uploadProblem
+import io.github.grapedjuice.ytmrs.innertube.who
 import io.github.grapedjuice.ytmrs.player.Uploader
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.home.HomePrefs
@@ -86,6 +90,18 @@ internal suspend fun loadRemoteParts(
 /** The waits before each look for songs that were uploaded, in ms. */
 private val ARRIVAL_WAITS = listOf(10_000L, 20_000L, 40_000L, 60_000L)
 
+/** Several uploads being deleted, one after the other: [done] of [total] are over with. */
+internal class Deletion(val total: Int) {
+    val done = MutableStateFlow(0)
+}
+
+/**
+ * Whether the songs after an upload whose delete ended with [e] would fail as well: there is no
+ * network or no answer, YouTube Music asks to slow down, or who asked is no longer signed in.
+ */
+internal fun endsDeleting(e: Exception): Boolean = (e as? ApiError)?.status == 429 ||
+    uploadProblem(e) in setOf(UploadProblem.Offline, UploadProblem.SignedOut, UploadProblem.OtherAccount)
+
 /** Where a song can be added: a playlist on the phone or on the account. */
 data class PlaylistChoice(val id: String, val name: String, val local: Boolean)
 
@@ -138,6 +154,10 @@ class LibraryModel(
     internal val arrivals: StateFlow<Arrivals> = _arrivals.asStateFlow()
     private var arrivalsJob: Job? = null
 
+    /** The songs picked in Library › Uploads on their way out, for as long as they are to go. */
+    private val _deletion = MutableStateFlow<Deletion?>(null)
+    internal val deletion: StateFlow<Deletion?> = _deletion.asStateFlow()
+
     /** Songs liked on the account, as far as this run knows (the Liked list, and likes made here). */
     private val remoteLiked = likes.onAccount
     private val remoteDisliked = likes.dislikedOnAccount
@@ -177,6 +197,7 @@ class LibraryModel(
                 uploadsJob?.cancel()
                 _uploads.value = null
                 forgetArrivals()
+                stopDeleting()
                 uploader.accountChanged()
                 if (account.signedIn) loadRemote()
             }
@@ -332,22 +353,44 @@ class LibraryModel(
         _arrivals.value = Arrivals()
     }
 
-    /** Deletes the upload [videoId] (its entity [entityId]) from the account; [done] hears whether it went. */
-    fun deleteUpload(videoId: String, entityId: String, done: (Boolean) -> Unit) {
+    /**
+     * Deletes the uploads [tracks] from the account, one after the other. Each leaves the list and
+     * the phone as it goes, and one that is refused doesn't keep the rest. [done] hears how many went.
+     */
+    fun deleteUploads(tracks: List<Track>, done: (Int) -> Unit) {
+        val who = api.who ?: return done(0)
+        val several = if (tracks.size > 1) Deletion(tracks.size) else null
+        if (several != null) _deletion.value = several
         scope.launch {
-            val ok = try {
-                io { api.deleteUpload(entityId) }
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
+            var gone = 0
+            for (t in tracks) {
+                val entity = t.uploadEntity ?: continue
+                val went = try {
+                    io { api.deleteUpload(who, entity) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (endsDeleting(e)) break
+                    false
+                }
+                if (went) {
+                    gone++
+                    services.offline.remove(listOf(t.id))
+                    _uploads.update { l -> (l as? Load.Ready)?.let { r -> Load.Ready(r.value.filter { it.id != t.id }) } ?: l }
+                }
+                if (several != null) {
+                    several.done.value++
+                    if (_deletion.value !== several) break
+                }
             }
-            if (ok) {
-                _uploads.update { l -> (l as? Load.Ready)?.let { r -> Load.Ready(r.value.filter { it.id != videoId }) } ?: l }
-            }
-            done(ok)
+            if (several != null) _deletion.compareAndSet(several, null)
+            done(gone)
         }
+    }
+
+    /** Leaves the uploads that are still to be deleted. The one being deleted goes, as it was asked for already. */
+    fun stopDeleting() {
+        _deletion.value = null
     }
 
     /** Fills in the titles of likes an older version kept as bare ids. */
@@ -404,7 +447,7 @@ class LibraryModel(
      * song already adds nothing and [duplicate] is called instead, for the listener to choose
      * ([addAnyway]); without [duplicate] the song is left out and the toast says so.
      */
-    fun addTo(to: PlaylistChoice, t: Track, duplicate: (() -> Unit)? = null, done: (String) -> Unit) {
+    fun addTo(to: PlaylistChoice, t: Track, duplicate: (() -> Unit)? = null, added: () -> Unit = {}, done: (String) -> Unit) {
         if (to.local) {
             val added = playlists.add(to.id, t)
             done(app.getString(if (added) R.string.toast_added_to_playlist else R.string.toast_already_in_playlist, to.name))
@@ -414,7 +457,10 @@ class LibraryModel(
             try {
                 val how = if (duplicate != null) Dedupe.Check else Dedupe.Drop
                 when (io { api.addToPlaylist(to.id, listOf(t.id), how) }) {
-                    AddResult.Added -> done(app.getString(R.string.toast_added_to_playlist, to.name))
+                    AddResult.Added -> {
+                        added()
+                        done(app.getString(R.string.toast_added_to_playlist, to.name))
+                    }
                     AddResult.HasDuplicates -> duplicate?.invoke() ?: done(app.getString(R.string.toast_already_in_playlist, to.name))
                 }
             } catch (e: CancellationException) {
@@ -429,7 +475,7 @@ class LibraryModel(
      * Adds [tracks] to every one of [to], leaving out the ones a playlist has already; [done]
      * gets the toast's words: what went in, or why nothing did.
      */
-    fun addAll(to: List<PlaylistChoice>, tracks: List<Track>, done: (String) -> Unit) {
+    fun addAll(to: List<PlaylistChoice>, tracks: List<Track>, onAdded: (PlaylistChoice) -> Unit = {}, done: (String) -> Unit) {
         val songs = tracks.distinctBy { it.id }
         if (to.isEmpty() || songs.isEmpty()) return
         scope.launch {
@@ -443,6 +489,7 @@ class LibraryModel(
                     try {
                         // YouTube Music does not say how many it had.
                         io { api.addToPlaylist(p.id, songs.map { it.id }, Dedupe.Drop) }
+                        onAdded(p)
                         songs.size
                     } catch (e: CancellationException) {
                         throw e
@@ -468,10 +515,11 @@ class LibraryModel(
     }
 
     /** Adds [t] to [to] again, though it has it (the listener said to). */
-    fun addAnyway(to: PlaylistChoice, t: Track, done: (String) -> Unit) {
+    fun addAnyway(to: PlaylistChoice, t: Track, added: () -> Unit = {}, done: (String) -> Unit) {
         scope.launch {
             try {
                 io { api.addToPlaylist(to.id, listOf(t.id), Dedupe.Add) }
+                added()
                 done(app.getString(R.string.toast_added_to_playlist, to.name))
             } catch (e: CancellationException) {
                 throw e

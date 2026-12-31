@@ -58,17 +58,17 @@ Aeri isn't the YouTube Music website in a wrapper. Every page is drawn by the ap
 **Listening**
 - **Your music feed:** quick picks, your mixes, mood filters and a speed dial you can pin songs, albums, playlists and artists to. Hide Home's sections or change their order.
 - **Search and explore:** songs, videos, albums, artists and playlists, plus moods and genres, charts and new releases. Paste or share a link from YouTube Music, YouTube, Spotify, Apple Music, Shazam or TikTok to find what it names.
-- **Your library:** liked songs, playlists, albums, artists, uploads and history from your account. Upload your own songs too. Signed out, likes and playlists are kept on the phone. Turn on podcasts to see shows and episodes too.
+- **Your library:** liked songs, playlists, albums, artists, uploads and history from your account. Upload your own songs too. Give a playlist a picture of your own. Signed out, likes and playlists are kept on the phone. Turn on podcasts to see shows and episodes too.
 - **Song lists:** find, sort or pick several songs in a playlist or album, and drag to reorder the queue and your own playlists. Save the queue as a playlist.
 - **Playback:** song radio, shuffle, Smart shuffle (songs like the one playing mixed in), repeat, repeat a part of a song, autoplay, gapless playback, fade or crossfade of 1 to 12 seconds, skip silence, and a sleep timer that can fade out or finish the song.
 - **Sound:** a 10-band equalizer with ready-made presets, your own, and AutoEq curves for your headphones. It can be kept separately for the phone's speaker, wired headphones and each Bluetooth device. Volume normalization, crossfeed, mono, balance and a night mode are there too.
 - **Speed and effects:** 0.5× to 2×, with or without changing the pitch, transpose up to an octave either way, and reverb. A song can remember its own sound.
 - **Sound quality:** about 130 kbps, or 256 kbps with YouTube Premium. Data saver picks smaller streams, and mobile data can have its own setting.
-- **Your own audio sources:** add one, and songs play from it when it has them, lossless included. Aeri comes with none.
+- **Your own audio sources:** add one, and songs play from it when it has them, lossless included, in the quality you pick where a source has several. Aeri comes with none.
 - **Songs, not music videos:** an official music video plays as its album recording when there is one. For the videos that are left, you can turn on skipping of the parts without music, as marked by SponsorBlock.
 - **Recognize a song:** the button in the search box listens for up to 12 seconds and finds what is playing around you.
 - **Explicit songs:** marked with an E. Hide explicit leaves them out of lists and autoplay, and YouTube's Restricted mode can be turned on as well. You can also hide any song or artist.
-- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days.
+- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days. Smart downloads, off at first, keeps the songs you play most on the phone. Keep a playlist downloaded, and songs added to it later download too.
 - **Comments:** read a song's comments and replies from Now Playing. Signed in, you can comment, reply and like.
 
 **Lyrics and looks**
@@ -145,6 +145,7 @@ Aeri has no analytics. It connects to these services to do its work:
 | SponsorBlock, if turned on | Parts to skip. It is asked with the first four digits of a hash, so it doesn't learn which video plays. |
 | Shazam, when you recognize a song | A fingerprint of the sound. The sound itself never leaves the phone. |
 | Last.fm and ListenBrainz, if connected | The songs you play. |
+| Discord, if connected | Showing what you play on your profile. Its component is downloaded once from `files.aerimusic.app`. |
 | `jam.aerimusic.app`, while you're in a jam | Your name in the jam, the queue and the place in the song. |
 | Apple Music, if animated covers are turned on | Finding and downloading the clip for the song that plays while Now Playing is open, by its title, artist and album. |
 | Spotify, Apple, Shazam and TikTok | Reading a link of theirs that you open in Aeri. If you sign in to Spotify, also reading your playlists and Liked Songs to import them. |
@@ -165,7 +166,7 @@ Tap your picture at the top of Home to open **Settings**. The search box there f
 | **Play on a speaker or TV** | Tap the button with the headphones in Now Playing, then pick it from the list. Both need to be on the same Wi-Fi. |
 | **Import playlists** | **Library › Playlists › Import**, or **Settings › Import playlists**. Sign in to Spotify for your own playlists and Liked Songs, paste a link to a public Spotify playlist, or choose a file. |
 | **Upload your own songs** | **Library › Uploads › Upload**, signed in. Pick MP3, M4A, FLAC, OGG or WMA files of up to 300 MB each. |
-| **Download songs** | Hold a song and tap **Download**, or use the button on an album or playlist. They are in **Library › Downloaded**, and in the **Downloads** playlist. Format and quality are in **Settings › Downloads and storage**. |
+| **Download songs** | Hold a song and tap **Download**, or use the button on an album or playlist. **Keep downloaded** in a playlist's **⋮** menu also gets the songs added to it later. They are in **Library › Downloaded**, and in the **Downloads** playlist. Format, quality and Smart downloads are in **Settings › Downloads and storage**. |
 | **Change the look** | **Settings › Theme**. Colors, corners, text size and the background are there too. |
 | **Shape the sound** | **Settings › Equalizer** has the equalizer and headphone presets, **Settings › Audio quality** normalization, **Settings › Speed and effects** speed and reverb, and **Settings › Playback** crossfade and gapless playback. |
 | **Tune the lyrics** | **Settings › Lyrics** sets the look, translation, timing offset and the order of the sources. |

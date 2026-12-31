@@ -240,9 +240,9 @@ class DiscordRpcServiceTest {
     }
 
     @Test
-    fun componentUrlUsesFixedTag() {
+    fun componentUrlHasAFixedVersion() {
         assertEquals(
-            "https://github.com/grapedjuice/aeri-mobile/releases/download/discord-component-1/discord-rpc-arm64-v8a.zip",
+            "https://files.aerimusic.app/discord/1/discord-rpc-arm64-v8a.zip",
             DiscordRuntimeManager.componentUrl("arm64-v8a"),
         )
         assertEquals(4, DiscordRuntimeManager.COMPONENT_HASHES.size)

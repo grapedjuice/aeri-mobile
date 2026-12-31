@@ -523,10 +523,12 @@ class InnerTube(
         return tracks
     }
 
-    /** Deletes an upload from the account, by its [Track.uploadEntity]. */
-    suspend fun deleteUpload(entityId: String) {
-        write("music/delete_privately_owned_entity", Uploads.deleteBody(entityId))
-    }
+    /**
+     * Deletes an upload from [who]'s account, by its [Track.uploadEntity]; whether YouTube Music took
+     * it. With another account signed in by then, nothing is sent and it fails with [OtherAccount].
+     */
+    suspend fun deleteUpload(who: Who, entityId: String): Boolean =
+        AccountParse.succeeded(callAsWho(who, "music/delete_privately_owned_entity", Uploads.deleteBody(entityId)))
 
     /** One of your uploaded albums: only the account sees it, so it is asked for as the account. */
     private suspend fun uploadedAlbum(id: String): AlbumPage {
@@ -598,6 +600,15 @@ class InnerTube(
     /** A new name and description for one of the account's playlists, and who can see it when [privacy] is given. */
     suspend fun editPlaylist(playlistId: String, title: String, description: String, privacy: Privacy?) {
         write("browse/edit_playlist", PlaylistEdit.editBody(playlistId, title.filter { it != '<' && it != '>' }, description, privacy))
+    }
+
+    /** Makes [jpeg], a square picture, the cover of one of the account's playlists; null goes back to YouTube Music's own. */
+    suspend fun setPlaylistCover(playlistId: String, jpeg: ByteArray?) {
+        // The picture is only known to the account that uploaded it: both go to the same one.
+        val who = account?.who ?: throw NotSignedIn()
+        val blob = jpeg?.let { uploadPlaylistCover(who, playlistId, it) }
+        val v = callAsWho(who, "browse/edit_playlist", PlaylistEdit.coverBody(playlistId, blob))
+        if (!AccountParse.succeeded(v)) throw IOException("YouTube Music rejected the picture")
     }
 
     /** Takes entries out of a playlist, `(videoId, setVideoId)` pairs, in one request. */

@@ -64,7 +64,7 @@
           - "**/innertube/{HighQuality,InnerTubeSongs,SongPairs,PlayReport,PlayerApi,PlayerScript,ServerQueue,SongMatch,SponsorBlock,StreamResolver}*.kt"
           - "**/player/{AbRepeat,AbRules,Audio,ButtonOrder,ExternalStream,KeptOrAsked,BotCheck,Car,Cast,ChunkedDataSource,ControllerAccess,CoverUris,Crossfade,Eq,ExternalAudio,Fade,FailedSongs,SwapNews}*.kt"
           - "**/player/{GapPart,PartRules,Ranges,Seek,HeadphoneCurves,HiddenSkip,Jumps,KeptAnswers,KeptSongs,LastQueue,Limiter,MediaItems,NetworkWait,Night,Notification}*.kt"
-          - "**/player/{Outputs,OutsideStarts,PartSkips,PartVolume,PauseFader,PlayerController,Playing,PlayReporter,PlugResume,PremiumQuality}*.kt"
+          - "**/player/{Outputs,OutsidePauses,OutsideStarts,PartSkips,PartVolume,PauseFader,PlayerController,Playing,PlayReporter,PlugResume,PremiumQuality}*.kt"
           - "**/player/Playback!(Prefs*).kt"
           - "player/src/main/{AndroidManifest.xml,res/xml/automotive_app_desc.xml}"
           - "**/player/{Quality,Queue,QuickSound,RadioRefill,RadioRules,RefusedPartway,ReleaseHold,ResolvingMediaSource,Resume,Reverb,SavedPremium,SessionButtons,ShuffleRules}*.kt"

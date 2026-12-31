@@ -365,12 +365,32 @@
     <string name="license_text_failed">This text couldn\'t be read.</string>
     <string name="source_code">Source code</string>
     <string name="about_note">Aeri is free software, made by its contributors. It isn\'t made by or connected to Google or YouTube.</string>
+    <string name="counting_downloads">Counting downloads…</string>
+    <plurals name="downloads_and_counting">
+        <item quantity="one">%1$s download and counting</item>
+        <item quantity="other">%1$s downloads and counting</item>
+    </plurals>
 
     <!-- Uploads -->
     <string name="no_uploads">Songs you upload to YouTube Music show up here. Tap Upload to add some from this phone.</string>
     <string name="delete_upload">Delete upload</string>
     <string name="delete_upload_title">Delete upload?</string>
     <string name="delete_upload_body">“%1$s” is deleted from your YouTube Music uploads. This can\'t be undone.</string>
+    <string name="delete_uploads">Delete uploads</string>
+    <string name="delete_uploads_title">Delete uploads?</string>
+    <plurals name="delete_n_uploads_body">
+        <item quantity="one">%1$d song is deleted from your YouTube Music uploads. This can\'t be undone.</item>
+        <item quantity="other">%1$d songs are deleted from your YouTube Music uploads. This can\'t be undone.</item>
+    </plurals>
+    <!-- How many of the picked songs (the second number, which decides the form) are still there. -->
+    <plurals name="uploads_not_deleted">
+        <item quantity="one">%1$d of %2$d song wasn\'t deleted</item>
+        <item quantity="other">%1$d of %2$d songs weren\'t deleted</item>
+    </plurals>
+    <!-- Which of the picked songs is being deleted, of how many. -->
+    <string name="deleting_of">Deleting %1$d of %2$d</string>
+    <string name="delete_progress">Delete progress</string>
+    <string name="delete_stop">Stop</string>
     <string name="toast_upload_deleted">Deleted from your uploads</string>
     <string name="upload_delete_failed">Couldn\'t delete “%1$s”</string>
     <string name="upload_failed">Couldn\'t play this upload</string>
@@ -385,6 +405,11 @@
     <string name="downloaded">Downloaded</string>
     <string name="downloading_n_of_m">Downloading %1$d of %2$d</string>
     <string name="all_downloaded">All songs are on this phone</string>
+    <string name="keep_downloaded">Keep downloaded</string>
+    <string name="stop_keeping_downloaded">Stop keeping downloaded</string>
+    <string name="toast_playlist_kept">Kept downloaded: songs added to this playlist are downloaded too</string>
+    <string name="toast_playlist_not_kept">Songs added from now on aren\'t downloaded. The ones here stay</string>
+    <string name="kept_many_joined_body">These songs are new in %1$s, which is kept downloaded. They take about %2$s on this phone. If you cancel, they aren\'t asked about again.</string>
     <string name="remove_downloads">Remove downloads</string>
     <string name="remove_downloads_title">Remove downloads?</string>
     <string name="remove_downloads_body">The songs of “%1$s” are taken off this phone. They still play online.</string>
@@ -514,6 +539,17 @@
     <string name="download_quality_detail">The bitrate songs are saved at. High is 256 kbps, for accounts with YouTube Premium or YouTube Music Premium; others get Standard.</string>
     <string name="download_liked">Download liked songs</string>
     <string name="download_liked_detail">Songs you like are downloaded right away. When this is switched on, and each time the app starts, the liked songs not downloaded yet are too. Signed in only; about 4 MB a song.</string>
+    <string name="smart_downloads">Smart downloads</string>
+    <string name="smart_downloads_detail">Keeps the songs you play most on this phone, picked from your listening history. As you open the app, new ones are downloaded and the ones you play less are removed. On Wi-Fi only. Songs you download yourself always stay.</string>
+    <string name="smart_downloads_count">Songs to keep</string>
+    <string name="smart_downloads_count_detail">About 4 MB a song. Your own downloads don\'t count.</string>
+    <string name="smart_downloads_off_title">Delete the songs too?</string>
+    <plurals name="smart_downloads_off_body">
+        <item quantity="one">Smart downloads will be turned off. It downloaded %d song, which you can keep.</item>
+        <item quantity="other">Smart downloads will be turned off. It downloaded %d songs, which you can keep.</item>
+    </plurals>
+    <string name="smart_downloads_delete">Delete</string>
+    <string name="smart_downloads_keep">Keep</string>
     <string name="toast_kept_downloaded">Kept downloaded: songs you like are downloaded too</string>
     <string name="pick_up_queue">Pick up the queue from other devices</string>
     <string name="pick_up_queue_detail">When nothing is playing here, bring in the queue you last played on your computer or elsewhere, paused. Needs Premium.</string>
@@ -542,6 +578,12 @@
     <!-- Editing the account's playlists, and the library. -->
     <string name="edit_playlist">Edit playlist</string>
     <string name="edit_playlist_description_hint">Add an optional description</string>
+    <string name="edit_playlist_picture_change">Change picture</string>
+    <string name="edit_playlist_picture_remove">Remove</string>
+    <!-- What a screen reader says for the button above. -->
+    <string name="edit_playlist_picture_remove_label">Remove picture</string>
+    <string name="edit_playlist_picture_unreadable">Couldn\'t read that picture</string>
+    <string name="edit_playlist_picture_failed">Couldn\'t change the picture. The rest is saved.</string>
     <string name="edit_playlist_visibility">Visibility</string>
     <string name="edit_playlist_visibility_unchanged">Unchanged. Pick one to change who can see it.</string>
     <string name="privacy_private">Private</string>

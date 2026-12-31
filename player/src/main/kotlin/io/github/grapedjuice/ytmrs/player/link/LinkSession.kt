@@ -589,6 +589,11 @@ class LinkSession internal constructor(
         remote?.volume(value.coerceIn(0f, 1f))
     }
 
+    /** Sets the picked computer's speed and effects, those [cmd] names. */
+    fun effects(cmd: LinkCmd.Effects) {
+        remote?.effects(cmd)
+    }
+
     /** Now Playing is open: the volume keys are the picked computer's. */
     var volumeKeys = false
 

@@ -198,6 +198,8 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Storage, R.string.download_format, "aac opus codec offline downloads"),
     SettingEntry(SettingsPage.Storage, R.string.download_quality, "bitrate kbps high standard offline downloads"),
     SettingEntry(SettingsPage.Storage, R.string.download_liked, "automatic offline likes downloads"),
+    SettingEntry(SettingsPage.Storage, R.string.smart_downloads, "automatic offline most played history downloads"),
+    SettingEntry(SettingsPage.Storage, R.string.smart_downloads_count, "smart downloads number how many", or = R.string.smart_downloads),
     SettingEntry(SettingsPage.Storage, R.string.image_cache, "cache clear covers pictures space", under = R.string.grp_cache),
     SettingEntry(SettingsPage.Storage, R.string.lyrics_cache, "cache clear space", under = R.string.grp_cache),
 

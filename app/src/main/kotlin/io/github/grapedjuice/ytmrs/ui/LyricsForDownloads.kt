@@ -20,6 +20,10 @@ internal enum class LyricsGot {
     Partly,
 }
 
+/** The songs of [downloads] to get lyrics for on this network: those of Smart downloads wait for Wi-Fi ([smartHeld]) in this too. */
+internal fun mayAskLyrics(downloads: List<Downloaded>, smartHeld: Boolean): List<Downloaded> =
+    if (smartHeld) downloads.filter { !it.auto } else downloads
+
 /**
  * Gets the lyrics of downloaded songs along, to have them with no network. The lyrics services are
  * gone easy on: songs are asked for one after the other and only those downloaded lately, not

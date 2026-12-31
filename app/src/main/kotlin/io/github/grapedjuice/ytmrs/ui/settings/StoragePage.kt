@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import coil3.SingletonImageLoader
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.player.DownloadFormat
+import io.github.grapedjuice.ytmrs.player.SmartDownloads
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.ConfirmAsk
 import io.github.grapedjuice.ytmrs.ui.Icons
@@ -22,6 +23,7 @@ import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.SheetButton
 import io.github.grapedjuice.ytmrs.ui.pluralString
+import io.github.grapedjuice.ytmrs.ui.stopSmartDownloads
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,7 +35,7 @@ internal val storageSection = SettingsSection(
     icon = Icons.Download,
     title = R.string.set_storage,
     detail = { stringResource(R.string.set_storage_detail) },
-    words = "cache images lyrics clear downloads offline wifi aac opus download quality liked songs",
+    words = "cache images lyrics clear downloads offline wifi aac opus download quality liked songs smart automatic",
 ) { StoragePage(it) }
 
 @Composable
@@ -51,6 +53,8 @@ private fun StoragePage(model: AppModel) {
     val format by prefs.downloadFormat.collectAsState()
     val dlQuality by prefs.downloadQuality.collectAsState()
     val dlLiked by prefs.downloadLiked.collectAsState()
+    val smart by prefs.smartDownloads.collectAsState()
+    val smartCount by prefs.smartDownloadsCount.collectAsState()
     LaunchedEffect(round) {
         images = withContext(Dispatchers.IO) { SingletonImageLoader.get(context).diskCache?.size ?: 0L } + model.coverClips.bytes()
         lyrics = model.lyrics.cacheBytes()
@@ -87,6 +91,16 @@ private fun StoragePage(model: AppModel) {
             Toggle(stringResource(R.string.download_liked), stringResource(R.string.download_liked_detail), dlLiked) {
                 prefs.setDownloadLiked(it)
                 if (it) ui.toast(ui.string(R.string.toast_kept_downloaded))
+            }
+            Divider()
+            Toggle(stringResource(R.string.smart_downloads), stringResource(R.string.smart_downloads_detail), smart) {
+                if (it) prefs.setSmartDownloads(true) else ui.stopSmartDownloads(prefs)
+            }
+            if (smart) {
+                Divider()
+                Opt(stringResource(R.string.smart_downloads_count), stringResource(R.string.smart_downloads_count_detail)) {
+                    Segmented(SmartDownloads.COUNTS.map { "$it" }, SmartDownloads.COUNTS.indexOf(smartCount)) { prefs.setSmartDownloadsCount(SmartDownloads.COUNTS[it]) }
+                }
             }
         }
         Note(stringResource(R.string.downloads_note))

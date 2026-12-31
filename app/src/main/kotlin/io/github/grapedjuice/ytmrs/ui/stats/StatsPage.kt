@@ -71,7 +71,6 @@ import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.arrive
 import io.github.grapedjuice.ytmrs.ui.glass.underGlass
 import io.github.grapedjuice.ytmrs.ui.headerScroll
-import io.github.grapedjuice.ytmrs.ui.linkedText
 import io.github.grapedjuice.ytmrs.ui.lookSpacing
 import io.github.grapedjuice.ytmrs.ui.lookWeight
 import io.github.grapedjuice.ytmrs.ui.material.MaterialPanel
@@ -264,7 +263,7 @@ internal fun LazyListScope.topSongs(songs: List<Ranked<Track>>, words: StatsWord
         SongRow(
             r.item, r.item.id == playing,
             onClick = { ui.player.play(songs.map { it.item }, i, PlaySource(SourceKind.Songs, ui.string(R.string.stats_top_songs))) },
-            sub = linkedText(line, r.item.artists),
+            sub = line,
         )
     }
 }

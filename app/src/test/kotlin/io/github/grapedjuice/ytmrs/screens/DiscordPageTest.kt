@@ -20,8 +20,10 @@ import io.github.grapedjuice.ytmrs.discord.DiscordPlayback
 import io.github.grapedjuice.ytmrs.discord.DiscordRpcState
 import io.github.grapedjuice.ytmrs.discord.DiscordStatusText
 import io.github.grapedjuice.ytmrs.player.PlayerController
+import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.ConfirmSheet
+import io.github.grapedjuice.ytmrs.ui.Likes
 import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.rememberUi
 import io.github.grapedjuice.ytmrs.ui.settings.DiscordPage
@@ -55,7 +57,11 @@ class DiscordPageTest {
     fun tidy() {
         uiFont = null
         SingletonImageLoader.reset()
+        for (c in listOf(AppModel::class.java, Likes::class.java, YtmServices::class.java)) forget(c)
     }
+
+    /** The one instance of a class goes, so that the next test starts the app anew. */
+    private fun forget(c: Class<*>) = c.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
 
     private fun song(playing: Boolean = true) = DiscordPlayback(
         title = "Paper Kite Parade",
