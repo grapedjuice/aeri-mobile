@@ -193,9 +193,10 @@ fun AlbumPage(entry: Entry, route: Route.Album, model: AppModel) {
     )
 }
 
-/** Whether the playlist [id] is one of yours ([owned]) or saved to the library, for Most played. Unknown while the library's playlists are still loading or failed to load. */
-internal fun playlistInLibrary(id: String, owned: Boolean, signedIn: Boolean, editor: PlaylistEditor, remote: RemoteLibrary): InLibrary = when {
+/** Whether the playlist [id] is one of yours ([owned]) or saved to the library, for Most played. Unknown while the account or the library's playlists are still loading, or the playlists failed to load. */
+internal fun playlistInLibrary(id: String, owned: Boolean, signedIn: Boolean, loading: Boolean, editor: PlaylistEditor, remote: RemoteLibrary): InLibrary = when {
     owned -> InLibrary.Yes
+    loading -> InLibrary.Unknown
     !signedIn -> InLibrary.No
     else -> when (editor.saved(io.github.grapedjuice.ytmrs.innertube.Target.Playlist(id), remote)) {
         true -> InLibrary.Yes
@@ -220,7 +221,8 @@ fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
     val playlistWord = stringResource(if (show) R.string.kind_podcast else R.string.kind_playlist)
     val ui = LocalUi.current
     val remote by ui.library.remote.collectAsState()
-    val signedIn = ui.library.signedIn
+    val account by ui.library.accountState.collectAsState()
+    val signedIn = account is AccountState.SignedIn
     // Whether this one is saved is read off them.
     LaunchedEffect(show, remote.podcasts) { if (show && remote.podcasts is Load.Loading) ui.library.loadPodcasts() }
     val online by model.services.online.collectAsState()
@@ -246,7 +248,7 @@ fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
         val inLibrary = when {
             library || show -> InLibrary.No
             route.id == "LM" -> InLibrary.Yes
-            else -> playlistInLibrary(route.id, owned = own, signedIn = signedIn, editor = ui.editor, remote = remote)
+            else -> playlistInLibrary(route.id, owned = own, signedIn = signedIn, loading = account is AccountState.Loading, editor = ui.editor, remote = remote)
         }
         val saved = if (signedIn && !h.owned && PlaylistEditor.editable(route.id) && !library && !io.github.grapedjuice.ytmrs.innertube.isEndlessMix(route.id)) {
             ui.editor.saved(io.github.grapedjuice.ytmrs.innertube.Target.Playlist(route.id), remote)

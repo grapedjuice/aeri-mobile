@@ -146,6 +146,9 @@ class LibraryModel(
 
     val signedIn: Boolean get() = account.signedIn
 
+    /** Who is signed in, as a state to collect: until the saved session is read it is Loading, and then it isn't known yet whether the account's playlists are in the library. */
+    val accountState: StateFlow<AccountState> = account.state
+
     /** The account's uploaded songs: null until Library › Uploads is first opened. */
     private val _uploads = MutableStateFlow<Load<List<Track>>?>(null)
     val uploads: StateFlow<Load<List<Track>>?> = _uploads.asStateFlow()

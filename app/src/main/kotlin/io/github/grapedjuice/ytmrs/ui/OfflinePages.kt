@@ -53,6 +53,7 @@ internal fun downloadedArtist(load: Load<*>, online: Boolean, id: String, knownN
 private fun downloadedCollection(id: String, page: DownloadedPage, knownTitle: String, knownThumbs: List<Thumb>, more: List<Shelf>, artist: Boolean = false): Collection {
     val ui = LocalUi.current
     val remote by ui.library.remote.collectAsState()
+    val account by ui.library.accountState.collectAsState()
     val title = page.title.ifBlank { knownTitle }
     val episodes = page.kind == SavedKind.Podcast
     val word = stringResource(
@@ -90,7 +91,7 @@ private fun downloadedCollection(id: String, page: DownloadedPage, knownTitle: S
         inLibrary = when {
             kind != SourceKind.Playlist || episodes -> InLibrary.No
             id == "LM" -> InLibrary.Yes
-            else -> playlistInLibrary(id, owned = false, signedIn = ui.library.signedIn, editor = ui.editor, remote = remote)
+            else -> playlistInLibrary(id, owned = false, signedIn = account is AccountState.SignedIn, loading = account is AccountState.Loading, editor = ui.editor, remote = remote)
         },
     )
 }
