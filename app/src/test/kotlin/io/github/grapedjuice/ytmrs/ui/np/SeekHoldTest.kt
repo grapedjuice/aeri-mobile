@@ -45,8 +45,18 @@ class SeekHoldTest {
     @Test
     fun anotherSongEndsIt() {
         hold.letGo(90_000, "a", now = 0)
+        assertEquals(90_000L, hold.shown(0, "a"))
+        assertEquals(0L, hold.shown(0, "b"))
         assertFalse(hold.waits(0, "b", now = 10))
         assertEquals(0L, hold.shown(0))
+    }
+
+    @Test
+    fun clearDropsHoldImmediately() {
+        hold.letGo(90_000, "a", now = 0)
+        hold.clear()
+        assertFalse(hold.on)
+        assertEquals(12_000L, hold.shown(12_000, "a"))
     }
 
     @Test

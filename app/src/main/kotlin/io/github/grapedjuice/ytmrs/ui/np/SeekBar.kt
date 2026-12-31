@@ -375,6 +375,14 @@ internal class SeekHold {
     /** The place to show for a player at [positionMs]. */
     fun shown(positionMs: Long): Long = if (on) at else positionMs
 
+    /** The place to show for a player at [positionMs] in [songId], ignoring a hold from another song. */
+    fun shown(positionMs: Long, songId: String?): Long = if (on && song == songId) at else positionMs
+
+    /** Clears any held place immediately. */
+    fun clear() {
+        at = NONE
+    }
+
     /** Whether it still holds, with the player at [positionMs] of [songId]; done for good once it doesn't. */
     fun waits(positionMs: Long, songId: String?, now: Long): Boolean {
         if (!on) return false
