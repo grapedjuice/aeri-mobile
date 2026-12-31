@@ -1,6 +1,7 @@
 package io.github.grapedjuice.ytmrs.screens
 
 import android.content.Context
+import android.provider.Settings
 import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -40,6 +41,11 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.test.core.app.ApplicationProvider
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.innertube.LyricLine
+import io.github.grapedjuice.ytmrs.innertube.LyricWord
+import io.github.grapedjuice.ytmrs.innertube.Lyrics
+import io.github.grapedjuice.ytmrs.innertube.LyricsProvider
+import io.github.grapedjuice.ytmrs.innertube.LyricsSync
 import io.github.grapedjuice.ytmrs.player.Origin
 import io.github.grapedjuice.ytmrs.player.PlayerController
 import io.github.grapedjuice.ytmrs.player.PlayerState
@@ -181,7 +187,7 @@ class PlayerSidewaysTest : OfflineScreens() {
         }
         // Room on both sides of the cover, about the same: the controls don't push it to the edge.
         val (outer, inner) = if (rtl) window.right - cover.right to cover.left - parts[1].right else cover.left to parts[0].left - cover.right
-        assertTrue("$outer and $inner beside $cover", outer > cover.width * 0.12f && inner > cover.width * 0.12f)
+        assertTrue("$outer and $inner beside $cover", with(screen.density) { minOf(outer, inner) > 36.dp.toPx() })
         assertTrue("$parts", parts[0].bottom <= parts[1].top)
         assertTrue("the row is cut: ${parts[2]}", parts[2].height > 0f && parts[2].height == parts[3].height)
     }
@@ -294,6 +300,81 @@ class PlayerSidewaysTest : OfflineScreens() {
         val at = geo.bigCover.center
         val plain = Color(0xFFBDBF68)
         return (from.toInt() until map.width).any { x -> map[x, at.y.toInt()].let { abs(it.red - plain.red) + abs(it.green - plain.green) + abs(it.blue - plain.blue) < 0.06f } }
+    }
+
+    private fun line(at: Int, text: String) = LyricLine(at, at + 2_800, text, listOf(LyricWord(at, at + 2_800, text)))
+
+    /** The options of the lyrics over the cover: the lines beside them stay as they are to see what changes. */
+    private fun optionsOverTheCover(name: String, style: LookStyle = LookStyle.Aeri, rtl: Boolean = false) {
+        val lines = Lyrics(List(12) { line(it * 3_000, "Harbor lights over water $it") }, LyricsSync.Word, LyricsProvider.UnisonRich)
+        open(style, if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, queue = songs())
+        change { model.lyrics.use("Now this one", lines) }
+        change { ui.openLyrics() }
+        settle()
+        settle()
+        picture(name + "_button")
+        val window = screen.onRoot().fetchSemanticsNode().boundsInRoot
+        val button = part(screen.onAllNodesWithContentDescription(string(R.string.lyrics_options)))
+        assertTrue("$button", if (rtl) button.left >= window.center.x else button.right <= window.center.x)
+        screen.onRoot().performTouchInput { click(button.center) }
+        settle()
+        settle()
+        assertEquals(Sheet.LyricsOptions, ui.sheet)
+        picture(name)
+        for (label in listOf(R.string.text_size, R.string.lyrics_options)) {
+            for (at in screen.onAllNodesWithText(string(label)).fetchSemanticsNodes().map { it.boundsInRoot }) {
+                assertTrue("$at is over the lines", if (rtl) at.left >= window.center.x else at.right <= window.center.x)
+            }
+        }
+        val size = model.lyrics.options.value.size
+        screen.onRoot().performTouchInput { click(part(screen.onAllNodesWithContentDescription(string(R.string.larger))).center) }
+        settle()
+        assertEquals("it stays open", Sheet.LyricsOptions, ui.sheet)
+        assertEquals(size + 1, model.lyrics.options.value.size)
+        // A tap on the lines closes it.
+        screen.onRoot().performTouchInput { click(Offset(if (rtl) window.width * 0.25f else window.width * 0.75f, window.center.y)) }
+        settle()
+        assertEquals(Sheet.None, ui.sheet)
+        assertTrue(ui.lyricsOpen)
+    }
+
+    @Test
+    fun theLyricsOptionsAreOverTheCover() = optionsOverTheCover("player_sideways_options")
+
+    @Test
+    fun theLyricsOptionsInGlass() = optionsOverTheCover("player_sideways_options_glass", LookStyle.Glass)
+
+    @Test
+    fun theLyricsOptionsRightToLeft() = optionsOverTheCover("player_sideways_options_right_to_left", rtl = true)
+
+    @Test
+    @Config(qualifiers = LOW_PHONE)
+    fun theLyricsOptionsOnALowPhone() = optionsOverTheCover("player_sideways_options_low", LookStyle.Material)
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun theLyricsOptionsOnATablet() = optionsOverTheCover("player_tablet_options")
+
+    /** The full screen button is for a phone that doesn't turn by itself. */
+    @Test
+    @Config(qualifiers = PHONE)
+    fun theFullScreenButtonIsThereOnlyWhereTurningIsNot() {
+        open()
+        change { ui.openLyrics() }
+        settle()
+        settle()
+        fun there() = screen.onAllNodesWithContentDescription(string(R.string.lyrics_sideways)).fetchSemanticsNodes().isNotEmpty()
+        fun rotates(on: Boolean) {
+            val resolver = activity.contentResolver
+            Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, if (on) 1 else 0)
+            change { resolver.notifyChange(Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION), null) }
+            settle()
+        }
+        rotates(false)
+        assertTrue(there())
+        rotates(true)
+        assertFalse(there())
+        assertTrue(screen.onAllNodesWithContentDescription(string(R.string.lyrics_options)).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test

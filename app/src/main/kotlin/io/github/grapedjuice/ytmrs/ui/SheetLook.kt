@@ -48,6 +48,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.glassSheet
 import io.github.grapedjuice.ytmrs.ui.material.materialAction
 import io.github.grapedjuice.ytmrs.ui.material.materialChip
 import io.github.grapedjuice.ytmrs.ui.material.materialField
+import io.github.grapedjuice.ytmrs.ui.np.heldSideways
 
 /*
  * What sheets, and the buttons, chips and fields on them, are drawn as in the look in use. The Aeri look
@@ -79,9 +80,9 @@ internal fun sheetShape(tall: Boolean): RoundedCornerShape {
 
 /** How wide a sheet is, and how far from the edges. */
 @Composable
-@ReadOnlyComposable
 internal fun Modifier.sheetWidth(tall: Boolean): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Aeri -> fillMaxWidth()
+    // On its side the screen is far wider than what is on a sheet.
+    LookStyle.Aeri -> (if (heldSideways()) widthIn(max = WIDEST) else this).fillMaxWidth()
     LookStyle.Material -> widthIn(max = WIDEST).fillMaxWidth()
     LookStyle.Glass -> widthIn(max = WIDEST).then(if (tall) Modifier else Modifier.padding(start = AFLOAT, end = AFLOAT, bottom = AFLOAT)).fillMaxWidth()
 }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,6 +95,8 @@ import kotlinx.coroutines.launch
  * One with a [through] then dims nothing, and leaves the touches in that part of the screen to what is under it.
  * [content] gets the modifier that makes its header draggable too. One that only [asks] something is a
  * box in the middle of the screen in the Material You and Liquid Glass looks ([AskBox]).
+ *
+ * With [overCover] a short one is over the cover beside the lyrics, which nothing dims: what it changes can be seen there.
  */
 @Composable
 fun BottomSheet(
@@ -102,6 +105,7 @@ fun BottomSheet(
     tall: Boolean = false,
     asks: Boolean = false,
     through: (() -> Rect)? = null,
+    overCover: Boolean = false,
     content: @Composable ColumnScope.(dragArea: Modifier) -> Unit,
 ) {
     if (asks && LocalSpec.current.style != LookStyle.Aeri) return AskBox(open, onDismiss, content)
@@ -119,19 +123,24 @@ fun BottomSheet(
 
     val spring = if (tall) motion.spring(420f, 0.92f, 0.5f) else motion.spring(420f, 1f, 0.5f)
     val beside = tall && heldSideways()
+    // How far it is from the edges, where it is clear of them.
+    val edge = if (overCover) COVER_EDGE else 0.dp
+    val dims = !overCover && !(beside && through != null)
+    // How far down it is out of sight.
+    fun gone() = height + 30f + with(density) { edge.toPx() }
     fun rest() = if (tall && !beside) height * 0.44f else 0f
     // The finger's speed when a drag let the sheet go, so it leaves at that speed.
     var releaseVelocity by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(open, height, beside) {
         if (height == 0f) return@LaunchedEffect
         if (open) {
-            if (offset.value > height) offset.snapTo(height + 30f)
+            if (offset.value > height) offset.snapTo(gone())
             offset.animateTo(rest(), spring)
         } else {
             val v = releaseVelocity
             releaseVelocity = 0f
             // With Reduce motion it stays put and fades out with the scrim.
-            if (!motion.still || v != 0f) offset.animateTo(height + 30f, spring, v)
+            if (!motion.still || v != 0f) offset.animateTo(gone(), spring, v)
             shown = false
         }
     }
@@ -152,7 +161,7 @@ fun BottomSheet(
             onEnd = { _, v ->
                 if (tall) {
                     val projected = offset.value + v.y * 0.18f
-                    val stops = if (beside) listOf(0f, height + 30f) else listOf(0f, height * 0.44f, height + 30f)
+                    val stops = if (beside) listOf(0f, gone()) else listOf(0f, height * 0.44f, gone())
                     val best = stops.minBy { kotlin.math.abs(it - projected) }
                     if (best > height) dismiss(v.y) else scope.launch { offset.animateTo(best, spring, v.y) }
                 } else if (offset.value > 140.dp.toPx() || v.y > 500.dp.toPx()) {
@@ -189,19 +198,26 @@ fun BottomSheet(
                         clip = true
                     }
                 }
-                .background(if (beside && through != null) Color.Transparent else Color.Black.copy(alpha = sheetScrim()))
+                .background(if (dims) Color.Black.copy(alpha = sheetScrim()) else Color.Transparent)
                 .then(if (open) Modifier.clickable(interactionSource = null, indication = null, onClick = onDismiss) else Modifier),
         )
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp
-        val shape = sheetShape(tall)
+        // Round all around where it is clear of the edges.
+        val shape = sheetShape(tall).let { if (edge > 0.dp) RoundedCornerShape(it.topStart) else it }
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val sheetMod = if (tall) Modifier.height(maxHeight - top) else Modifier.heightIn(max = maxHeight * 0.92f)
+            val sheetMod = if (tall) Modifier.height(maxHeight - top - edge) else Modifier.heightIn(max = if (overCover) maxHeight - top - edge else maxHeight * 0.92f)
             Column(
                 Modifier.align(if (beside) Alignment.BottomEnd else Alignment.BottomCenter)
-                    .then(if (beside) Modifier.width(minOf(maxWidth * PANEL_SHARE, PANEL_MOST)) else Modifier.sheetWidth(tall)).then(sheetMod)
+                    .then(
+                        when {
+                            overCover -> Modifier.overLyricsCover().padding(bottom = edge)
+                            beside -> Modifier.width(minOf(maxWidth * PANEL_SHARE, PANEL_MOST))
+                            else -> Modifier.sheetWidth(tall)
+                        },
+                    ).then(sheetMod)
                     .onSizeChanged { height = it.height.toFloat() }
                     .graphicsLayer {
-                        translationY = offset.value.coerceAtMost(height + 60f)
+                        translationY = offset.value.coerceAtMost(gone() + 30f)
                         // Reduce motion: the sheet does not slide; it fades with its scrim.
                         if (motion.still) alpha = scrim
                     }
@@ -238,6 +254,9 @@ private data class AllBut(private val hole: Rect) : Shape {
 /** How much of the width a tall sheet takes with the phone on its side, and the most. */
 private const val PANEL_SHARE = 0.55f
 private val PANEL_MOST = 560.dp
+
+/** How far a sheet over the cover is from the bottom. */
+private val COVER_EDGE = 12.dp
 
 /** The bottom inset a sheet's content leaves under itself (the gesture area plus 6). */
 @Composable

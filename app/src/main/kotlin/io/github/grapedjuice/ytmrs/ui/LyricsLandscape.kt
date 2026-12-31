@@ -11,18 +11,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -95,12 +99,20 @@ internal fun LyricsLandscape(model: AppModel, player: PlayerController, state: P
         Box(Modifier.fillMaxSize()) {
             // What the buttons show in the look that has them of glass: the background alone.
             val under = rememberGlassLayer()
-            NowPlayingBackdrop(Ytm.theme, moving = state.isPlaying, modifier = Modifier.glassSource(under))
-            GlassOver(under) {
-                LyricsBeside(ui, state, queue, song, shown = true) {
-                    // As large as the other circles of glass.
-                    LyricsIcon(LyricsIcons.Shrink, stringResource(R.string.lyrics_upright), if (isGlass()) 40.dp else 44.dp, onClick = onClose)
+            // And what a sheet shows of the page.
+            val page = rememberGlassLayer()
+            Box(Modifier.fillMaxSize().glassSource(page)) {
+                NowPlayingBackdrop(Ytm.theme, moving = state.isPlaying, modifier = Modifier.glassSource(under))
+                GlassOver(under) {
+                    LyricsBeside(ui, state, queue, song, shown = true) {
+                        // As large as the other circles of glass.
+                        LyricsIcon(LyricsIcons.Shrink, stringResource(R.string.lyrics_upright), if (isGlass()) 40.dp else 44.dp, onClick = onClose)
+                    }
                 }
+            }
+            GlassOver(page) {
+                LyricsSheets(ui, state)
+                ToastHost(ui, 12.dp)
             }
             LookVeil(Ytm.theme)
         }
@@ -116,6 +128,12 @@ private val WIDEST_LYRICS = 1100.dp
 private val clear: WindowInsets
     @Composable get() = WindowInsets.displayCutout.union(WindowInsets.systemBars)
 
+/** The half of [LyricsBeside] with the cover, for what is laid over that and leaves the lines to be seen. */
+@Composable
+internal fun Modifier.overLyricsCover(): Modifier =
+    windowInsetsPadding(clear.only(WindowInsetsSides.Horizontal)).widthIn(max = WIDEST_LYRICS).fillMaxWidth().padding(horizontal = EDGE)
+        .wrapContentWidth(Alignment.Start).width(lyricsBesideWidth())
+
 /** How wide the lines of [LyricsBeside] are, to have them laid out before it opens. */
 @Composable
 internal fun lyricsBesideWidth(): Dp {
@@ -127,7 +145,7 @@ internal fun lyricsBesideWidth(): Dp {
 /**
  * [LyricsLandscape] without its background, also what Now Playing fades over to with the phone on its side. There the
  * cover is the player's own, which flies to its place here: that is kept in [geo], and none is drawn. [wayOut] is the
- * button in the corner. Nothing in it goes on while it isn't [shown].
+ * button in the corner; the one for the options is across the cover from it. Nothing in it goes on while it isn't [shown].
  */
 @Composable
 internal fun LyricsBeside(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?, shown: Boolean, geo: PlayerGeometry? = null, wayOut: @Composable () -> Unit) {
@@ -139,7 +157,7 @@ internal fun LyricsBeside(ui: Ui, state: PlayerState, queue: QueueView, song: So
     val follow = remember(song?.track?.id, lyrics?.provider) { Follow() }
     KeepScreenOn(shown && options.keepScreenOn)
     var touches by remember { mutableIntStateOf(0) }
-    HidingBars(ui.lyricsBars, stay = !options.hideControls || !playing || sync == LyricsSync.None, touches = touches)
+    HidingBars(ui.lyricsBars, stay = !options.hideControls || !playing || sync == LyricsSync.None || ui.sheet != Sheet.None, touches = touches)
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(Modifier.fillMaxSize().onPlaced { root = it }.tapsBringBack({ ui.lyricsBars.targetValue < 0.5f }) { touches++ }) {
         Row(
@@ -148,7 +166,12 @@ internal fun LyricsBeside(ui: Ui, state: PlayerState, queue: QueueView, song: So
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val side = Modifier.weight(1f).fillMaxHeight()
-            CoverSide(ui, state, queue.current?.item?.toTrack(), side, geo) { root }
+            Box(side) {
+                CoverSide(ui, state, queue.current?.item?.toTrack(), Modifier.fillMaxSize(), geo) { root }
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp).graphicsLayer { alpha = ui.lyricsBars.value }) {
+                    LyricsIcon(Icons.Sliders, stringResource(R.string.lyrics_options), if (isGlass()) 40.dp else 44.dp, enabled = song != null) { ui.show(Sheet.LyricsOptions) }
+                }
+            }
             LyricsPane(
                 song, sync, options, clock, playing, state.jumps, sheetOpen = false,
                 follow = follow, seekTo = ui.player::seekTo, modifier = side, margin = 0.dp,

@@ -2,6 +2,10 @@ package io.github.grapedjuice.ytmrs.ui.np
 
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
@@ -44,6 +49,26 @@ internal fun mayTurn(now: Boolean, open: Float): Boolean = when {
     open <= 0f -> false
     open >= 1f -> true
     else -> now
+}
+
+/** Whether turning the phone turns Now Playing with it: its auto-rotate is on, and the controls fit. Followed as that is switched. */
+@Composable
+internal fun turnsWithThePhone(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    fun on() = Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+    var rotates by remember(resolver) { mutableStateOf(on()) }
+    DisposableEffect(resolver) {
+        val watch = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                rotates = on()
+            }
+        }
+        resolver.registerContentObserver(Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION), false, watch)
+        rotates = on()
+        onDispose { resolver.unregisterContentObserver(watch) }
+    }
+    val config = LocalConfiguration.current
+    return rotates && fitsSideways(config.smallestScreenWidthDp, config.fontScale)
 }
 
 /**

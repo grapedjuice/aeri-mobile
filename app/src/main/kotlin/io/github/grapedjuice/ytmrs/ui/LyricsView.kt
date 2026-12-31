@@ -100,6 +100,7 @@ import io.github.grapedjuice.ytmrs.ui.lyrics.rememberLyricsInk
 import io.github.grapedjuice.ytmrs.ui.lyrics.rememberLyricsStyle
 import io.github.grapedjuice.ytmrs.ui.material.materialTonal
 import io.github.grapedjuice.ytmrs.ui.material.playShape
+import io.github.grapedjuice.ytmrs.ui.np.turnsWithThePhone
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -339,8 +340,11 @@ private fun LyricsTopBar(ui: Ui, state: PlayerState, song: SongLyrics?, sync: Ly
         // Circles of glass are as large as each other and stand apart, from the names too, each with its 48 to touch.
         val glass = isGlass()
         if (glass) Spacer(Modifier.width(8.dp))
-        LyricsIcon(LyricsIcons.Expand, stringResource(R.string.lyrics_sideways), 40.dp, enabled = song?.lyrics != null) { openLyricsSideways(context) }
-        if (glass) Spacer(Modifier.width(8.dp))
+        // Turning the phone does the same, where it can.
+        if (!turnsWithThePhone()) {
+            LyricsIcon(LyricsIcons.Expand, stringResource(R.string.lyrics_sideways), 40.dp, enabled = song?.lyrics != null) { openLyricsSideways(context) }
+            if (glass) Spacer(Modifier.width(8.dp))
+        }
         LyricsIcon(Icons.Sliders, stringResource(R.string.lyrics_options), if (glass) 40.dp else 44.dp, enabled = song != null) { ui.show(Sheet.LyricsOptions) }
     }
 }

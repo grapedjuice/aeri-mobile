@@ -17,7 +17,10 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.test.core.app.ApplicationProvider
@@ -245,6 +248,32 @@ class LyricsSidewaysTest : OfflineScreens() {
 
     @Test
     fun theWayOutInAeri() = upright(LookStyle.Aeri, 44f)
+
+    /** The options open over the cover here too, and the page with the rest of them after it. */
+    private fun options(style: LookStyle, name: String) {
+        sideways(style, playing = true)
+        fun settle() = repeat(90) { frame() }
+        fun left(text: Int) = screen.onNodeWithText(string(text)).getUnclippedBoundsInRoot().right < screen.onRoot().getUnclippedBoundsInRoot().right / 2
+        settle()
+        screen.onNodeWithContentDescription(string(R.string.lyrics_options)).performClick()
+        settle()
+        assertTrue(left(R.string.text_size))
+        picture(name)
+        val size = model.lyrics.options.value.size
+        screen.onNodeWithContentDescription(string(R.string.larger)).performClick()
+        settle()
+        assertEquals(size + 1, model.lyrics.options.value.size)
+        screen.onNodeWithText(string(R.string.lyrics_look)).performScrollTo().performClick()
+        settle()
+        assertTrue(left(R.string.lyrics_look))
+        picture(name + "_look")
+    }
+
+    @Test
+    fun theOptionsOpenOverTheCover() = options(LookStyle.Aeri, "lyrics_sideways_options")
+
+    @Test
+    fun theOptionsInGlass() = options(LookStyle.Glass, "lyrics_sideways_options_glass")
 
     // ------------------------------------------------------------------ pictures
 
