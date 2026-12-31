@@ -54,6 +54,9 @@ import io.github.grapedjuice.ytmrs.ui.PlayPauseGlyph
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
 import io.github.grapedjuice.ytmrs.ui.np.JUMP_SECS
+import io.github.grapedjuice.ytmrs.ui.np.Thrown
+import io.github.grapedjuice.ytmrs.ui.np.staysBehind
+import io.github.grapedjuice.ytmrs.ui.np.thrown
 import io.github.grapedjuice.ytmrs.ui.tight
 
 /** How much of the row a button takes: a little more while it is pressed, and less while its neighbor is. */
@@ -71,6 +74,8 @@ internal fun MaterialTransport(
     empty: Boolean,
     /** The skip buttons can be held to go through the song. */
     holds: Boolean,
+    /** The three in the middle go under the cover with it. */
+    thrown: Thrown,
     onShuffle: () -> Unit,
     onSkip: (dir: Int) -> Unit,
     onHold: (dir: Int, pressed: Boolean) -> Unit,
@@ -86,22 +91,24 @@ internal fun MaterialTransport(
     val aheadDown by ahead.collectIsPressedAsState()
     val any = backDown || playDown || aheadDown
     Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        ModeToggle(Icons.ShuffleL, stringResource(R.string.shuffle), state.shuffle, enabled = !empty, onClick = onShuffle)
+        Box(Modifier.staysBehind(thrown)) { ModeToggle(Icons.ShuffleL, stringResource(R.string.shuffle), state.shuffle, enabled = !empty, onClick = onShuffle) }
         SkipPill(
             Icons.SkipBack, stringResource(R.string.previous), back, backDown, enabled = !empty, holds, stringResource(R.string.go_back_secs, JUMP_SECS),
-            { onHold(-1, it) }, onLetGo, Modifier.weight(share(backDown, any)),
+            { onHold(-1, it) }, onLetGo, Modifier.weight(share(backDown, any)).thrown(thrown, 0),
         ) { onSkip(-1) }
-        PlayPill(state.playWhenReady, enabled = !empty, play, Modifier.weight(1.3f * share(playDown, any)), onPlay)
+        PlayPill(state.playWhenReady, enabled = !empty, play, Modifier.weight(1.3f * share(playDown, any)).thrown(thrown, 1), onPlay)
         SkipPill(
             Icons.SkipForward, stringResource(R.string.next), ahead, aheadDown, enabled = !empty && state.hasNext, holds, stringResource(R.string.go_ahead_secs, JUMP_SECS),
-            { onHold(1, it) }, onLetGo, Modifier.weight(share(aheadDown, any)),
+            { onHold(1, it) }, onLetGo, Modifier.weight(share(aheadDown, any)).thrown(thrown, 2),
         ) { onSkip(1) }
         val one = state.repeatMode == Player.REPEAT_MODE_ONE
-        ModeToggle(
-            Icons.Repeat,
-            stringResource(if (one) R.string.repeat_one else if (state.repeatMode == Player.REPEAT_MODE_ALL) R.string.repeat_all else R.string.repeat),
-            state.repeatMode != Player.REPEAT_MODE_OFF, enabled = !empty, mark = if (one) "1" else null, onClick = onRepeat,
-        )
+        Box(Modifier.staysBehind(thrown)) {
+            ModeToggle(
+                Icons.Repeat,
+                stringResource(if (one) R.string.repeat_one else if (state.repeatMode == Player.REPEAT_MODE_ALL) R.string.repeat_all else R.string.repeat),
+                state.repeatMode != Player.REPEAT_MODE_OFF, enabled = !empty, mark = if (one) "1" else null, onClick = onRepeat,
+            )
+        }
     }
 }
 

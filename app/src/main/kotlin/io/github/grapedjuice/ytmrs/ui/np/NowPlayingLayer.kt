@@ -1,7 +1,10 @@
 package io.github.grapedjuice.ytmrs.ui.np
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.foundation.layout.Column
@@ -50,6 +53,7 @@ import io.github.grapedjuice.ytmrs.ui.LyricsIcon
 import io.github.grapedjuice.ytmrs.ui.LyricsScreen
 import io.github.grapedjuice.ytmrs.ui.PreviewShown
 import io.github.grapedjuice.ytmrs.ui.PreviewWhole
+import io.github.grapedjuice.ytmrs.ui.Sheet
 import io.github.grapedjuice.ytmrs.ui.UNSEEN
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
@@ -99,6 +103,14 @@ internal fun NowPlayingLayer(
         geo.lane = 0f
         geo.lyricsCover = null
     }
+    // On its side, Up next covers the controls: those for the song go under the cover meanwhile.
+    val thrown = geo.thrown
+    val aside = sideways && ui.sheet == Sheet.Queue
+    LaunchedEffect(sideways, aside) { if (sideways) thrown.fly(aside, motion) else thrown.land() }
+    if (aside) DisposableEffect(ui, thrown) {
+        ui.besideSheet = { thrown.landing }
+        onDispose { ui.besideSheet = { Rect.Zero } }
+    }
 
     Box(
         Modifier.fillMaxSize()
@@ -140,7 +152,10 @@ internal fun NowPlayingLayer(
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
                 // Inside what moves, so the cover's slot is measured where it is when open.
-                .onPlaced { root = it }
+                .onPlaced {
+                    root = it
+                    thrown.root = it
+                }
                 // Clear of the camera and the phone's buttons, whichever side they are on now.
                 .then(if (sideways) Modifier.windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(WindowInsetsSides.Horizontal)) else Modifier),
         ) {
@@ -153,14 +168,18 @@ internal fun NowPlayingLayer(
                 modifier = Modifier.weight(1f).fillMaxWidth().onPlaced { geo.controlsTop = it.positionInParent().y },
                 content = {
                     // A computer that is gone for the moment: its player goes gray until it is back.
-                    val dim = Modifier.graphicsLayer { alpha = if (state.computer?.connected == false) 0.45f else 1f }
+                    val dim = Modifier.graphicsLayer {
+                        alpha = if (state.computer?.connected == false) 0.45f else 1f
+                        // A layer of its own would cut off the buttons that leave it.
+                        if (sideways) compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
                     val jump = rememberSongJump(player, state)
                     Box(
                         Modifier
                             .onGloballyPositioned { slot -> root?.let { r -> if (r.isAttached) geo.bigCover = r.localBoundingBoxOf(slot, clipBounds = false) } }
                             .coverSwipe(ui, queue, geo, swipe),
                     )
-                    Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().then(dim)) {
+                    Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().staysBehind(thrown).then(dim)) {
                         Meta(state, queue, ui, empty, song)
                         Spacer(
                             Modifier.height(16.dp).onGloballyPositioned { gap ->
@@ -172,7 +191,7 @@ internal fun NowPlayingLayer(
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().then(dim)) {
                         Spacer(Modifier.height(TRANSPORT_GAP))
                         // With a full-screen cover, Next and Previous bring the cover in as a swipe would.
-                        Transport(state, ui, empty, jump) { step ->
+                        Transport(state, ui, empty, jump, thrown) { step ->
                             val target = if (step > 0) queue.next else queue.previous
                             // Previous a few seconds in goes back to the start of this song, and a jam's guest only asks.
                             val restarts = step < 0 && ui.player.positionMs() > PREVIOUS_RESTARTS
@@ -183,7 +202,7 @@ internal fun NowPlayingLayer(
                             }
                         }
                     }
-                    Column(Modifier.padding(horizontal = 24.dp)) {
+                    Column(Modifier.padding(horizontal = 24.dp).staysBehind(thrown)) {
                         Spacer(Modifier.height(ROW_GAP))
                         Actions(ui, queue, empty, away = state.computer != null)
                         Spacer(Modifier.height(if (sideways) navInset + 8.dp else navInset.coerceAtLeast(16.dp) + 14.dp))

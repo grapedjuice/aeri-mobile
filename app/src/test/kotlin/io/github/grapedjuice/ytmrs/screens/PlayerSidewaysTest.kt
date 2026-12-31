@@ -19,12 +19,14 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.player.PlayerController
@@ -34,6 +36,8 @@ import io.github.grapedjuice.ytmrs.ui.BottomSheet
 import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.PlayerCover
+import io.github.grapedjuice.ytmrs.ui.Sheet
+import io.github.grapedjuice.ytmrs.ui.Sheets
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.np.PlayerGeometry
 import io.github.grapedjuice.ytmrs.ui.np.PlayerSheet
@@ -83,6 +87,7 @@ class PlayerSidewaysTest : OfflineScreens() {
                 LaunchedEffect(ui) { ui.np.snapTo(1f) }
                 PlayerTurns(ui)
                 Box(Modifier.fillMaxSize()) { PlayerSheet(ui, state, QueueView(), geo, Modifier, idle = { false }) }
+                Sheets(ui, state, QueueView())
             }
         }
         settle()
@@ -227,6 +232,108 @@ class PlayerSidewaysTest : OfflineScreens() {
         val panel = screen.onAllNodesWithText("In the sheet").fetchSemanticsNodes().single().boundsInRoot
         assertTrue("$panel in $window", panel.left > window.width * 0.4f && panel.right == window.right)
         assertTrue("$panel in $window", panel.top < window.height * 0.2f && panel.bottom <= window.bottom)
+    }
+
+    private fun buttons() = listOf(R.string.previous, R.string.play, R.string.next).map { part(screen.onAllNodesWithContentDescription(string(it))) }
+
+    /** Up next opened and closed again: the buttons are under the cover meanwhile, go past their place both ways, and are back after it. */
+    private fun thrownAndBack(name: String) {
+        val before = buttons()
+        val big = geo.bigCover
+        val way = mutableListOf<Float>()
+        fun watch(flight: String, what: () -> Unit) {
+            way.clear()
+            screen.runOnUiThread {
+                what()
+                Snapshot.sendApplyNotifications()
+            }
+            repeat(90) {
+                screen.mainClock.advanceTimeByFrame()
+                way += buttons()[0].center.x
+                if (it == 9) picture(name + flight)
+            }
+            settle()
+        }
+        watch("_flying") { ui.show(Sheet.Queue) }
+        picture(name)
+        val window = screen.onRoot().fetchSemanticsNode().boundsInRoot
+        val cover = geo.cover(0f, Rect.Zero)
+        val under = buttons()
+        // The sheet's own width, on this side of which it all is; a tablet has room for the cover as it was.
+        val free = window.width - minOf(window.width * 0.55f, with(screen.density) { 560.dp.toPx() })
+        assertTrue("$cover, was $big", cover.width <= big.width && cover.top >= 0f && cover.right <= free)
+        for (b in under) assertTrue("$b is not under $cover", b.top >= cover.bottom && b.bottom <= window.bottom && b.left >= 0f && b.right <= free)
+        assertTrue("$under", under[0].right <= under[1].left && under[1].right <= under[2].left)
+        assertEquals(cover.center.x, (under[0].left + under[2].right) / 2f, 2f)
+        assertTrue("it did not go past its place: ${way.min()}, ${under[0].center.x}", way.min() < under[0].center.x - 20f)
+
+        // They can be tapped there, and a tap elsewhere closes it.
+        screen.onRoot().performTouchInput { click(under[1].center) }
+        settle()
+        assertEquals(Sheet.Queue, ui.sheet)
+        // A finger that goes down from one doesn't take the player along.
+        screen.onRoot().performTouchInput {
+            down(under[0].center - Offset(0f, 20f))
+            repeat(5) { moveBy(Offset(0f, 15f)) }
+        }
+        assertEquals(1f, ui.np.value)
+        screen.onRoot().performTouchInput { up() }
+        settle()
+        watch("_flying_back") { ui.closeAll() }
+        assertTrue("it did not go past its place on the way back: ${way.max()}, ${before[0].center.x}", way.max() > before[0].center.x + 20f)
+        assertEquals(before, buttons())
+        assertEquals(big, geo.cover(0f, Rect.Zero))
+        change { ui.show(Sheet.Queue) }
+        settle()
+        screen.onRoot().performTouchInput { click(cover.center) }
+        settle()
+        assertEquals(Sheet.None, ui.sheet)
+    }
+
+    @Test
+    fun upNextThrowsTheButtonsUnderTheCover() {
+        open()
+        thrownAndBack("player_sideways_up_next")
+    }
+
+    @Test
+    fun upNextThrowsMaterialsButtonsToo() {
+        open(LookStyle.Material)
+        thrownAndBack("player_sideways_up_next_material")
+    }
+
+    @Test
+    fun upNextThrowsGlassButtonsToo() {
+        open(LookStyle.Glass)
+        thrownAndBack("player_sideways_up_next_glass")
+    }
+
+    @Test
+    @Config(qualifiers = LOW_PHONE)
+    fun upNextThrowsTheButtonsOnALowPhone() {
+        open()
+        thrownAndBack("player_sideways_up_next_low")
+    }
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun upNextThrowsTheButtonsOnATablet() {
+        open()
+        thrownAndBack("player_sideways_up_next_tablet")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun uprightUpNextMovesNoButton() {
+        open()
+        val before = buttons()
+        val big = geo.cover(0f, Rect.Zero)
+        change { ui.show(Sheet.Queue) }
+        repeat(3) {
+            settle()
+            assertEquals(before, buttons())
+            assertEquals(big, geo.cover(0f, Rect.Zero))
+        }
     }
 
     @Test

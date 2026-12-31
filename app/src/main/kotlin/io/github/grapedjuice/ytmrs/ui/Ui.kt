@@ -221,6 +221,9 @@ class Ui(
     /** How far over the screen's bottom Now Playing's title block ends, in px: messages go there, above the controls. */
     var npToastRoom by mutableFloatStateOf(0f)
 
+    /** Where Now Playing has buttons beside Up next that are to be tapped while it is open; empty for none. */
+    internal var besideSheet by mutableStateOf({ Rect.Zero })
+
     /** The clip that plays in place of the big cover, or null for the cover as it is. */
     internal var coverClip by mutableStateOf<ShownClip?>(null)
 

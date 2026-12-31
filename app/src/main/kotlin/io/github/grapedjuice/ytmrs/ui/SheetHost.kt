@@ -16,7 +16,7 @@ import io.github.grapedjuice.ytmrs.ui.settings.NotesSheet
 /** Every sheet the app shows, over everything else. */
 @Composable
 fun Sheets(ui: Ui, state: PlayerState, queue: QueueView) {
-    BottomSheet(open = ui.sheet == Sheet.Queue, onDismiss = ui::closeAll, tall = true) { drag ->
+    BottomSheet(open = ui.sheet == Sheet.Queue, onDismiss = ui::closeAll, tall = true, through = { ui.besideSheet() }) { drag ->
         UpNext(ui, state, queue, drag)
     }
     // A song's menu opens over Up next when that is up, which stays open under it.

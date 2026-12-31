@@ -44,7 +44,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
@@ -63,8 +70,10 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -82,6 +91,7 @@ import kotlinx.coroutines.launch
  * release velocity. A [tall] sheet (Up next) reaches nearly to the top and opens at 44%,
  * with a stop there and at full height; a short one sizes to its content. With the phone on its side a tall one
  * is a panel over the end of the screen, beside the cover in Now Playing, and opens at full height.
+ * One with a [through] then dims nothing, and leaves the touches in that part of the screen to what is under it.
  * [content] gets the modifier that makes its header draggable too. One that only [asks] something is a
  * box in the middle of the screen in the Material You and Liquid Glass looks ([AskBox]).
  */
@@ -91,6 +101,7 @@ fun BottomSheet(
     onDismiss: () -> Unit,
     tall: Boolean = false,
     asks: Boolean = false,
+    through: (() -> Rect)? = null,
     content: @Composable ColumnScope.(dragArea: Modifier) -> Unit,
 ) {
     if (asks && LocalSpec.current.style != LookStyle.Aeri) return AskBox(open, onDismiss, content)
@@ -171,8 +182,14 @@ fun BottomSheet(
         // The scrim: dims what is under the sheet and closes it when tapped.
         Box(
             Modifier.fillMaxSize()
-                .graphicsLayer { alpha = scrim }
-                .background(Color.Black.copy(alpha = sheetScrim()))
+                .graphicsLayer {
+                    alpha = scrim
+                    if (beside && through != null) {
+                        shape = AllBut(through())
+                        clip = true
+                    }
+                }
+                .background(if (beside && through != null) Color.Transparent else Color.Black.copy(alpha = sheetScrim()))
                 .then(if (open) Modifier.clickable(interactionSource = null, indication = null, onClick = onDismiss) else Modifier),
         )
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp
@@ -206,6 +223,15 @@ fun BottomSheet(
                 }
             }
         }
+    }
+}
+
+/** Everything but [hole], which a layer cut to this gives no touches of. */
+private data class AllBut(private val hole: Rect) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val all = Rect(Offset.Zero, size)
+        if (hole.isEmpty) return Outline.Rectangle(all)
+        return Outline.Generic(Path.combine(PathOperation.Difference, Path().apply { addRect(all) }, Path().apply { addRect(hole) }))
     }
 }
 

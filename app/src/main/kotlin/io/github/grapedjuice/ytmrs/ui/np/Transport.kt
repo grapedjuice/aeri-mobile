@@ -75,7 +75,7 @@ import kotlin.math.roundToInt
  * the song ([jump]).
  */
 @Composable
-internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJump, onStep: (Int) -> Unit = {}) {
+internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJump, thrown: Thrown, onStep: (Int) -> Unit = {}) {
     val player = ui.player
     val scope = rememberCoroutineScope()
     var pending by remember { mutableIntStateOf(0) }
@@ -96,15 +96,15 @@ internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJum
     val holds = !empty && state.durationMs > 0
     fun hold(dir: Int, pressed: Boolean) = if (pressed) jump.hold(dir) else jump.once(dir, state)
     if (LocalSpec.current.style == LookStyle.Material) {
-        MaterialTransport(state, empty, holds, player::toggleShuffle, ::skip, ::hold, jump::letGo, player::togglePlayPause, player::cycleRepeat)
+        MaterialTransport(state, empty, holds, thrown, player::toggleShuffle, ::skip, ::hold, jump::letGo, player::togglePlayPause, player::cycleRepeat)
         return
     }
     Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        ToggleIcon(Icons.ShuffleL, stringResource(R.string.shuffle), state.shuffle, enabled = !empty, onClick = player::toggleShuffle)
-        SkipButton(Icons.SkipBack, stringResource(R.string.previous), -1, enabled = !empty, holds, stringResource(R.string.go_back_secs, JUMP_SECS), { hold(-1, it) }, jump::letGo) { skip(-1) }
-        PlayPause(state.playWhenReady, enabled = !empty, onClick = player::togglePlayPause)
-        SkipButton(Icons.SkipForward, stringResource(R.string.next), 1, enabled = !empty && state.hasNext, holds, stringResource(R.string.go_ahead_secs, JUMP_SECS), { hold(1, it) }, jump::letGo) { skip(1) }
-        Box {
+        ToggleIcon(Icons.ShuffleL, stringResource(R.string.shuffle), state.shuffle, enabled = !empty, Modifier.staysBehind(thrown), onClick = player::toggleShuffle)
+        SkipButton(Icons.SkipBack, stringResource(R.string.previous), -1, enabled = !empty, holds, stringResource(R.string.go_back_secs, JUMP_SECS), { hold(-1, it) }, jump::letGo, Modifier.thrown(thrown, 0)) { skip(-1) }
+        PlayPause(state.playWhenReady, enabled = !empty, Modifier.thrown(thrown, 1), onClick = player::togglePlayPause)
+        SkipButton(Icons.SkipForward, stringResource(R.string.next), 1, enabled = !empty && state.hasNext, holds, stringResource(R.string.go_ahead_secs, JUMP_SECS), { hold(1, it) }, jump::letGo, Modifier.thrown(thrown, 2)) { skip(1) }
+        Box(Modifier.staysBehind(thrown)) {
             ToggleIcon(
                 Icons.Repeat,
                 stringResource(
@@ -125,12 +125,12 @@ internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJum
 
 /** Shuffle and repeat: 40, accent with a dot under it when on. */
 @Composable
-private fun ToggleIcon(icon: ImageVector, description: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun ToggleIcon(icon: ImageVector, description: String, on: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val color = if (on && enabled) Ytm.accentText else PText
     // Drawn 40 wide; taps land in a 48 box around it, and the press shows on the drawn circle.
     val press = remember { MutableInteractionSource() }
     Box(
-        Modifier.size(40.dp).minTouchTarget()
+        modifier.size(40.dp).minTouchTarget()
             .clickable(press, indication = null, enabled = enabled, onClickLabel = description, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description; selected = on },
         contentAlignment = Alignment.Center,
@@ -161,6 +161,7 @@ private fun SkipButton(
     holdDescription: String,
     onHold: (pressed: Boolean) -> Unit,
     onLetGo: () -> Unit,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val motion = LocalMotion.current
@@ -172,7 +173,7 @@ private fun SkipButton(
     val scope = rememberCoroutineScope()
     LaunchedEffect(pressed) { if (!pressed) onLetGo() }
     Box(
-        Modifier.size(48.dp).combinedClickable(
+        modifier.size(48.dp).combinedClickable(
             source, indication = null, enabled = enabled || holds, onClickLabel = description, role = Role.Button,
             onLongClickLabel = holdDescription, onLongClick = if (holds) ({ onHold(pressed) }) else null, hapticFeedbackEnabled = false,
         ) {
@@ -224,7 +225,7 @@ private fun SkipButton(
  * rounded square with a pause glyph. Shapes cross over 320 ms, glyphs turn over 180 ms.
  */
 @Composable
-private fun PlayPause(playing: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun PlayPause(playing: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val motion = LocalMotion.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -237,7 +238,7 @@ private fun PlayPause(playing: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val round = Ytm.corners.button.coerceAtMost(1.6f)
     val glass = isGlass()
     Box(
-        Modifier.size(64.dp).clickable(source, indication = null, enabled = enabled, onClickLabel = desc, onClick = onClick)
+        modifier.size(64.dp).clickable(source, indication = null, enabled = enabled, onClickLabel = desc, onClick = onClick)
             .semantics { contentDescription = desc }
             .graphicsLayer { alpha = if (enabled) 1f else 0.5f },
         contentAlignment = Alignment.Center,

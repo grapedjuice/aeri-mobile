@@ -34,6 +34,7 @@ internal fun MeasureScope.besideCover(cover: Measurable, parts: List<Measurable>
     // Only a full-screen cover goes by the title, and there is none here.
     geo.titleDown = 0f
     geo.lane = (side + air * 2).toFloat()
+    geo.thrown.makeRoom(geo.bigCover, most = height - air, room = (start * 2 + side - air).toFloat(), density = this)
     val rtl = layoutDirection == LayoutDirection.Rtl
     return layout(width, height) {
         slot.place(if (rtl) width - start - side else start, (height - side) / 2)

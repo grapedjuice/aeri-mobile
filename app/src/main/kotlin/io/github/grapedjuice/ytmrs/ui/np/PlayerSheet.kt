@@ -79,6 +79,7 @@ import io.github.grapedjuice.ytmrs.ui.DOCK_DROP
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.MiniPlayer
+import io.github.grapedjuice.ytmrs.ui.Sheet
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.axisDrags
@@ -125,6 +126,9 @@ internal class PlayerGeometry(private val open: () -> Float, private val dropped
     /** The way from one cover to the next in a sideways swipe. */
     val swipeWidth: Float get() = (if (lane > 0f) lane else screen.width.toFloat()).coerceAtLeast(1f)
 
+    /** The buttons under the cover while Up next is open beside it. */
+    val thrown = Thrown()
+
     /** The full-screen cover while it is in use, and null while the cover is square. */
     var full by mutableStateOf<FullCover?>(null)
 
@@ -138,7 +142,7 @@ internal class PlayerGeometry(private val open: () -> Float, private val dropped
     /** The big cover's place with Now Playing open: the square one, or on the way to the whole art area. */
     val openCover: Rect
         get() {
-            val f = full ?: return bigCover
+            val f = full ?: return if (thrown.cover.value == 0f) bigCover else lerp(bigCover, thrown.coverPlace, thrown.cover.value)
             val amount = f.amount.value
             return if (amount <= 0f) bigCover else lerp(bigCover, Rect(Offset.Zero, f.art), amount)
         }
@@ -387,7 +391,8 @@ private suspend fun PointerInputScope.playerDrags(ui: Ui, geo: PlayerGeometry, l
             caught = ui.playerCaught
             if (caught) Axis.Y else null
         },
-        accept = { it == Axis.Y && (loaded() || ui.np.value > 0f) && geo.ready && ui.npFade.value == 1f && ui.lyr.value < 0.05f },
+        // The buttons beside Up next can be touched while it is open, but the player stays under it.
+        accept = { it == Axis.Y && ui.sheet == Sheet.None && (loaded() || ui.np.value > 0f) && geo.ready && ui.npFade.value == 1f && ui.lyr.value < 0.05f },
         onStart = {
             wasOpen = ui.nowPlayingOpen
             ui.np.grab()
