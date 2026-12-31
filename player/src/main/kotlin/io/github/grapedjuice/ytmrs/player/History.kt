@@ -54,7 +54,7 @@ object HistoryList {
  * The phone's own play history: what played, newest first, kept to [HistoryList.MAX] songs.
  * Recorded by the playback service; read once off the main thread.
  */
-class History(path: () -> File) {
+class History(private val path: () -> File) {
     private val disk = Dispatchers.IO.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + disk)
     private val file = JsonFile(path)
@@ -111,6 +111,10 @@ class History(path: () -> File) {
 
     fun clear() {
         _tracks.value = emptyList()
-        scope.launch { file.delete() }
+        scope.launch {
+            file.delete()
+            // The count file an older version kept, with the counts it kept. Nothing reads it now.
+            File(path().parentFile, "play_counts.json").delete()
+        }
     }
 }

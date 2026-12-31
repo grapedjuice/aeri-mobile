@@ -52,6 +52,10 @@ class ListenLog(private val dir: () -> File, private val maxBytes: Long = MAX_BY
         return ok
     }
 
+    /** Whether the log was trimmed on its last write: older plays were taken out of it to make room. */
+    var trimmed = false
+        private set
+
     /** The play going on is not kept. */
     @Synchronized
     fun dropOpen() {
@@ -240,7 +244,11 @@ class ListenLog(private val dir: () -> File, private val maxBytes: Long = MAX_BY
             return false
         }
         try {
-            trim()
+            trimmed = false
+            if (file.length() > maxBytes) {
+                trim()
+                trimmed = true
+            }
         } catch (_: IOException) {
             // The lines are in all the same: it is trimmed the next time.
             temp().delete()

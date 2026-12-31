@@ -86,7 +86,8 @@ class Listening(context: Context, private val recent: History) {
             if (era != this@Listening.era) return@launch
             if (!keep) return@launch log.dropOpen()
             if (log.finish(p)) {
-                cache = cache?.get()?.let { SoftReference(it + p) }
+                // A trim took older plays out of the log: the cached plays are no longer it.
+                cache = if (log.trimmed) null else cache?.get()?.let { SoftReference(it + p) }
                 _changes.value++
             }
         }

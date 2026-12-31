@@ -4,6 +4,7 @@ import io.github.grapedjuice.ytmrs.innertube.Link
 import io.github.grapedjuice.ytmrs.innertube.Track
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class HistoryTest {
     private fun t(id: String) = Track(id, "song $id")
@@ -23,6 +24,22 @@ class HistoryTest {
         assertEquals("s${HistoryList.MAX + 49}", h.first().id)
         assertEquals("s50", h.last().id)
         assertEquals(listOf("x", "s249"), HistoryList.record(h, t("x"), max = 2).map { it.id })
+    }
+
+    /** The count file an older version kept is deleted too when the history is cleared. */
+    @Test
+    fun clearingAlsoDeletesTheOldCountFile() {
+        val dir = kotlin.io.path.createTempDirectory("history").toFile()
+        try {
+            val old = java.io.File(dir, "play_counts.json").apply { writeText("""{"a":2}""") }
+            val h = History { java.io.File(dir, "history.json") }
+            h.clear()
+            val until = System.currentTimeMillis() + 5_000
+            while (old.exists() && System.currentTimeMillis() < until) Thread.sleep(10)
+            assertFalse(old.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test
@@ -64,5 +81,8 @@ class HistoryTest {
         assertEquals(1, both.songs["v1"])
         // A play of the song itself, not from a video listing, counts for its own id only.
         assertEquals(1, PlayCounts(listOf(play("s1"))).songs["s1"])
+        // One song credited to the same channel twice counts once for it.
+        val twice = Track("d1", "Duet", listOf(Link("Ann", "UC1"), Link("Ann alias", "UC1")))
+        assertEquals(1, PlayCounts(listOf(Play(twice, 1_000, 0, 150_000, 200_000, PlayEnd.Done))).artists["UC1"])
     }
 }

@@ -24,7 +24,8 @@ class PlayCounts(plays: List<Play>) {
             bySong.merge(p.song.id, 1, Int::plus)
             p.listedId?.let { bySong.merge(it, 1, Int::plus) }
             p.song.album?.id?.let { byAlbum.merge(it, 1, Int::plus) }
-            for (a in p.song.artists) a.id?.let { byArtist.merge(it, 1, Int::plus) }
+            // A song credited to the same channel twice counts once for it.
+            for (a in p.song.artists.mapNotNull { it.id }.distinct()) byArtist.merge(a, 1, Int::plus)
         }
         songs = bySong
         albums = byAlbum

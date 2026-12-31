@@ -148,7 +148,11 @@ class ListenLogTest {
     @Test
     fun pastItsSizeTheOldestGo() {
         val l = log(max = 20_000)
-        for (i in 1..200) l.finish(play("s$i", i * 1_000L))
+        var trimmedOnce = false
+        for (i in 1..200) {
+            l.finish(play("s$i", i * 1_000L))
+            if (l.trimmed) trimmedOnce = true
+        }
         assertTrue(file.length() <= 20_000)
         val ids = l.read().plays.map { it.song.id }
         assertEquals("s200", ids.last())
@@ -156,6 +160,18 @@ class ListenLogTest {
         // What is left is whole and in one stretch.
         assertEquals((200 - ids.size + 1..200).map { "s$it" }, ids)
         assertFalse(File(dir, "${ListenLog.FILE}.tmp").exists())
+        // A write that had to trim says so, so the plays kept in memory are read again.
+        assertTrue(trimmedOnce)
+        // A write that had room says it did not trim, even after one that did.
+        val l2 = log(max = 20_000)
+        var n = 0
+        while (!l2.trimmed && n++ < 1_000) l2.finish(play("t$n", 1_000L + n))
+        assertTrue(l2.trimmed)
+        l2.finish(play("roomy", 999_999_999L))
+        assertFalse(l2.trimmed)
+        val roomy = log()
+        roomy.finish(play("a", 1_000))
+        assertFalse(roomy.trimmed)
     }
 
     @Test

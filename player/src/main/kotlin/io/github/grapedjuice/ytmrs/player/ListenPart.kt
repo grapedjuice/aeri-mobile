@@ -144,7 +144,7 @@ internal class ListenPart(private val services: YtmServices, private val main: H
         playedOut = false
         val now = System.currentTimeMillis()
         val track = item.toTrack()
-        val listed = item.listedId.takeIf { it != item.mediaId }
+        val listed = item.listedId.takeIf { it != item.mediaId && io.github.grapedjuice.ytmrs.jam.JamWire.isVideoId(it) }
         meter.begin(
             Play(
                 song = track,
