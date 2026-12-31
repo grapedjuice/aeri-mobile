@@ -538,6 +538,7 @@ class PlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class)
     private fun readyFor(player: SwapPlayer, queue: SavedQueue) {
         services.queueSettings.source.value = queue.source
+        services.queueSettings.pickedUp = queue.pickedUp
         services.hidden.playing(queue.items.filter { it.origin == Origin.Context }.map { it.track }, queue.source)
         queue.shuffleOrder()?.let { player.setShuffleOrder(QueueShuffleOrder.restoring(it)) }
         player.shuffleModeEnabled = queue.shuffle
@@ -573,6 +574,7 @@ class PlaybackService : MediaLibraryService() {
             items, p.currentMediaItemIndex.coerceAtLeast(0), p.currentPosition.coerceAtLeast(0),
             p.shuffleModeEnabled, p.repeatMode, services.queueSettings.source.value,
             order = if (p.shuffleModeEnabled) QueuePlan.playOrder(PlayerQueue(p)) else null,
+            pickedUp = services.queueSettings.pickedUp,
         )
     }
 

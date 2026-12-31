@@ -36,6 +36,7 @@ data class SavedQueue(
     val repeatMode: Int = 0,
     val source: PlaySource? = null,
     val order: List<Int>? = null,
+    val pickedUp: Boolean = false,
 ) {
     /**
      * The shuffle order to put back with the queue, or null with shuffle off: the saved one,
@@ -97,6 +98,7 @@ object QueueJson {
                     },
                 ),
             )
+            if (q.pickedUp) put("pickedUp", true)
         }
     }
 
@@ -126,6 +128,7 @@ object QueueJson {
             repeatMode = (v["repeat"].long?.toInt() ?: 0).coerceIn(0, 2),
             source = source,
             order = order,
+            pickedUp = v["pickedUp"].bool ?: false,
         )
     }
 }
