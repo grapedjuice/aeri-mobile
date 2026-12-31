@@ -6,17 +6,25 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -25,12 +33,17 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
 import androidx.test.core.app.ApplicationProvider
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.player.Origin
 import io.github.grapedjuice.ytmrs.player.PlayerController
 import io.github.grapedjuice.ytmrs.player.PlayerState
+import io.github.grapedjuice.ytmrs.player.QueueItem
 import io.github.grapedjuice.ytmrs.player.QueueView
 import io.github.grapedjuice.ytmrs.ui.BottomSheet
 import io.github.grapedjuice.ytmrs.ui.LocalUi
@@ -63,7 +76,7 @@ private const val LOW_PHONE = "w800dp-h360dp-land-xhdpi"
 /** A tablet of ten inches. */
 private const val TABLET = "sw800dp-w1280dp-h800dp-land-xhdpi"
 
-/** Now Playing with the phone on its side: the cover beside the controls, all of them on the screen. Everything is made up. */
+/** Now Playing with the phone on its side: the cover, with the row of buttons under it, beside the controls, all of them on the screen. Everything is made up. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = LANDSCAPE)
@@ -73,7 +86,10 @@ class PlayerSidewaysTest : OfflineScreens() {
     private lateinit var geo: PlayerGeometry
     private lateinit var activity: ComponentActivity
 
-    private fun open(style: LookStyle = LookStyle.Aeri, direction: LayoutDirection = LayoutDirection.Ltr, cover: PlayerCover = PlayerCover.Square) {
+    /** The window's size in dp, when it is to change while the page is open. */
+    private var window by mutableStateOf<DpSize?>(null)
+
+    private fun open(style: LookStyle = LookStyle.Aeri, direction: LayoutDirection = LayoutDirection.Ltr, cover: PlayerCover = PlayerCover.Square, queue: QueueView = QueueView()) {
         app(signedIn = false, downloads = false)
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("look", Context.MODE_PRIVATE).edit().clear().putString("player_cover", cover.name).commit()
@@ -85,14 +101,38 @@ class PlayerSidewaysTest : OfflineScreens() {
                 ui = LocalUi.current
                 geo = remember { PlayerGeometry({ ui.np.value }, dropped = { 0f }, away = { 0f }) }
                 LaunchedEffect(ui) { ui.np.snapTo(1f) }
+                LaunchedEffect(ui) { flow<QueueView>(player, "_queue").value = queue }
                 PlayerTurns(ui)
-                Box(Modifier.fillMaxSize()) { PlayerSheet(ui, state, QueueView(), geo, Modifier, idle = { false }) }
-                Sheets(ui, state, QueueView())
+                InWindow {
+                    Box(Modifier.fillMaxSize()) { PlayerSheet(ui, state, queue, geo, Modifier, idle = { false }) }
+                    Sheets(ui, state, queue)
+                }
             }
         }
         settle()
         settle()
     }
+
+    /** [content] in the [window] there is now, as after the phone was turned. */
+    @Composable
+    private fun InWindow(content: @Composable () -> Unit) {
+        val real = LocalWindowInfo.current
+        val size = window
+        val px = with(LocalDensity.current) { size?.let { IntSize(it.width.roundToPx(), it.height.roundToPx()) } }
+        val info = object : WindowInfo by real {
+            override val containerSize get() = px ?: real.containerSize
+        }
+        CompositionLocalProvider(LocalWindowInfo provides info) {
+            Box(if (size != null) Modifier.size(size) else Modifier.fillMaxSize()) { content() }
+        }
+    }
+
+    private fun song(index: Int, title: String) =
+        QueueItem(index, title, title, "The Paper Kites Club", null, Origin.Context, false, MediaItem.Builder().setMediaId(title).build())
+
+    private fun songs(added: Int = 0) = QueueView(
+        current = song(0, "Now this one"), user = List(added) { song(1 + it, "Added $it") }, rest = List(12) { song(1 + added + it, "Song $it") },
+    )
 
     private fun change(what: () -> Unit) {
         screen.runOnUiThread {
@@ -131,12 +171,35 @@ class PlayerSidewaysTest : OfflineScreens() {
         assertTrue("$cover", cover.width > window.height * 0.6f && cover.top >= 0f && cover.bottom <= window.height)
         drawnInPlace()
         val parts = controls()
-        for (p in parts) {
-            assertTrue("$p is not beside $cover", if (rtl) p.right <= cover.left else p.left >= cover.right)
+        for ((i, p) in parts.withIndex()) {
+            if (i < 2) {
+                assertTrue("$p is not beside $cover", if (rtl) p.right <= cover.left else p.left >= cover.right)
+            } else {
+                assertTrue("$p is not under $cover", p.top >= cover.bottom && p.left >= cover.left - 1f && p.right <= cover.right + 1f)
+            }
             assertTrue("$p is off the screen, $window", p.top >= 0f && p.bottom <= window.height && p.left >= 0f && p.right <= window.width)
         }
-        assertTrue("$parts", parts[0].bottom <= parts[1].top && parts[1].bottom <= parts[2].top)
+        // Room on both sides of the cover, about the same: the controls don't push it to the edge.
+        val (outer, inner) = if (rtl) window.right - cover.right to cover.left - parts[1].right else cover.left to parts[0].left - cover.right
+        assertTrue("$outer and $inner beside $cover", outer > cover.width * 0.12f && inner > cover.width * 0.12f)
+        assertTrue("$parts", parts[0].bottom <= parts[1].top)
         assertTrue("the row is cut: ${parts[2]}", parts[2].height > 0f && parts[2].height == parts[3].height)
+    }
+
+    /** The row under the cover is out of the way while Up next has the buttons there: a tap between two of them opens nothing of it. */
+    @Test
+    fun theRowTakesNoTouchesUnderTheThrownButtons() {
+        open(queue = songs())
+        val lyrics = part(screen.onAllNodesWithText(string(R.string.lyrics)))
+        for (x in listOf(lyrics.left + 6f, lyrics.center.x, lyrics.right - 6f)) {
+            // A tap beside the buttons closes it.
+            change { ui.show(Sheet.Queue) }
+            settle()
+            settle()
+            screen.onRoot().performTouchInput { click(Offset(x, lyrics.bottom - 2f)) }
+            settle()
+            assertFalse("Lyrics opened at $x", ui.lyricsOpen)
+        }
     }
 
     @Test
@@ -163,6 +226,47 @@ class PlayerSidewaysTest : OfflineScreens() {
         open()
         allThere("player_sideways_low")
     }
+
+    /** One of 1080 by 2340 at its own density. */
+    @Test
+    @Config(qualifiers = "w832dp-h384dp-land-450dpi")
+    fun onALongPhone() {
+        open()
+        allThere("player_sideways_long")
+    }
+
+    /** The row is in the middle upright, however the phone was held before. */
+    private fun turned(style: LookStyle, sidewaysFirst: Boolean) {
+        val upright = DpSize(384.dp, 832.dp)
+        val sideways = DpSize(832.dp, 384.dp)
+        window = if (sidewaysFirst) sideways else upright
+        open(style)
+        fun row() = listOf(R.string.lyrics, R.string.up_next).map { part(screen.onAllNodesWithText(string(it))) }
+        for (size in if (sidewaysFirst) listOf(upright, sideways, upright) else listOf(sideways, upright)) {
+            change { window = size }
+            settle()
+            val middle = if (size == upright) with(screen.density) { 192.dp.toPx() } else geo.bigCover.center.x
+            assertEquals("Up next in $size", middle, row()[1].center.x, 1.5f)
+            assertTrue("under the cover", row()[0].top >= geo.bigCover.bottom)
+        }
+        picture("player_turned_$style")
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun turnedAndBackTheRowIsInTheMiddle() = turned(LookStyle.Aeri, sidewaysFirst = false)
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun turnedUprightTheRowIsInTheMiddle() = turned(LookStyle.Aeri, sidewaysFirst = true)
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun turnedInGlassTheRowIsInTheMiddle() = turned(LookStyle.Glass, sidewaysFirst = false)
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun turnedUprightInGlassTheRowIsInTheMiddle() = turned(LookStyle.Glass, sidewaysFirst = true)
 
     @Test
     @Config(qualifiers = TABLET)

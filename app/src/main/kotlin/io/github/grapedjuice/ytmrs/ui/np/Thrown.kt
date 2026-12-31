@@ -13,8 +13,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.grapedjuice.ytmrs.ui.Motion
@@ -143,4 +146,11 @@ internal fun Modifier.thrown(thrown: Thrown, i: Int): Modifier = onGloballyPosit
 internal fun Modifier.staysBehind(thrown: Thrown): Modifier = graphicsLayer {
     alpha = 1f - thrown.cover.value.coerceIn(0f, 1f)
     compositingStrategy = CompositingStrategy.ModulateAlpha
+}
+
+/** What can't be seen while the buttons lie over it: no touch gets to what is in it, and screen readers pass it by. */
+internal fun Modifier.outOfReach(): Modifier = clearAndSetSemantics {}.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+    }
 }

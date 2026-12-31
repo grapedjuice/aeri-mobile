@@ -202,23 +202,27 @@ internal fun NowPlayingLayer(
                             }
                         }
                     }
-                    Column(Modifier.padding(horizontal = 24.dp).staysBehind(thrown)) {
-                        Spacer(Modifier.height(ROW_GAP))
+                    // Beside the controls it is under the cover, where Up next has the thrown buttons land: it takes no touches then.
+                    // The room at its sides is given below: as a padding that changes, its glass stays where it was once the phone is turned.
+                    Column(Modifier.staysBehind(thrown).then(if (aside) Modifier.outOfReach() else Modifier)) {
+                        if (!sideways) Spacer(Modifier.height(ROW_GAP))
                         Actions(ui, queue, empty, away = state.computer != null)
-                        Spacer(Modifier.height(if (sideways) navInset + 8.dp else navInset.coerceAtLeast(16.dp) + 14.dp))
+                        if (!sideways) Spacer(Modifier.height(navInset.coerceAtLeast(16.dp) + 14.dp))
                     }
                     // A full-screen cover is swiped anywhere on it.
                     if (full?.on == true) Box(Modifier.coverSwipe(ui, queue, geo, swipe))
                 },
             ) { measurables, constraints ->
                 val (slot, title, transport, actions) = measurables
-                if (sideways) return@Layout besideCover(slot, listOf(title, transport, actions), constraints, geo)
+                if (sideways) return@Layout besideCover(slot, actions, listOf(title, transport), constraints, geo)
                 val width = constraints.maxWidth
                 val height = constraints.maxHeight
                 // One under the other, each with what those before it have left, as a column gives it out.
                 var left = height
+                val inset = 24.dp.roundToPx()
                 val (top, mid, bottom) = listOf(title, transport, actions).map { part ->
-                    part.measure(Constraints(minWidth = width, maxWidth = width, maxHeight = left)).also { left -= it.height }
+                    val wide = if (part === actions) (width - inset * 2).coerceAtLeast(0) else width
+                    part.measure(Constraints(minWidth = wide, maxWidth = wide, maxHeight = left)).also { left -= it.height }
                 }
                 val room = left
                 fun coverSide(room: Int) = minOf(width - 48.dp.roundToPx(), room - COVER_AIR.roundToPx()).coerceAtLeast(0)
@@ -241,7 +245,7 @@ internal fun NowPlayingLayer(
                     val gap = TRANSPORT_GAP.roundToPx()
                     val play = transportTop(room - up + times, rowAt + row, mid.height - gap, least = room - up + top.height + gap)
                     mid.place(0, play - gap)
-                    bottom.place(0, rowAt)
+                    bottom.place(inset, rowAt)
                 }
             }
         } }
