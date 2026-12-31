@@ -733,7 +733,7 @@ class PlaybackService : MediaLibraryService() {
 
         /** Whether the song at [index] is worth a try with YouTube taking the phone for a bot ([BotCheck]). */
         private fun goesOnTo(index: Int): Boolean {
-            if (index >= player.mediaItemCount) return false
+            if (index !in 0 until player.mediaItemCount) return false
             val next = player.getMediaItemAt(index)
             val id = next.mediaId
             return BotCheck.goesOn(
@@ -815,10 +815,12 @@ class PlaybackService : MediaLibraryService() {
                 stopped(index, refusal)
                 return
             }
+            // The one after it as the queue plays, which with shuffle on is not the one below it in the list.
+            val next = player.afterFailed(index)
             // YouTube takes the phone for a bot, and would turn down every song after this one as
             // well: it stays here, and Play tries it again. An account is asked for each song by
             // itself, so with one the next may play.
-            if (refusal?.botCheck == true && services.api.account == null && !goesOnTo(index + 1)) {
+            if (refusal?.botCheck == true && services.api.account == null && !goesOnTo(next)) {
                 Log.w(TAG, "playback stopped: YouTube wants a sign-in")
                 failures.stopped()
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
@@ -827,15 +829,15 @@ class PlaybackService : MediaLibraryService() {
                 return
             }
             // A few songs in a row failing means something else is wrong: stop on this one.
-            if (!failures.skip(next = index + 1 < player.mediaItemCount)) {
+            if (!failures.skip(next = next != C.INDEX_UNSET)) {
                 Log.w(TAG, "playback stopped after ${FailedSongs.MAX_SKIPS} failed songs in a row")
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
                 player.pause()
                 stopped(index, refusal)
                 return
             }
-            if (index + 1 < player.mediaItemCount) {
-                player.seekTo(index + 1, 0)
+            if (next != C.INDEX_UNSET) {
+                player.seekTo(next, 0)
                 player.prepare()
             } else {
                 stopped(index, refusal)

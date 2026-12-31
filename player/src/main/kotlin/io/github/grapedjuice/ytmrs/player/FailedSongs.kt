@@ -1,5 +1,15 @@
 package io.github.grapedjuice.ytmrs.player
 
+import androidx.media3.common.Player
+
+/**
+ * The list index of the song to go on to when the one at [index] is given up: the next in play
+ * order, or [androidx.media3.common.C.INDEX_UNSET] after the last. Repeating doesn't count:
+ * repeating one must not come back to the song that failed, and repeating all stops at the end.
+ */
+internal fun Player.afterFailed(index: Int): Int =
+    currentTimeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffleModeEnabled)
+
 /**
  * How often a song that fails is tried again, and how many songs may be skipped for failing
  * before playback stops. One that breaks off partway counts like one that never starts: on a
