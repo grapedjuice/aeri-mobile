@@ -395,10 +395,6 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                         SelectButton { picks.start() }
                     }
                 }
-                // The Library in Most played order says where its counts come from, as a song list's Most played does.
-                if (sort == LibSort.MostPlayed) {
-                    Text(stringResource(R.string.sort_most_played_hint), color = Ytm.dim, fontSize = 12.5.sp, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 4.dp))
-                }
                 Spacer(Modifier.height(6.dp))
                 // With no network and only the phone's playlists to list, those are not "your downloads".
                 val phoneOnly = downloadsShown && !online && chip == LibChip.Playlists && kept.playlists.isEmpty() &&

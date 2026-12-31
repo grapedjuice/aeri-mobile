@@ -119,12 +119,10 @@ internal fun FindBox(state: TextFieldState, hint: Int, modifier: Modifier, onFoc
 /** Over a page's songs: a box to find one ([hint] in it), and the [orders] it offers as chips, the list's own by what it is ([own]). */
 @Composable
 internal fun ListTools(find: TextFieldState, hint: Int, orders: List<SongSort>, sort: SongSort, own: Int, onSort: (SongSort) -> Unit, onFocus: (Boolean) -> Unit) {
-    // The Most played chip says where its counts come from, once picked: under the chips, while the list is in that order.
-    val hintText = if (sort == SongSort.MostPlayed) stringResource(R.string.sort_most_played_hint) else null
     Column(Modifier.fillMaxWidth()) {
         FindBox(find, hint, Modifier.padding(horizontal = 16.dp).fillMaxWidth(), onFocus)
         Row(
-            Modifier.padding(top = 10.dp, bottom = if (hintText == null) 8.dp else 4.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Modifier.padding(top = 10.dp, bottom = 8.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (order in orders) {
@@ -135,9 +133,6 @@ internal fun ListTools(find: TextFieldState, hint: Int, orders: List<SongSort>, 
                     end = if (on && order == SongSort.Default) ({ Direction(reversed) }) else null,
                 ) { onSort(if (order == SongSort.Default && sort == SongSort.Default) SongSort.Reversed else order) }
             }
-        }
-        if (hintText != null) {
-            Text(hintText, color = Ytm.dim, fontSize = 12.5.sp, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp))
         }
     }
 }
