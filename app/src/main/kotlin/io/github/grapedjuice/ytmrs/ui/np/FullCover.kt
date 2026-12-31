@@ -34,15 +34,18 @@ import io.github.grapedjuice.ytmrs.ui.ClipColors
 import io.github.grapedjuice.ytmrs.ui.CoverEdgeCache
 import io.github.grapedjuice.ytmrs.ui.CoverEdges
 import io.github.grapedjuice.ytmrs.ui.CoverSwipe
+import io.github.grapedjuice.ytmrs.ui.FootShade
 import io.github.grapedjuice.ytmrs.ui.LiquidCover
 import io.github.grapedjuice.ytmrs.ui.LocalHideCovers
 import io.github.grapedjuice.ytmrs.ui.LocalLook
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookBackground
+import io.github.grapedjuice.ytmrs.ui.Melt
 import io.github.grapedjuice.ytmrs.ui.Motion
 import io.github.grapedjuice.ytmrs.ui.Palette
 import io.github.grapedjuice.ytmrs.ui.PlayerCover
+import io.github.grapedjuice.ytmrs.ui.ShownClip
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.coverBitmap
@@ -99,6 +102,9 @@ internal fun fullArtHeight(width: Float, height: Float, titleTop: Float, gap: Fl
 /** Whether a picture [width] by [height] points is sharp enough to fill the screen. */
 internal fun sharpEnough(width: Int, height: Int): Boolean = height >= if (width > height * WIDE) SHARP_WIDE else SHARP
 
+/** The widest a moving cover's frame is taken for a swipe: enough to look sharp, and quick to read. */
+private const val GRAB_WIDE = 720
+
 /** How long the last cover's colors stay while the shown one's can't be had, ms. */
 private const val WAIT_FOR_FACE = 700L
 
@@ -106,7 +112,15 @@ private const val WAIT_FOR_FACE = 700L
 private const val MELT_FROM = 0.6f
 
 /** What one cover is shown with: its edge colors, the background made of them and its picture, cut square. */
-internal data class CoverFace(val url: String, val edges: CoverEdges, val melt: Bitmap?, val shade: Color, val art: Bitmap?) {
+internal data class CoverFace(
+    val url: String,
+    val edges: CoverEdges,
+    val melt: Bitmap?,
+    val shade: Color,
+    val art: Bitmap?,
+    /** The darkening the cover has in common with [melt]. */
+    val foot: FootShade = FootShade.None,
+) {
     val sharp: Boolean get() = sharpEnough(edges.sourceWidth, edges.sourceHeight)
 }
 
@@ -151,12 +165,76 @@ internal class FullCover {
     /** The height of the finger on the screen as the front has it, px. */
     var finger by mutableStateOf(0f)
 
+    /** A frame of a moving cover that has taken the first one's place in the background. */
+    class Followed(val clip: ShownClip, val picture: Bitmap)
+
+    var followed by mutableStateOf<Followed?>(null)
+
+    /** A moving cover that is up: its background is never sharp. */
+    var moving by mutableStateOf<ShownClip?>(null)
+
+    /** A moving cover that has no frame up yet, so the still one shows. */
+    var pending by mutableStateOf<ShownClip?>(null)
+
+    /** A moving cover that has faded all the way in. */
+    var faded by mutableStateOf<ShownClip?>(null)
+
+    /** How to get the frame that [clip] shows now. */
+    class Grab(val clip: ShownClip, val take: (width: Int) -> Bitmap?)
+
+    var grab: Grab? = null
+
+    /**
+     * A frame of the moving cover [clip] of [url], which stays up while the clip there is made anew, over the still
+     * picture. [say] is the picture the background went by then, null for the still one's colors.
+     */
+    class Held(val url: String, val clip: ShownClip, val picture: Bitmap, val say: Bitmap?) {
+        val alpha = Animatable(1f)
+
+        /** It is on its way out: the background has let it go. */
+        var going by mutableStateOf(false)
+    }
+
+    var holding by mutableStateOf<Held?>(null)
+
+    /** The frame a swipe took along, to be held if it lands on the same cover. */
+    var taken: Held? = null
+
+    /** What the moving cover of [url] shows now, or else what is held for it; null with neither. */
+    fun frameOf(url: String): Held? {
+        val held = holding?.takeIf { it.url == url && !it.going }
+        val from = grab?.takeIf { it.clip.artwork == url }
+        val picture = from?.take?.invoke(min(art.width.roundToInt(), GRAB_WIDE))
+        if (from == null || picture == null) return held?.let { Held(url, it.clip, it.picture, it.say) }
+        val say = when {
+            held != null -> held.say
+            pending?.artwork == url -> null
+            else -> followed?.takeIf { it.clip.artwork == url }?.picture ?: ClipColors.frame?.takeIf { it.clip.artwork == url }?.picture
+        }
+        return Held(url, from.clip, picture, say)
+    }
+
+    /** The app is being left: what the moving cover of [url] shows is held for the way back. */
+    fun leave(url: String?) {
+        frameOf(url ?: return)?.let { holding = it }
+    }
+
     /** The shade under the top bar as it is now. */
     val shade: Color
         get() {
             val now = face?.shade ?: Color.Transparent
             val both = was?.let { lerp(it.shade, now, mix.value) } ?: now
             return both.copy(alpha = both.alpha * held.value)
+        }
+
+    /** The darkening at the cover's foot as it is now. */
+    val foot: FootShade
+        get() {
+            val now = face?.foot ?: FootShade.None
+            val before = was?.foot
+            val strength = if (before == null) now.strength else before.strength + (now.strength - before.strength) * mix.value
+            val dissolve = if (before == null) now.dissolve else before.dissolve + (now.dissolve - before.dissolve) * mix.value
+            return now.copy(strength = strength * held.value, dissolve = dissolve)
         }
 
     /**
@@ -179,6 +257,11 @@ internal class FullCover {
 
     /** A swipe has landed on [url]: its colors are there at once. */
     fun land(url: String?) {
+        val along = taken
+        taken = null
+        // On to another song with the same cover: what moved there stays up until its moving cover is there again.
+        holding = along?.takeIf { it.url == url && face?.url == url }
+        if (holding != null) followed = null
         val next = ready[url ?: return] ?: return
         face = next
         was = null
@@ -300,7 +383,8 @@ internal fun FullCoverFaces(full: FullCover, swipe: CoverSwipe, queue: QueueView
     val context = LocalContext.current
     val crop = full.art.width / full.art.height
     LaunchedEffect(face, playing, crop) {
-        if (face != null && face.url == playing && ClipColors.frame?.clip?.artwork != playing) {
+        val moves = ClipColors.frame?.clip?.artwork == playing || full.followed?.clip?.artwork == playing || full.holding?.url == playing
+        if (face != null && face.url == playing && !moves) {
             CoverEdgeCache.keep(context, face.url, crop, face.edges)
         }
     }
@@ -316,17 +400,26 @@ private fun Face(full: FullCover, url: String, geo: PlayerGeometry) {
 
     var still by remember(url, crop) { mutableStateOf(CoverEdgeCache.peek(url, crop)) }
     LaunchedEffect(url, crop) {
-        if (still != null) return@LaunchedEffect
+        // Kept colors show at once, and give way to the finer ones as the cover is read.
+        if (still?.fine != null) return@LaunchedEffect
         val returns = YtmServices.get(context).networkReturns
-        while (still == null) {
+        while (still?.fine == null) {
             val at = returns.value
-            still = CoverEdgeCache.load(context, url, crop)
+            still = CoverEdgeCache.load(context, url, crop) ?: still
             // Offline: they come once the network is back.
-            if (still == null) returns.first { it > at }
+            if (still?.fine == null) returns.first { it > at }
         }
     }
-    // A moving cover's first frame has the say, where it gives the app its colors.
-    val frame = ClipColors.frame?.takeIf { it.clip.artwork == url }?.picture
+    // A moving cover has the say: a later frame of it, or else the first one, where that gives the app its colors.
+    // While a frame of it is held, what had the say then goes on having it.
+    val held = full.holding?.takeIf { it.url == url && !it.going }
+    val frame = if (held != null) {
+        held.say
+    } else {
+        val clipped = full.followed?.takeIf { it.clip.artwork == url }?.picture
+            ?: ClipColors.frame?.takeIf { it.clip.artwork == url }?.picture
+        clipped.takeUnless { full.pending?.artwork == url }
+    }
     var moving by remember(url, crop) { mutableStateOf<CoverEdges?>(null) }
     LaunchedEffect(frame, still, crop) {
         val from = still
@@ -344,9 +437,10 @@ private fun Face(full: FullCover, url: String, geo: PlayerGeometry) {
     val artEnd = art.height / height
     val titleTop = geo.titleTop / height
     // The background with the colors it was made of, so that the two change in one go.
-    var made by remember(url) { mutableStateOf<Pair<CoverEdges, Bitmap?>?>(null) }
-    LaunchedEffect(edges, artEnd, titleTop, dim, full.melts) {
-        made = edges to if (full.melts) withContext(Dispatchers.Default) { meltPicture(edges, artEnd, titleTop, dim) } else null
+    var made by remember(url) { mutableStateOf<Pair<CoverEdges, Melt?>?>(null) }
+    val playing = full.moving?.artwork == url || held != null
+    LaunchedEffect(edges, artEnd, titleTop, dim, full.melts, playing) {
+        made = edges to if (full.melts) withContext(Dispatchers.Default) { meltPicture(edges, artEnd, titleTop, dim, playing) } else null
     }
 
     var picture by remember(url, side) { mutableStateOf<Bitmap?>(null) }
@@ -371,7 +465,9 @@ private fun Face(full: FullCover, url: String, geo: PlayerGeometry) {
 
     val (shown, background) = made ?: return
     if (full.melts && background == null) return
-    val face = CoverFace(url, shown, background.takeIf { full.melts }, topShade(shown, dim), picture)
+    // Over another background the cover only dissolves.
+    val melt = background.takeIf { full.melts }
+    val face = CoverFace(url, shown, melt?.picture, topShade(shown, dim), picture, melt?.shade ?: FootShade.None)
     SideEffect { if (full.ready[url] != face) full.ready[url] = face }
 }
 
@@ -416,9 +512,17 @@ internal fun FullCoverLiquid(full: FullCover, swipe: CoverSwipe, geo: PlayerGeom
     if (swipe.bare || !full.on || !full.canPour(swipe.displayUrl, swipe.peek?.artwork)) return
     val from = full.face ?: return
     val to = swipe.peek?.artwork?.let { full.ready[it] } ?: return
-    val a = from.art ?: return
+    val still = from.art ?: return
     val b = to.art ?: return
-    SideEffect { full.pouring = true }
+    // A moving cover goes out as it is at this moment, not as its still picture. Where the next song has the same
+    // cover, that is what comes in too.
+    val taken = remember(full, from.url) { full.frameOf(from.url) }
+    val a = taken?.picture ?: still
+    val next = if (taken != null && to.url == from.url) a else b
+    SideEffect {
+        full.taken = taken
+        full.pouring = true
+    }
     DisposableEffect(full) { onDispose { full.pouring = false } }
 
     // The front follows the finger's height a little behind it.
@@ -435,7 +539,8 @@ internal fun FullCoverLiquid(full: FullCover, swipe: CoverSwipe, geo: PlayerGeom
         }
     }
     LiquidCover(
-        from = a, to = b, fromMelt = from.melt, toMelt = to.melt, fromShade = from.shade, toShade = to.shade, art = full.art,
+        from = a, to = next, fromMelt = from.melt, toMelt = to.melt, fromShade = from.shade, toShade = to.shade, art = full.art,
+        fromFoot = from.foot, toFoot = to.foot,
         progress = { (swipe.x.value * swipe.side / geo.screen.width.coerceAtLeast(1)).coerceIn(0f, 1f) },
         direction = { if (swipe.side > 0) 1 else -1 },
         fingerY = { full.finger },

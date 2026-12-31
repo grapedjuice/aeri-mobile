@@ -54,6 +54,7 @@ import io.github.grapedjuice.ytmrs.player.QueueItem
 import io.github.grapedjuice.ytmrs.player.QueueView
 import io.github.grapedjuice.ytmrs.ui.LIQUID
 import io.github.grapedjuice.ytmrs.ui.LocalUi
+import io.github.grapedjuice.ytmrs.ui.MELT_HEIGHT
 import io.github.grapedjuice.ytmrs.ui.LookPrefs
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.PlayerCover
@@ -78,6 +79,7 @@ private const val RED = "https://covers.invalid/full-sunset"
 private const val TINY = "https://covers.invalid/full-tiny"
 private const val GREEN = "https://covers.invalid/full-meadow"
 private const val BROKEN = "https://covers.invalid/full-broken"
+private const val TOWN = "https://covers.invalid/full-town"
 private const val LATE = "https://covers.invalid/full-late"
 /** A small picture whose size is slow to be known, though the picture itself is not. */
 private const val SLOW_SMALL = "https://covers.invalid/full-slow-small"
@@ -90,8 +92,33 @@ private const val SLOW_SMALL = "https://covers.invalid/full-slow-small"
 private const val MOVING = "w411dp-h891dp-ldpi"
 private const val MOVING_PICTURED = "w411dp-h891dp-mdpi"
 
+/** A town under an evening sky, with hard edges, windows and lettering right down to the foot. */
+private fun town(): Bitmap {
+    val bitmap = Bitmap.createBitmap(1200, 1200, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.shader = LinearGradient(0f, 0f, 0f, 900f, 0xFF24476B.toInt(), 0xFFE8A46A.toInt(), Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, 1200f, 1200f, paint)
+    paint.shader = null
+    val tops = intArrayOf(760, 640, 820, 560, 700, 880, 610, 740)
+    for ((i, top) in tops.withIndex()) {
+        paint.color = if (i % 2 == 0) 0xFF15181F.toInt() else 0xFF2A2E38.toInt()
+        canvas.drawRect(i * 150f, top.toFloat(), i * 150f + 150f, 1200f, paint)
+        paint.color = 0xFFF4D58A.toInt()
+        for (y in top + 30 until 1180 step 60) {
+            for (x in 0 until 3) if ((x + y / 60 + i) % 3 != 0) canvas.drawRect(i * 150f + 24 + x * 42, y.toFloat(), i * 150f + 46 + x * 42, y + 30f, paint)
+        }
+    }
+    paint.color = 0xFFF5F2EA.toInt()
+    paint.textSize = 130f
+    paint.isFakeBoldText = true
+    canvas.drawText("LOW TIDE CITY", 130f, 1110f, paint)
+    return bitmap
+}
+
 /** Made-up covers: a blue sky with a figure and a red mark, an evening with a sun, and a picture too small for the screen. */
 private fun made(url: String): Bitmap {
+    if (url == TOWN) return town()
     val small = url == TINY || url == SLOW_SMALL
     val w = if (small) 480 else 1200
     val h = if (small) 270 else 1200
@@ -241,7 +268,7 @@ class FullCoverScreenTest : OfflineScreens() {
         // Where it ends there is only the background: the same on a column the cover has something on and on one it has not.
         val foot = art.height.toInt() - 2
         val melt = face.melt!!
-        assertTrue("$melt", melt.height == 160)
+        assertTrue("$melt", melt.height == MELT_HEIGHT)
         for (x in listOf(2, map.width / 2, map.width - 3)) {
             val around = map[x, foot]
             val under = map[x, foot + 6]
@@ -253,6 +280,21 @@ class FullCoverScreenTest : OfflineScreens() {
             (label.top.toInt() until label.bottom.toInt()).any { y -> map[x, y].let { it.red > 0.9f && it.green > 0.9f && it.blue > 0.9f } }
         }
         assertTrue("the words are under the cover", white)
+    }
+
+    @Test
+    fun hardDetailAtTheFootMeltsAway() {
+        state = state.copy(artworkUri = TOWN)
+        open(PlayerCover.Full)
+        until("The full cover did not come") {
+            settle()
+            geo.full?.face?.art != null && geo.full?.face?.melt != null
+        }
+        settle()
+        val map = pixels()
+        val end = geo.full!!.art.height.toInt()
+        for (x in 2 until map.width - 2 step 16) assertTrue("a step at the cover's end, column $x", near(map[x, end - 3], map[x, end + 3]))
+        picture("full-cover-detail-at-the-foot")
     }
 
     @Test

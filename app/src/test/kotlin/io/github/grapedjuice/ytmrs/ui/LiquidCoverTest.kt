@@ -134,8 +134,8 @@ class LiquidCoverTest {
         val height = map.height
         fun left(at: Float) = map[map.width / 2, (height * at).toInt().coerceAtMost(height - 1)].red
         assertEquals(1f, left(0f), 1e-2f)
-        assertEquals(1f, left(0.57f), 1e-2f)
-        assertEquals(0.5f, left(0.79f), 0.04f)
+        assertEquals(1f, left(0.49f), 1e-2f)
+        assertEquals(0.5f, left(0.75f), 0.04f)
         assertEquals(0f, left(1f), 1e-2f)
     }
 
@@ -152,6 +152,8 @@ class LiquidCoverTest {
     private val blueBack = picture(24, 160, 0xFF182870.toInt(), 0xFF080C20.toInt())
     private val redShade = Color(0f, 0f, 0f, 0.5f)
     private val blueShade = Color(0f, 0f, 0f, 0.3f)
+    private val redFoot = FootShade(0.9f, 0.3f, 1.2f)
+    private val blueFoot = FootShade(0.4f, 0.3f, 1.1f)
 
     /** Which picture is on the screen: 0 and 1 the two at rest, 2 the swipe. */
     private var what by mutableIntStateOf(0)
@@ -172,9 +174,11 @@ class LiquidCoverTest {
                     PlainLiquidCover(
                         red, blue, redBack, blueBack, redShade, blueShade, art,
                         progress = { progress }, direction = { direction }, fingerY = { h / 2f },
+                        fromFoot = redFoot, toFoot = blueFoot,
                     )
                 } else {
-                    Resting(if (what == 0) red else blue, if (what == 0) redBack else blueBack, if (what == 0) redShade else blueShade, w, h)
+                    val first = what == 0
+                    Resting(if (first) red else blue, if (first) redBack else blueBack, if (first) redShade else blueShade, if (first) redFoot else blueFoot, w, h)
                 }
             }
         }
@@ -182,7 +186,7 @@ class LiquidCoverTest {
 
     /** The cover as it rests: its background stretched, the dissolved cover, the shade. */
     @Composable
-    private fun Resting(cover: Bitmap, back: Bitmap, shade: Color, w: Int, h: Int) {
+    private fun Resting(cover: Bitmap, back: Bitmap, shade: Color, foot: FootShade, w: Int, h: Int) {
         val density = LocalDensity.current
         Box(Modifier.fillMaxSize()) {
             Canvas(Modifier.fillMaxSize()) {
@@ -199,7 +203,7 @@ class LiquidCoverTest {
                         val end = h + 0.6f
                         clipRect(bottom = end) {
                             this@drawWithContent.drawContent()
-                            drawCoverEnds(end, shade, TOP_SHADE_HEIGHT.toPx(), amount)
+                            drawCoverEnds(end, shade, TOP_SHADE_HEIGHT.toPx(), amount, foot)
                         }
                     },
             )

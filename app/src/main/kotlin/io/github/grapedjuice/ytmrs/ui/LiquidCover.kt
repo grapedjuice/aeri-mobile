@@ -52,7 +52,7 @@ import kotlin.math.sqrt
  */
 
 /** How much of the art area, from its bottom, the cover dissolves over. */
-internal const val DISSOLVE_PART = 0.42f
+internal const val DISSOLVE_PART = 0.5f
 
 /** How far down the top shade reaches. */
 internal val TOP_SHADE_HEIGHT = 150.dp
@@ -80,10 +80,17 @@ private fun smooth(t: Float): Float = t * t * (3f - 2f * t)
 
 private fun smoother(t: Float): Float = t * t * t * (t * (t * 6f - 15f) + 10f)
 
-/** What the dissolve takes away, over the last [DISSOLVE_PART] of [height]. */
-private fun dissolveBrush(height: Float): Brush {
-    val stops = Array(17) { i -> i / 16f to Color.Black.copy(alpha = smoother(i / 16f)) }
-    return Brush.verticalGradient(*stops, startY = height * (1f - DISSOLVE_PART), endY = height)
+/** What the dissolve takes away, over the last [part] of [height]: with no edge where it starts or ends. */
+private fun dissolveBrush(height: Float, part: Float = DISSOLVE_PART): Brush {
+    val stops = Array(33) { i -> i / 32f to Color.Black.copy(alpha = smoother(i / 32f)) }
+    return Brush.verticalGradient(*stops, startY = height * (1f - part), endY = height)
+}
+
+/** [foot]'s darkening over an art area [height] px tall. */
+private fun footBrush(foot: FootShade, height: Float): Brush {
+    val from = foot.from.coerceIn(0f, 0.99f)
+    val stops = Array(33) { i -> i / 32f to Color.Black.copy(alpha = foot.alphaAt(from + (1f - from) * i / 32f)) }
+    return Brush.verticalGradient(*stops, startY = height * from, endY = height)
 }
 
 /** The top shade's gradient: [shade] at y = 0, gone at [height] px. */
@@ -94,16 +101,21 @@ private fun topShadeBrush(shade: Color, height: Float): Brush {
 
 /**
  * What a resting full-screen cover has on it, in an art area [height] px tall from the top: the [shade] under the top
- * bar, reaching [reach] down, and the dissolve at its foot, which takes away from the layer it is drawn in.
- * [amount] 1 is all of both, 0 leaves the cover as it is and costs nothing.
+ * bar, reaching [reach] down, the darkening it has in common with the background ([foot]), and the dissolve at its
+ * foot, which takes away from the layer it is drawn in.
+ * [amount] 1 is all of them, 0 leaves the cover as it is and costs nothing.
  */
-internal fun DrawScope.drawCoverEnds(height: Float, shade: Color, reach: Float, amount: Float) {
+internal fun DrawScope.drawCoverEnds(height: Float, shade: Color, reach: Float, amount: Float, foot: FootShade = FootShade.None) {
     if (amount <= 0f || height <= 0f) return
     if (shade.alpha > 0f) {
         drawRect(topShadeBrush(shade.copy(alpha = shade.alpha * amount), reach), size = Size(size.width, min(reach, height)))
     }
+    // Only on the picture, not beside it where that has given way.
+    if (foot.strength > 0f) {
+        drawRect(footBrush(foot, height), size = Size(size.width, height + 2f), alpha = amount, blendMode = BlendMode.SrcAtop)
+    }
     // A little past the end, or the edge's own half-covered row is left behind.
-    drawRect(dissolveBrush(height), size = Size(size.width, height + 2f), alpha = amount, blendMode = BlendMode.DstOut)
+    drawRect(dissolveBrush(height, foot.dissolve), size = Size(size.width, height + 2f), alpha = amount, blendMode = BlendMode.DstOut)
 }
 
 /** [progress], 0 to 1, moving faster at its two ends than in the middle: the picture answers the first pixels. */
@@ -255,11 +267,13 @@ fun LiquidCover(
     direction: () -> Int,
     fingerY: () -> Float,
     modifier: Modifier = Modifier,
+    fromFoot: FootShade = FootShade.None,
+    toFoot: FootShade = FootShade.None,
 ) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        ShaderLiquidCover(from, to, fromMelt, toMelt, fromShade, toShade, art, progress, direction, fingerY, modifier)
+        ShaderLiquidCover(from, to, fromMelt, toMelt, fromShade, toShade, art, progress, direction, fingerY, modifier, fromFoot, toFoot)
     } else {
-        PlainLiquidCover(from, to, fromMelt, toMelt, fromShade, toShade, art, progress, direction, fingerY, modifier)
+        PlainLiquidCover(from, to, fromMelt, toMelt, fromShade, toShade, art, progress, direction, fingerY, modifier, fromFoot, toFoot)
     }
 }
 
@@ -277,10 +291,12 @@ internal fun PlainLiquidCover(
     direction: () -> Int,
     fingerY: () -> Float,
     modifier: Modifier = Modifier,
+    fromFoot: FootShade = FootShade.None,
+    toFoot: FootShade = FootShade.None,
 ) {
     Box(
         modifier.fillMaxSize().drawWithCache {
-            val painter = PlainPainter(from, to, fromMelt, toMelt, fromShade, toShade, art, TOP_SHADE_HEIGHT.toPx())
+            val painter = PlainPainter(from, to, fromMelt, toMelt, fromShade, toShade, art, TOP_SHADE_HEIGHT.toPx(), fromFoot, toFoot)
             onDrawBehind {
                 with(painter) { frame(progress().coerceIn(0f, 1f), direction(), clampFinger(fingerY(), size.width)) }
             }
@@ -298,10 +314,14 @@ private class PlainPainter(
     toShade: Color,
     private val art: Size,
     private val shadeHeight: Float,
+    private val fromFoot: FootShade,
+    private val toFoot: FootShade,
 ) {
+    private val fromFootBrush = footBrush(fromFoot, art.height.coerceAtLeast(1f))
+    private val toFootBrush = footBrush(toFoot, art.height.coerceAtLeast(1f))
     private val fromShadeBrush = topShadeBrush(fromShade, shadeHeight)
     private val toShadeBrush = topShadeBrush(toShade, shadeHeight)
-    private val dissolve = dissolveBrush(art.height.coerceAtLeast(1f))
+    private val dissolve = dissolveBrush(art.height.coerceAtLeast(1f), fromFoot.dissolve)
     private val fromPlace = cropTo(art, from.width, from.height)
     private val toPlace = cropTo(art, to.width, to.height)
     private val picture = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
@@ -357,10 +377,10 @@ private class PlainPainter(
 
             if (art.width <= 0f || art.height <= 0f) return@drawIntoCanvas
             val layer = c.saveLayer(0f, 0f, art.width, art.height, null)
-            if (progress < 1f) cover(c, from, fromPlace, fromShadeBrush)
+            if (progress < 1f) cover(c, from, fromPlace, fromShadeBrush, fromFootBrush)
             if (progress > 0f) {
                 if (moving) c.saveLayer(0f, 0f, art.width, art.height, null)
-                cover(c, to, toPlace, toShadeBrush)
+                cover(c, to, toPlace, toShadeBrush, toFootBrush)
                 if (moving) {
                     cut(c, art.height, HALF * k, if (direction > 0) coverOut else coverIn) { y ->
                         liquidFront(progress, direction, size.width, y, fingerY)
@@ -369,15 +389,19 @@ private class PlainPainter(
                 }
             }
             // A little past the end, as at rest: the edge's own half-covered row is left behind otherwise.
-            drawRect(dissolve, size = Size(art.width, art.height + 2f), blendMode = BlendMode.DstOut)
+            // A moving cover dissolves over more of itself than a still one: from the one's to the other's on the way.
+            val part = fromFoot.dissolve + (toFoot.dissolve - fromFoot.dissolve) * progress
+            val gone = if (part == fromFoot.dissolve) dissolve else dissolveBrush(art.height.coerceAtLeast(1f), part)
+            drawRect(gone, size = Size(art.width, art.height + 2f), blendMode = BlendMode.DstOut)
             c.restoreToCount(layer)
         }
     }
 
-    private fun DrawScope.cover(c: android.graphics.Canvas, bitmap: Bitmap, place: Matrix, shade: Brush) {
+    private fun DrawScope.cover(c: android.graphics.Canvas, bitmap: Bitmap, place: Matrix, shade: Brush, foot: Brush) {
         if (bitmap.isRecycled) return
         c.drawBitmap(bitmap, place, picture)
         drawRect(shade, size = Size(art.width, min(shadeHeight, art.height)))
+        drawRect(foot, size = Size(art.width, art.height + 2f), blendMode = BlendMode.SrcAtop)
     }
 
     /**
@@ -448,12 +472,15 @@ private fun ShaderLiquidCover(
     direction: () -> Int,
     fingerY: () -> Float,
     modifier: Modifier,
+    fromFoot: FootShade,
+    toFoot: FootShade,
 ) {
     val fromSoft = softState(from)
-    val toSoft = softState(to)
+    // The same picture on both sides is softened once.
+    val toSoft = if (to === from) fromSoft else softState(to)
     Box(
         modifier.fillMaxSize().drawWithCache {
-            val plain = PlainPainter(from, to, fromMelt, toMelt, fromShade, toShade, art, TOP_SHADE_HEIGHT.toPx())
+            val plain = PlainPainter(from, to, fromMelt, toMelt, fromShade, toShade, art, TOP_SHADE_HEIGHT.toPx(), fromFoot, toFoot)
             val width = size.width
             val k = width / LIQUID_WIDTH
             val usable = !from.isRecycled && !to.isRecycled && width > 0f && size.height > 0f && art.width > 0f && art.height > 0f
@@ -477,6 +504,8 @@ private fun ShaderLiquidCover(
                 shader.setFloatUniform("shadeEnd", TOP_SHADE_HEIGHT.toPx())
                 shader.setFloatUniform("shadeA", fromShade.red, fromShade.green, fromShade.blue, fromShade.alpha)
                 shader.setFloatUniform("shadeB", toShade.red, toShade.green, toShade.blue, toShade.alpha)
+                shader.setFloatUniform("footA", fromFoot.strength, fromFoot.from * art.height, fromFoot.to * art.height)
+                shader.setFloatUniform("footB", toFoot.strength, toFoot.from * art.height, toFoot.to * art.height)
             }
             val brush = shader?.let { ShaderBrush(it) }
             onDrawBehind {
@@ -489,6 +518,7 @@ private fun ShaderLiquidCover(
                 }
                 val led = liquidLead(p)
                 shader.setFloatUniform("led", led)
+                shader.setFloatUniform("dissolve", fromFoot.dissolve + (toFoot.dissolve - fromFoot.dissolve) * p)
                 shader.setFloatUniform("side", if (toward > 0) -1f else 1f)
                 shader.setFloatUniform("finger", finger)
                 shader.setFloatUniform("bulge", BULGE * k * bend(led, 0.7f))
@@ -525,6 +555,9 @@ uniform float k;
 uniform float shadeEnd;
 uniform float4 shadeA;
 uniform float4 shadeB;
+uniform float3 footA;
+uniform float3 footB;
+uniform float dissolve;
 uniform float led;
 uniform float side;
 uniform float finger;
@@ -542,7 +575,6 @@ const float DRIFT_BY = $DRIFT;
 const float BACK_WIDE = $BACK_HALF;
 const float SHINE_BY = $SHINE;
 const float SHADE_BY = $SHADE;
-const float DISSOLVE = $DISSOLVE_PART;
 
 float smoother(float from, float to, float x) {
     float t = clamp((x - from) / (to - from), 0.0, 1.0);
@@ -602,6 +634,11 @@ float3 shaded(float3 col, float4 s, float y) {
     return mix(col, s.rgb, s.a * (1.0 - smoothstep(0.0, shadeEnd, y)));
 }
 
+// The darkening the cover has in common with its background: strength, and from where to where.
+float3 footed(float3 col, float3 f, float y) {
+    return col * exp(-f.x * smoothstep(f.y, f.z, y));
+}
+
 float3 fromArt(float2 q, float blur) {
     float3 col;
     if (blur <= 0.02) {
@@ -611,7 +648,7 @@ float3 fromArt(float2 q, float blur) {
     } else {
         col = mix(float3(a1.eval(q).rgb), float3(a2.eval(q).rgb), min((blur - 3.0) / 6.0, 1.0));
     }
-    return shaded(col, shadeA, q.y);
+    return footed(shaded(col, shadeA, q.y), footA, q.y);
 }
 
 float3 toArt(float2 q, float blur) {
@@ -623,7 +660,7 @@ float3 toArt(float2 q, float blur) {
     } else {
         col = mix(float3(b1.eval(q).rgb), float3(b2.eval(q).rgb), min((blur - 3.0) / 6.0, 1.0));
     }
-    return shaded(col, shadeB, q.y);
+    return footed(shaded(col, shadeB, q.y), footB, q.y);
 }
 
 half4 main(float2 c) {
@@ -647,7 +684,7 @@ half4 main(float2 c) {
 
     float alpha = 0.0;
     if (c.y < art.y && c.x < art.x) {
-        alpha = 1.0 - smoother(art.y * (1.0 - DISSOLVE), art.y, c.y);
+        alpha = 1.0 - smoother(art.y * (1.0 - dissolve), art.y, c.y);
     }
 
     float3 col = float3(0.0);

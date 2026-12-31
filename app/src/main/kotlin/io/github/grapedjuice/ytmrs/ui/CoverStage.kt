@@ -1,5 +1,10 @@
 package io.github.grapedjuice.ytmrs.ui
 
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.geometry.Size
@@ -81,6 +86,10 @@ import kotlin.math.sign
 
 /** The longest the stage waits for a new full-screen cover's colors, ms. */
 private const val FACE_WAIT = 700L
+
+/** How long a moving cover's frame is held for the next one to come up, and how long the same one's coming up counts for nothing, ms. */
+private const val HOLD_FOR = 3_000L
+private const val HOLD_LEAST = 1_000L
 
 /**
  * The sideways swipe of the big cover: a finger on the cover's place in Now Playing moves it
@@ -167,7 +176,7 @@ internal class CoverSwipe(private val player: PlayerController, private val scop
         val cover = full
         val pouring = cover?.on == true
         // Without both pictures there is nothing to pour: the cover melts over once it has landed. Settled here, once.
-        bare = pouring && cover?.canPour(displayUrl, target.artwork) != true
+        bare = pouring && cover.canPour(displayUrl, target.artwork) != true
         scope.launch {
             if (pouring) {
                 // Never past the end.
@@ -359,9 +368,28 @@ internal fun CoverStage(
     LaunchedEffect(coloring) {
         delay(motion.fade(500).toLong())
         ClipColors.frame?.clip?.let { if (it != coloring) ClipColors.drop(it) }
+        fullNow?.let { cover -> if (cover.followed?.clip != coloring) cover.followed = null }
     }
     DisposableEffect(Unit) {
-        onDispose { ClipColors.frame?.let { ClipColors.drop(it.clip) } }
+        onDispose {
+            ClipColors.frame?.let { ClipColors.drop(it.clip) }
+            fullNow?.followed = null
+            fullNow?.holding = null
+        }
+    }
+    // A held frame is for one cover on the open player, and goes with anything else.
+    LaunchedEffect(awake, hidden, swipe.displayUrl) {
+        fullNow?.let { cover -> if (!awake || hidden || cover.holding?.url != swipe.displayUrl) cover.holding = null }
+    }
+    val owner = LocalLifecycleOwner.current
+    val moving by rememberUpdatedState(awake && !hidden)
+    DisposableEffect(owner, swipe) {
+        val observer = LifecycleEventObserver { _, event ->
+            // Its frame is taken while there still is one.
+            if (event == Lifecycle.Event.ON_STOP && moving) fullNow?.leave(swipe.displayUrl)
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
     }
 
     // Read only as it is drawn.
@@ -427,6 +455,7 @@ internal fun CoverStage(
                         url, animate = !neighbor && swipe.animateChange, sizePx = coverPx, small = geo.smallCover,
                         modifier = Modifier.fillMaxSize(), fill = fill,
                     )
+                    if (!neighbor && full != null) HeldFrame(ui, full, url)
                     if (!neighbor && awake) StageClip(ui, clip, url, state.isPlaying, full, swipe)
                 }
             }
@@ -445,12 +474,59 @@ private fun StageClip(ui: Ui, clip: ShownClip?, url: String?, playing: Boolean, 
     val seen by remember(ui) { derivedStateOf { ui.lyr.value < 1f - UNSEEN || ui.lyricsBars.value > UNSEEN } }
     // Under the picture of a swipe it holds still.
     val swiped by remember(swipe, full) { derivedStateOf { full?.on == true && swipe.x.value != 0f } }
-    val room = if (full == null) null else ({
-        // All of the square in the mini player and on the Lyrics screen, the art area with Now Playing open.
-        val t = full.amount.value * ui.np.value * (1f - ui.lyr.value).coerceIn(0f, 1f)
-        Size(lerp(full.side, full.art.width, t), lerp(full.side, full.art.height, t))
-    })
-    CoverClip(clip, url, playing && seen && !swiped, Modifier.fillMaxSize(), room)
+    val room = if (full == null) null else ({ shownRoom(ui, full) })
+    if (full != null) LetGoOfHeld(full)
+    CoverClip(clip, url, playing && seen && !swiped, Modifier.fillMaxSize(), room, full) {
+        // The full-screen background takes new frames only while it is there to be seen.
+        full != null && full.on && ui.np.value > 0.97f && ui.lyr.value < 0.05f
+    }
+}
+
+/** How much of a full-screen cover's square shows: all of it in the mini player and on the Lyrics screen, the art area with Now Playing open. */
+private fun shownRoom(ui: Ui, full: FullCover): Size {
+    val t = full.amount.value * ui.np.value * (1f - ui.lyr.value).coerceIn(0f, 1f)
+    return Size(lerp(full.side, full.art.width, t), lerp(full.side, full.art.height, t))
+}
+
+/** The frame held for the cover at [url], cut as the moving cover is, over the still one. */
+@Composable
+private fun HeldFrame(ui: Ui, full: FullCover, url: String?) {
+    Canvas(Modifier.fillMaxSize()) {
+        val held = full.holding?.takeIf { it.url == url } ?: return@Canvas
+        val shows = shownRoom(ui, full)
+        val ratio = held.picture.width.toFloat() / held.picture.height
+        val wide = max(shows.width, shows.height * ratio)
+        val high = wide / ratio
+        clipRect {
+            drawImage(
+                held.picture.asImageBitmap(),
+                dstOffset = IntOffset(((size.width - wide) / 2f).roundToInt(), ((size.height - high) / 2f).roundToInt()),
+                dstSize = IntSize(wide.roundToInt(), high.roundToInt()),
+                alpha = held.alpha.value,
+            )
+        }
+    }
+}
+
+/**
+ * Gives up a held frame once a moving cover is up over it, or after [HOLD_FOR] with none, when picture and background
+ * go over to the still cover's together.
+ */
+@Composable
+private fun LetGoOfHeld(full: FullCover) {
+    val held = full.holding ?: return
+    val motion = LocalMotion.current
+    LaunchedEffect(held) {
+        fun up() = full.faded?.takeIf { it.artwork == held.url }
+        // The one it was taken from may be made once more before the next song's is known.
+        val over = withTimeoutOrNull(HOLD_LEAST) { snapshotFlow { up() }.first { it != null && it != held.clip } }
+            ?: withTimeoutOrNull(HOLD_FOR - HOLD_LEAST) { snapshotFlow { up() }.first { it != null } }
+        if (over == null) {
+            held.going = true
+            held.alpha.animateTo(0f, motion.fadeTween(450))
+        }
+        if (full.holding === held) full.holding = null
+    }
 }
 
 /**
@@ -526,7 +602,7 @@ private class Window(private val width: Float, private val height: Float, privat
 }
 
 /**
- * The shade under the top bar and the dissolve at the foot, on the part of the picture that shows, as far as the
+ * The shades and the dissolve at the foot, on the part of the picture that shows, as far as the
  * full-screen cover is open. At the queue's end the picture gives way to the finger inside its window, as far as
  * it has width to spare.
  */
@@ -545,7 +621,7 @@ private fun Modifier.dissolving(full: FullCover, ui: Ui, geo: PlayerGeometry, th
             val amount = amount()
             if (amount <= 0f) return@drawWithContent
             translate(top = (size.height - height) / 2f) {
-                drawCoverEnds(height, full.shade, TOP_SHADE_HEIGHT.toPx() / scale, amount)
+                drawCoverEnds(height, full.shade, TOP_SHADE_HEIGHT.toPx() / scale, amount, full.foot)
             }
         }
 }
