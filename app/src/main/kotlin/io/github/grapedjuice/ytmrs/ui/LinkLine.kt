@@ -16,6 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,15 +68,25 @@ internal fun LinkLine(
             val down = awaitFirstDown()
             val layout = laid[0] ?: return@awaitEachGesture
             val height = if (tallTarget) size.height else layout.size.height
-            val at = layout.linkAt(down.position, links, height)
-            if (at < 0) return@awaitEachGesture
+            val hit = layout.linkAt(down.position, links, height) ?: return@awaitEachGesture
+            val at = hit.index
             down.consume()
             try {
                 var over = false
-                var up = withTimeoutOrNull(PRESS_SHOWS_MS) { waitForUpOrCancellation().also { over = true } }
+                var up = withTimeoutOrNull(PRESS_SHOWS_MS) {
+                    waitForLinkUpOrCancellation(down, hit, tallTarget).also { over = true }
+                }
                 if (!over) {
                     held = at
-                    up = withTimeoutOrNull(minOf(LONG_PRESS_MS, viewConfiguration.longPressTimeoutMillis) - PRESS_SHOWS_MS) { waitForUpOrCancellation().also { over = true } }
+                    if (hold != null) {
+                        up = withTimeoutOrNull(
+                            minOf(LONG_PRESS_MS, viewConfiguration.longPressTimeoutMillis) - PRESS_SHOWS_MS
+                        ) {
+                            waitForLinkUpOrCancellation(down, hit, tallTarget).also { over = true }
+                        }
+                    } else {
+                        up = waitForLinkUpOrCancellation(down, hit, tallTarget).also { over = true }
+                    }
                 }
                 if (up != null) {
                     up.consume()
@@ -104,14 +119,75 @@ internal fun LinkLine(
 /** A finger has to stay this long for its link to light up: one that lands to scroll the list is gone by then. */
 private const val PRESS_SHOWS_MS = 100L
 
-/** Which of [links] has the words at [at], or -1; what the line cut off at its end isn't there. */
-private fun TextLayoutResult.linkAt(at: Offset, links: List<AnnotatedString.Range<LinkAnnotation>>, touchHeight: Int): Int {
-    if (at.y < 0f || at.y > touchHeight) return -1
+private data class LinkHit(
+    val index: Int,
+    val left: Float,
+    val right: Float,
+)
+
+/** The link under the finger and its horizontal bounds, or null. What the line cut off at its end isn't there. */
+private fun TextLayoutResult.linkAt(
+    at: Offset,
+    links: List<AnnotatedString.Range<LinkAnnotation>>,
+    touchHeight: Int,
+): LinkHit? {
+    if (at.y < 0f || at.y > touchHeight) return null
+
     val end = getLineEnd(0, visibleEnd = true)
-    return links.indexOfFirst { l ->
-        if (l.start >= end) return@indexOfFirst false
-        val a = getHorizontalPosition(l.start, usePrimaryDirection = true)
-        val b = getHorizontalPosition(minOf(l.end, end), usePrimaryDirection = true)
-        at.x >= minOf(a, b) && at.x <= maxOf(a, b)
+
+    for (index in links.indices) {
+        val link = links[index]
+        val stop = minOf(link.end, end)
+
+        if (link.start >= stop) continue
+
+        var left = Float.POSITIVE_INFINITY
+        var right = Float.NEGATIVE_INFINITY
+
+        for (i in link.start until stop) {
+            val box = getBoundingBox(i)
+            left = minOf(left, box.left)
+            right = maxOf(right, box.right)
+        }
+
+        if (at.x in left..right) {
+            return LinkHit(index, left, right)
+        }
+    }
+
+    return null
+}
+
+/** Cancel a player link press when the finger leaves the name, allowing a small horizontal movement beyond its bounds. */
+private suspend fun AwaitPointerEventScope.waitForLinkUpOrCancellation(
+    down: PointerInputChange,
+    hit: LinkHit,
+    cancelOnDrag: Boolean,
+): PointerInputChange? {
+    if (!cancelOnDrag) return waitForUpOrCancellation()
+
+    val tolerance = viewConfiguration.touchSlop / 2f
+    val left = hit.left - tolerance
+    val right = hit.right + tolerance
+
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == down.id }
+            ?: return null
+
+        if (event.changes.any { it.isConsumed }) return null
+
+        if (change.position.x < left || change.position.x > right) {
+            return null
+        }
+
+        if (change.isOutOfBounds(size, extendedTouchPadding)) {
+            return null
+        }
+
+        if (change.changedToUp()) return change
+
+        val finalEvent = awaitPointerEvent(PointerEventPass.Final)
+        if (finalEvent.changes.any { it.isConsumed }) return null
     }
 }
