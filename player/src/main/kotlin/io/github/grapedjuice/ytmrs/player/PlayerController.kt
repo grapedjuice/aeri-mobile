@@ -425,8 +425,8 @@ class PlayerController(context: Context) {
         if (away.on) return away.play(item.toTrack(), startMs)
         if (guest) return services.jam.guestPlay(item.toTrack())
         val number = QueueStarts.next()
-        services.queueSettings.pickedUp = false
         val c = controller ?: return
+        services.queueSettings.pickedUp = false
         services.jam.queueReplaced()
         c.setMediaItem(item.withStart(number), startMs.coerceAtLeast(0))
         c.prepare()
@@ -497,10 +497,10 @@ class PlayerController(context: Context) {
         }
         // Counted before anything can end this early: a list that puts nothing in must not leave the last one's number to add to.
         val number = QueueStarts.next()
-        services.queueSettings.pickedUp = false
         val c = controller ?: return
         val (list, start) = QueuePlan.withoutExplicit(tracks, index, services.playbackPrefs.hideExplicit.value)
         if (list.isEmpty()) return
+        services.queueSettings.pickedUp = false
         // Hosting a jam, the songs people queued that have not played yet stay next, after the
         // song that starts; a radio replaces them.
         val queued = if (source?.kind == SourceKind.Radio) emptyList() else services.jam.toCome(c)
