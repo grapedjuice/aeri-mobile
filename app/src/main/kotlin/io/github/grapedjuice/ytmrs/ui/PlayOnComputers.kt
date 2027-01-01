@@ -106,6 +106,7 @@ internal fun computerLine(c: ComputerState): String {
 internal fun computerTrouble(c: ComputerState): String? = when (c.trouble) {
     null -> null
     LinkFail.Unpaired -> stringResource(R.string.link_unpaired, computerName(c.computer.name))
+    LinkFail.NoNetwork -> stringResource(R.string.link_no_network, computerName(c.computer.name))
     else -> unreachable(computerName(c.computer.name), c.trouble, c.tried)
 }
 

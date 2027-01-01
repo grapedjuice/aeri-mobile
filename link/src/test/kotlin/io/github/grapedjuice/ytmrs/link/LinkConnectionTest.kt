@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -76,6 +77,17 @@ class LinkConnectionTest {
         link.close()
         assertEquals(LinkFail.Lost, run.await())
         assertTrue(s.awaitGone())
+    }
+
+    @Test
+    fun anAddressWithNoSocketLeavesTheOthers() = test { d ->
+        val c = d.pairUp()
+        val not = LinkAddress("192.0.2.1")
+        val some = SocketMaker { to -> if (to == not) throw IOException("not on this network") else Socket() }
+        val link = LinkConnection.open(some, listOf(not, d.address), phone, c, hello = me)
+        assertEquals(d.address, link.address)
+        link.close()
+        assertEquals(LinkFail.Unreachable, failure { LinkConnection.open(some, listOf(not), phone, c, hello = me) })
     }
 
     @Test
