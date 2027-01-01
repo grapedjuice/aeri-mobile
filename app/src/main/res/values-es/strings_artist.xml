@@ -11,8 +11,8 @@
     <string name="artist_listened">escuchado</string>
     <string name="artist_first_play">primera reproducción</string>
     <plurals name="artist_most_played">
-        <item quantity="one">Tu artista más reproducido, %1$s vez</item>
-        <item quantity="many">Tu artista más reproducido, %1$s veces</item>
-        <item quantity="other">Tu artista más reproducido, %1$s veces</item>
+        <item quantity="one">Tu canción más escuchada, %1$s vez</item>
+        <item quantity="many">Tu canción más escuchada, %1$s veces</item>
+        <item quantity="other">Tu canción más escuchada, %1$s veces</item>
     </plurals>
 </resources>

@@ -106,5 +106,5 @@
     <string name="link_busy">%1$s tiene demasiadas conexiones ahora. Inténtalo de nuevo en un momento.</string>
     <string name="link_not_saved">No se pudo guardar en este teléfono. Inténtalo de nuevo.</string>
     <string name="link_not_paired">No se pudo emparejar con %1$s. Inténtalo de nuevo.</string>
-    <string name="link_no_jam">Escuchar juntos necesita la música en este teléfono. Déjala sonando en un ordenador.</string>
+    <string name="link_no_jam">Escuchar juntos necesita la música en este teléfono. Sal de ahí para reproducir en un ordenador.</string>
 </resources>
