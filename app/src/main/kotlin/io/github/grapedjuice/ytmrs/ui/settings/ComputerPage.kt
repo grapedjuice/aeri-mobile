@@ -71,6 +71,7 @@ import io.github.grapedjuice.ytmrs.ui.SheetTitle
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.computerLine
+import io.github.grapedjuice.ytmrs.ui.computerName
 import io.github.grapedjuice.ytmrs.ui.computerTrouble
 import io.github.grapedjuice.ytmrs.ui.openPlayOn
 import io.github.grapedjuice.ytmrs.ui.pluralString
@@ -98,7 +99,7 @@ internal val computerSection = SettingsSection(
 @Composable
 private fun computerDetail(model: AppModel): String {
     val now by model.services.link.now.collectAsState()
-    return now.computers.joinToString { it.computer.name }.ifEmpty { stringResource(R.string.link_row) }
+    return now.computers.map { computerName(it.computer.name) }.joinToString().ifEmpty { stringResource(R.string.link_row) }
 }
 
 /** The paired computers, and pairing with one. */
@@ -123,7 +124,7 @@ private fun ComputerGroup(model: AppModel, c: ComputerState) {
     val ui = LocalUi.current
     val link = model.services.link
     val id = c.computer.id
-    val name = c.computer.name
+    val name = computerName(c.computer.name)
     val addresses = c.computer.addresses
     val sources by model.services.sources.list.list.collectAsState()
     val keep by model.services.listening.keep.collectAsState()
@@ -242,7 +243,8 @@ private fun FoundComputers(link: LinkSession, now: LinkNow) {
     val new = found.filter { now.of(it.id) == null }
     new.forEachIndexed { i, c ->
         if (i > 0) Divider()
-        NavRow(PlaceIcons.Computer, c.name, c.addresses.joinToString()) { ui.openPairing(c.name, c.id, c.addresses) }
+        val name = computerName(c.name)
+        NavRow(PlaceIcons.Computer, name, c.addresses.joinToString()) { ui.openPairing(name, c.id, c.addresses) }
     }
     if (new.isEmpty()) {
         val text = if (!waited) R.string.link_looking else if (now.computers.isEmpty()) R.string.link_none_found else R.string.link_no_other_found
@@ -334,7 +336,7 @@ private fun PairSheet(ui: Ui, name: String?, id: String?, addresses: List<LinkAd
             try {
                 val computer = ui.player.link.pair(id, addresses, typed)
                 ui.closeSheet()
-                ui.toast(ui.string(R.string.link_paired, computer.name))
+                ui.toast(ui.string(R.string.link_paired, ui.context.computerName(computer.name)))
             } catch (e: LinkException) {
                 trouble = e
                 // The next one typed is another one.

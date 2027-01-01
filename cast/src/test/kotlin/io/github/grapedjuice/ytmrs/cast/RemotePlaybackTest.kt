@@ -235,7 +235,31 @@ class RemotePlaybackTest {
         assertNull(playback.error)
         playback.onLoadFailed(playback.ticket, "Offline")
         assertEquals("Offline", playback.error?.message)
+        assertNull(playback.error?.problem)
         assertEquals(RemotePhase.IDLE, playback.phase)
+    }
+
+    @Test
+    fun `a failure keeps the reason the app words it by`() {
+        casting()
+        playback.onLoadFailed(playback.ticket, "the song has no AAC file", SongProblem.NoAacFile)
+        assertEquals(SongProblem.NoAacFile, playback.error?.problem)
+    }
+
+    @Test
+    fun `a failed song keeps the receiver's reason`() {
+        val load = casting()
+        playback.onReceiver(load.ticket, ReceiverStatus(state = ReceiverState.FAILED, error = "TV could not play it", songProblem = SongProblem.CouldNotPlay("TV")))
+        assertEquals("TV could not play it", playback.error?.message)
+        assertEquals(SongProblem.CouldNotPlay("TV"), playback.error?.problem)
+    }
+
+    @Test
+    fun `a failed song with no word from the receiver says it could not be played`() {
+        val load = casting()
+        playback.onReceiver(load.ticket, ReceiverStatus(state = ReceiverState.FAILED))
+        assertEquals("The song could not be played", playback.error?.message)
+        assertEquals(SongProblem.NotPlayed, playback.error?.problem)
     }
 
     @Test

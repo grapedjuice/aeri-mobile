@@ -28,6 +28,7 @@ import io.github.grapedjuice.ytmrs.cast.CastItem
 import io.github.grapedjuice.ytmrs.cast.CastServer
 import io.github.grapedjuice.ytmrs.cast.CastUnavailableException
 import io.github.grapedjuice.ytmrs.cast.CastVolume
+import io.github.grapedjuice.ytmrs.cast.Explained
 import io.github.grapedjuice.ytmrs.cast.FormatChoice
 import io.github.grapedjuice.ytmrs.cast.LinkState
 import io.github.grapedjuice.ytmrs.cast.ReceiverLink
@@ -40,6 +41,7 @@ import io.github.grapedjuice.ytmrs.cast.RemotePlayback
 import io.github.grapedjuice.ytmrs.cast.ReportAction
 import io.github.grapedjuice.ytmrs.cast.SentSong
 import io.github.grapedjuice.ytmrs.cast.SongForm
+import io.github.grapedjuice.ytmrs.cast.SongProblem
 import io.github.grapedjuice.ytmrs.innertube.NeedsAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -80,6 +82,8 @@ internal class CastPlayer(
     play: Boolean,
     /** The sleep timer stops at the end of the song. */
     private val stopsAtEnd: () -> Boolean,
+    /** A failure in words, for the player's error. */
+    private val words: (RemoteError) -> String,
     /** On the main thread, when the receiver is gone: its last word, which says why. */
     private val onLost: (ReceiverStatus) -> Unit,
 ) : SimpleBasePlayer(queue.applicationLooper) {
@@ -231,7 +235,7 @@ internal class CastPlayer(
 
     private fun show(error: RemoteError, cause: Throwable?) {
         shownError = error
-        shownException = PlaybackException(error.message, cause, PlaybackException.ERROR_CODE_REMOTE_ERROR)
+        shownException = PlaybackException(words(error), cause, PlaybackException.ERROR_CODE_REMOTE_ERROR)
     }
 
     /** The queue with what the phone's player only knows of songs it loaded itself: the length of the one that plays, and which videos play as a song. */
@@ -461,7 +465,9 @@ internal class CastPlayer(
             val reported = attempt != null && status.load == attempt.linkLoad && status.state == ReceiverState.FAILED
             if (!reported) {
                 val noAccount = generateSequence<Throwable>(e) { it.cause }.take(20).firstOrNull { it is NeedsAccount }
-                failed(load.ticket, e.message ?: "the song could not be sent", noAccount)
+                val message = e.message
+                val problem = if (message == null) SongProblem.NotSent else (e as? Explained)?.songProblem
+                failed(load.ticket, message ?: "the song could not be sent", problem, noAccount)
             }
         }
     }
@@ -515,10 +521,10 @@ internal class CastPlayer(
     }
 
     /** The song under [ticket] couldn't be sent. [noAccount]: because YouTube wants an account for it, which the listener is told. */
-    private suspend fun failed(ticket: Int, message: String, noAccount: Throwable?) = withContext(Dispatchers.Main) {
+    private suspend fun failed(ticket: Int, message: String, problem: SongProblem?, noAccount: Throwable?) = withContext(Dispatchers.Main) {
         if (released) return@withContext
         val before = playback.error
-        playback.onLoadFailed(ticket, message)
+        playback.onLoadFailed(ticket, message, problem)
         playback.error?.let { if (it !== before) show(it, noAccount) }
         invalidateState()
     }

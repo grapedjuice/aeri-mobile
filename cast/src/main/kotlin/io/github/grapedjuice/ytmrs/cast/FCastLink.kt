@@ -175,7 +175,9 @@ class FCastLink(
     }
 
     override suspend fun load(item: CastItem, startMs: Long, play: Boolean) {
-        if (_status.value.link != LinkState.CONNECTED) throw CastLinkException("Not connected to ${device.name}")
+        if (_status.value.link != LinkState.CONNECTED) {
+            throw CastLinkException("Not connected to ${device.name}", songProblem = SongProblem.NotConnected(device.name))
+        }
         val loaded = synchronized(stateLock) {
             val number = ++loads
             // The Android receiver ignores a Play for the url it already holds and carries on
@@ -195,6 +197,7 @@ class FCastLink(
                         speed = 1f,
                         reportedAt = now(),
                         error = null,
+                        songProblem = null,
                     )
                 }
             }
@@ -259,7 +262,9 @@ class FCastLink(
     // Sending
 
     private suspend fun sendNow(opcode: Int, body: String? = null) = withContext(Dispatchers.IO) {
-        if (_status.value.link != LinkState.CONNECTED) throw CastLinkException("Not connected to ${device.name}")
+        if (_status.value.link != LinkState.CONNECTED) {
+            throw CastLinkException("Not connected to ${device.name}", songProblem = SongProblem.NotConnected(device.name))
+        }
         send(opcode, body)
     }
 
@@ -275,7 +280,7 @@ class FCastLink(
             }
         } catch (e: IOException) {
             lose("Lost ${device.name}", LinkProblem.LOST)
-            throw CastLinkException("Lost ${device.name}", e)
+            throw CastLinkException("Lost ${device.name}", e, songProblem = SongProblem.Lost(device.name))
         }
     }
 
@@ -358,7 +363,7 @@ class FCastLink(
     private fun onError(message: String) = synchronized(stateLock) {
         if (current == null) return@synchronized
         CastLog.i(TAG, "${device.name} could not play: $message")
-        _status.update { it.copy(state = ReceiverState.FAILED, error = message, reportedAt = now()) }
+        _status.update { it.copy(state = ReceiverState.FAILED, error = message, songProblem = null, reportedAt = now()) }
     }
 
     private fun onEvent(event: FCast.Event) = synchronized(stateLock) {

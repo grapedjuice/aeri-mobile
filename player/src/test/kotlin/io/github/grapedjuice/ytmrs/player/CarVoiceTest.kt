@@ -146,6 +146,18 @@ class CarVoiceTest {
         "tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"$name"}]}}}]}}}}],
         "secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"contents":[${songs.joinToString(",")}]}}]}}}}}"""
 
+    // ------------------------------------------------------------------ Aeri's own lists
+
+    @Test
+    fun aListOfAerisOwnSaysWhichItIs() {
+        for ((list, own) in listOf(CarIds.LIKED to OwnList.Liked, CarIds.DOWNLOADS to OwnList.Downloads, CarIds.RECENT to OwnList.Recent)) {
+            val songs = scope.async { library.songs(list) }
+            until("the $own songs", step = 1_000) { songs.isCompleted }
+            @Suppress("OPT_IN_USAGE")
+            assertEquals(own, songs.getCompleted().source?.own)
+        }
+    }
+
     // ------------------------------------------------------------------ the Top result
 
     @Test

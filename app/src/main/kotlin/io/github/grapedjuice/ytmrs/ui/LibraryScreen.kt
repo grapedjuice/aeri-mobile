@@ -74,6 +74,7 @@ import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.Thumb
 import io.github.grapedjuice.ytmrs.innertube.coverUrl
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
@@ -289,7 +290,16 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     }
     val songs = remember(chipSongs, q) { chipSongs.filter { matches(it.title, it.artistLine, it.album?.name) } }
     // What playing one of them names.
-    val source = if (chip == LibChip.Songs) PlaySource(SourceKind.Playlist, stringResource(R.string.liked_songs)) else PlaySource(SourceKind.Songs, stringResource(chip.label))
+    val source = if (chip == LibChip.Songs) {
+        PlaySource(SourceKind.Playlist, stringResource(R.string.liked_songs), own = OwnList.Liked)
+    } else {
+        val own = when (chip) {
+            LibChip.Downloaded -> OwnList.Downloaded
+            LibChip.Uploads -> OwnList.Uploads
+            else -> null
+        }
+        PlaySource(SourceKind.Songs, stringResource(chip.label), own = own)
+    }
     val pick = { t: Track -> if (picks.on) Pick(t.id in picks.keys) { picks.toggle(t.id) } else null }
 
     // Picking a chip cascades its rows in, once they are there.
@@ -431,7 +441,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                                 onLong = {
                                     val songs = (likedLoad as? Load.Ready)?.value.orEmpty()
                                     val name = ui.string(R.string.liked_songs)
-                                    ui.openActions(songsMenu(ui, name, songs, PlaySource(SourceKind.Playlist, name, if (signedIn) "LM" else null)) { m -> LikedArt(m) })
+                                    ui.openActions(songsMenu(ui, name, songs, PlaySource(SourceKind.Playlist, name, if (signedIn) "LM" else null, own = OwnList.Liked)) { m -> LikedArt(m) })
                                 },
                             ) { ui.go(Route.Liked) },
                         )
@@ -445,7 +455,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                                 emptyList(), art = { m -> DownloadsArt(m) }, onPhone = phone.all(onPhone),
                                 onLong = {
                                     val name = ui.string(R.string.shortcut_downloads)
-                                    ui.openActions(songsMenu(ui, name, onPhone, PlaySource(SourceKind.Playlist, name)) { m -> DownloadsArt(m) })
+                                    ui.openActions(songsMenu(ui, name, onPhone, PlaySource(SourceKind.Playlist, name, own = OwnList.Downloads)) { m -> DownloadsArt(m) })
                                 },
                             ) { ui.go(Route.Downloads) },
                         )
@@ -458,7 +468,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                                 emptyList(), art = { m -> HistoryArt(m) },
                                 onLong = {
                                     val name = ui.string(R.string.history)
-                                    ui.openActions(songsMenu(ui, name, history, PlaySource(SourceKind.Songs, name)) { m -> HistoryArt(m) })
+                                    ui.openActions(songsMenu(ui, name, history, PlaySource(SourceKind.Songs, name, own = OwnList.History)) { m -> HistoryArt(m) })
                                 },
                             ) { ui.go(Route.History) },
                         )
@@ -992,7 +1002,7 @@ fun LikedPage(entry: Entry, model: AppModel) {
         Collection(
             title = title, thumbs = emptyList(), by = emptyList(), meta = meta, description = null,
             tracks = l, numbered = false, more = emptyList(),
-            source = PlaySource(SourceKind.Playlist, title, if (signedIn) "LM" else null),
+            source = PlaySource(SourceKind.Playlist, title, if (signedIn) "LM" else null, own = OwnList.Liked),
             sortId = "LM",
             radio = null,
             shareUrl = null,
@@ -1033,7 +1043,7 @@ fun DownloadsPage(entry: Entry, model: AppModel) {
         title = title, thumbs = emptyList(), by = emptyList(),
         meta = listOf(stringResource(R.string.auto_playlist), pluralString(R.plurals.songs_count, tracks.size, tracks.size)).joinToString(" · "),
         description = null, tracks = tracks, numbered = false, more = emptyList(),
-        source = PlaySource(SourceKind.Playlist, title),
+        source = PlaySource(SourceKind.Playlist, title, own = OwnList.Downloads),
         sortId = "downloads",
         radio = null, shareUrl = null,
         art = { m -> DownloadsArt(m) },

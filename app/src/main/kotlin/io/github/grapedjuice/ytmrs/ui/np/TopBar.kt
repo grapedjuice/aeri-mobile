@@ -56,11 +56,13 @@ import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.Route
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.computerName
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
 import io.github.grapedjuice.ytmrs.ui.openPlayOn
 import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
+import io.github.grapedjuice.ytmrs.ui.sourceName
 import io.github.grapedjuice.ytmrs.ui.tight
 
 @Composable
@@ -87,7 +89,7 @@ internal fun TopBar(state: PlayerState, ui: Ui, queue: QueueView, overCover: Boo
                 letterSpacing = 0.09.em, maxLines = 1, style = overline,
             )
             Text(
-                if (computer.connected) computer.name else stringResource(R.string.link_reconnecting, computer.name),
+                computerName(computer.name).let { if (computer.connected) it else stringResource(R.string.link_reconnecting, it) },
                 color = if (computer.connected) PText else small, style = name, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         } else if (jam.active) Column(
@@ -119,18 +121,19 @@ internal fun TopBar(state: PlayerState, ui: Ui, queue: QueueView, overCover: Boo
             )
             if (s != null && state.mediaId != null) {
                 // The album, playlist or artist it plays from opens its page.
+                val named = sourceName(s)
                 val route = s.browseId?.let { id ->
                     when (s.kind) {
-                        SourceKind.Album -> Route.Album(id, s.name)
-                        SourceKind.Playlist -> Route.Playlist(id, s.name)
-                        SourceKind.Artist -> Route.Artist(id, s.name)
+                        SourceKind.Album -> Route.Album(id, named)
+                        SourceKind.Playlist -> Route.Playlist(id, named)
+                        SourceKind.Artist -> Route.Artist(id, named)
                         else -> null
                     }
                 }
                 // Taps land in a 48 box around the name; the press shows on the name only.
                 val press = remember { MutableInteractionSource() }
                 Text(
-                    s.name, color = PText, style = name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    named, color = PText, style = name, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .then(if (route != null) Modifier.minTouchTarget().clickable(press, indication = null) { ui.go(route) }.wrapContentSize() else Modifier)
                         .clip(Ytm.corners.thumb(8)).indication(press, LocalIndication.current)

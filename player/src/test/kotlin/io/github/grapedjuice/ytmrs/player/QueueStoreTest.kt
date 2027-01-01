@@ -22,6 +22,23 @@ class QueueStoreTest {
     }
 
     @Test
+    fun whichListOfAerisOwnPlaysComesBack() {
+        for (own in OwnList.entries) {
+            val source = PlaySource(SourceKind.Songs, "Name", own = own, year = 2026.takeIf { own == OwnList.Recap })
+            val saved = SavedQueue(listOf(SavedItem(t("a"), Origin.Context)), index = 0, positionMs = 0, source = source)
+            assertEquals(source, QueueJson.decode(TrackJson.read(TrackJson.write(QueueJson.encode(saved))))!!.source)
+        }
+    }
+
+    @Test
+    fun aSourceSavedByTheVersionBeforeStillComesBack() {
+        fun read(source: String) = QueueJson.decode(TrackJson.read("""{"v":1,"index":0,"position":0,"source":$source,"items":[{"track":{"id":"a","title":"A"},"origin":"Context"}]}"""))!!.source
+        assertEquals(PlaySource(SourceKind.Playlist, "Liked songs", "LM"), read("""{"kind":"Playlist","name":"Liked songs","browseId":"LM"}"""))
+        // A list only a later version knows: the saved name stands.
+        assertEquals(PlaySource(SourceKind.Songs, "Mix"), read("""{"kind":"Songs","name":"Mix","own":"Later"}"""))
+    }
+
+    @Test
     fun aSongWithoutALengthIsSavedWithThePlayers() {
         val card = t("a").copy(duration = null)
         assertEquals(213, card.withLength(213_904).duration)

@@ -246,6 +246,7 @@ class Casting internal constructor(private val context: Context, private val ser
             startMs = if (ended) 0 else player.currentPosition,
             play = (play ?: player.playWhenReady) && !ended,
             stopsAtEnd = { player.pauseAtEndOfMediaItems },
+            words = { context.castWords(it) },
             onLost = { status -> giveUp(CastEnd.LOST) { CastNote.Lost(it, status.problem ?: LinkProblem.LOST) } },
         )
         cast.prepare()

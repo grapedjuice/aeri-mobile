@@ -43,6 +43,7 @@ import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Thumb
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.player.ListenStats
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.PlayedAlbum
 import io.github.grapedjuice.ytmrs.player.PlayedArtist
@@ -262,7 +263,7 @@ internal fun LazyListScope.topSongs(songs: List<Ranked<Track>>, words: StatsWord
         val line = listOf(r.item.artistLine, words.playsAndTime(r.plays, r.heardMs)).filter { it.isNotEmpty() }.joinToString(" · ")
         SongRow(
             r.item, r.item.id == playing,
-            onClick = { ui.player.play(songs.map { it.item }, i, PlaySource(SourceKind.Songs, ui.string(R.string.stats_top_songs))) },
+            onClick = { ui.player.play(songs.map { it.item }, i, PlaySource(SourceKind.Songs, ui.string(R.string.stats_top_songs), own = OwnList.TopSongs)) },
             sub = line,
         )
     }

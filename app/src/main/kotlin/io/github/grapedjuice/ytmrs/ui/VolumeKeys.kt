@@ -21,7 +21,7 @@ internal class VolumeKeys(
 ) {
     constructor(context: Context) : this(
         step = { up -> YtmServices.get(context).link.volumeStep(up = up) },
-        computer = { YtmServices.get(context).link.now.value.chosen?.computer?.name },
+        computer = { YtmServices.get(context).link.now.value.chosen?.computer?.name?.let(context::computerName) },
         say = { AppModel.get(context).notices.tryEmit(it) },
     )
 

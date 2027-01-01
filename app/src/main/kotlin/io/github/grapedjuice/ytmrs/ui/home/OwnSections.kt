@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.ui.AppModel
@@ -66,7 +67,7 @@ internal fun ForgottenPage(entry: Entry, model: AppModel) {
         meta = pluralStringResource(R.plurals.songs_count, tracks.size, tracks.size),
         description = stringResource(R.string.forgotten_favorites_detail),
         tracks = tracks, numbered = false, more = emptyList(),
-        source = PlaySource(SourceKind.Songs, title),
+        source = PlaySource(SourceKind.Songs, title, own = OwnList.Forgotten),
         sortId = HomeParts.FORGOTTEN,
         radio = null, shareUrl = null,
         art = { m -> CollageArt(tracks, m) },

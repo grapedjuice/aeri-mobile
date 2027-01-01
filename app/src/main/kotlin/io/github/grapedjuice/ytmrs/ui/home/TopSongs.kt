@@ -30,6 +30,7 @@ import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.Target
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.ui.ContentFilter
@@ -121,9 +122,11 @@ internal val topSongsSection = HomeSection { feed ->
     item(key = "top songs") {
         val listed = LocalListedId.current
         val tracks = remember(top) { top.songs.map { it.value } }
+        // A chart goes by its own name; the charts page's songs have Aeri's.
+        val source = PlaySource(SourceKind.Songs, title, own = OwnList.TopSongsWeek.takeIf { top.list == null })
         Column(m) {
             top.songs.take(TopSongs.SHOWN).forEachIndexed { i, (place, t) ->
-                RankRow(place + 1, t, live = t.id == feed.state.mediaId || t.id == listed, ui) { ui.player.play(tracks, i, PlaySource(SourceKind.Songs, title)) }
+                RankRow(place + 1, t, live = t.id == feed.state.mediaId || t.id == listed, ui) { ui.player.play(tracks, i, source) }
             }
         }
     }

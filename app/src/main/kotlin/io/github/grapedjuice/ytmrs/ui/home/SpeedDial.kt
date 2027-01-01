@@ -1,6 +1,7 @@
 package io.github.grapedjuice.ytmrs.ui.home
 
 import androidx.compose.foundation.shape.CircleShape
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +65,7 @@ internal val speedDialSection = HomeSection { feed ->
             }
         }
         item(key = "dial") {
-            val source = PlaySource(SourceKind.Songs, stringResource(R.string.speed_dial))
+            val source = PlaySource(SourceKind.Songs, stringResource(R.string.speed_dial), own = OwnList.SpeedDial)
             val songs = tiles.mapNotNull { (it.target as? Target.Song)?.track }
             Box(m) {
                 SpeedDial(

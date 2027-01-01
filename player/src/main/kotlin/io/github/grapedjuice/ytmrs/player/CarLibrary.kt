@@ -222,20 +222,20 @@ internal class CarLibrary(private val context: Context, private val services: Yt
             CarIds.LIKED -> {
                 val name = context.getString(R.string.car_liked)
                 if (signedIn) {
-                    start(ACCOUNT_LIKES).let { (tracks, page) -> CarSongs(tracks, PlaySource(SourceKind.Playlist, name, ACCOUNT_LIKES), own = true, more = page.continuation != null) }
+                    start(ACCOUNT_LIKES).let { (tracks, page) -> CarSongs(tracks, PlaySource(SourceKind.Playlist, name, ACCOUNT_LIKES, own = OwnList.Liked), own = true, more = page.continuation != null) }
                 } else {
                     // Likes from an old version have only an id until the Library fills them in.
-                    CarSongs(services.library?.phoneLikes().orEmpty().filter { it.title.isNotEmpty() }, PlaySource(SourceKind.Playlist, name), own = true)
+                    CarSongs(services.library?.phoneLikes().orEmpty().filter { it.title.isNotEmpty() }, PlaySource(SourceKind.Playlist, name, own = OwnList.Liked), own = true)
                 }
             }
             CarIds.DOWNLOADS -> {
                 // The list is read from disk as the service starts.
                 withTimeoutOrNull(READ_MS) { services.offline.index.entries.first { it.isNotEmpty() } }
-                CarSongs(services.offline.index.entries.value.filter { it.size > 0 }.map { it.track }, PlaySource(SourceKind.Songs, context.getString(R.string.car_downloads)), own = true)
+                CarSongs(services.offline.index.entries.value.filter { it.size > 0 }.map { it.track }, PlaySource(SourceKind.Songs, context.getString(R.string.car_downloads), own = OwnList.Downloads), own = true)
             }
             CarIds.RECENT -> {
                 withTimeoutOrNull(READ_MS) { services.history.tracks.first { it.isNotEmpty() } }
-                CarSongs(services.history.tracks.value.take(CarPages.MOST), PlaySource(SourceKind.Songs, context.getString(R.string.car_recent)), own = true)
+                CarSongs(services.history.tracks.value.take(CarPages.MOST), PlaySource(SourceKind.Songs, context.getString(R.string.car_recent), own = OwnList.Recent), own = true)
             }
             CarIds.LOCAL -> phonePlaylists().firstOrNull { it.id == id }.let { CarSongs(it?.tracks.orEmpty(), it?.let { p -> PlaySource(SourceKind.Playlist, p.name) }, own = true) }
             CarIds.PLAYLIST -> start(id).let { (tracks, page) -> CarSongs(tracks, PlaySource(SourceKind.Playlist, page.title, id), own = page.owned, more = page.continuation != null) }

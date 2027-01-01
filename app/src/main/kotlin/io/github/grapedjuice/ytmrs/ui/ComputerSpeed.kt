@@ -60,7 +60,7 @@ internal fun ComputerSpeedSheet(ui: Ui) {
     val effects = state?.effects
     LaunchedEffect(effects == null) { if (effects == null) ui.closeSheet() }
     if (effects == null) return
-    ComputerSpeed(computer.computer.name, effects, on = computer.on, jam = state.jam, put = ui.player.link::effects)
+    ComputerSpeed(computerName(computer.computer.name), effects, on = computer.on, jam = state.jam, put = ui.player.link::effects)
 }
 
 /** [on]: the computer is connected, and hears what is set ([put]). */
