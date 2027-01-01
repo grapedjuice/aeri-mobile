@@ -9,8 +9,14 @@ internal object Fuzzy {
     /** One text a thing goes by, and how much a match in it counts. [text] is as [plain] writes it. */
     class Field(val text: String, val weight: Int = 1)
 
-    /** Lowercase without accents, anything that is no letter or digit a space. */
-    fun plain(text: String): String = SongList.fold(text).map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("").trim()
+    /**
+     * Lowercase without accents, anything that is no letter or digit a space. Letters that are typed
+     * as others but have no accent to take off are written that way too: "isi" finds "ısı", "gross"
+     * finds "groß" and "coeur" finds "cœur".
+     */
+    fun plain(text: String): String = spaced(text).replace("ı", "i").replace("ß", "ss").replace("œ", "oe")
+
+    private fun spaced(text: String): String = SongList.fold(text).map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("").trim()
 
     /**
      * How well [query] matches a thing by its [fields], the first its name; null when a word of it
@@ -79,12 +85,12 @@ internal object Fuzzy {
      * lyrics" for "neon tidewatr" is "neon tidewater").
      */
     fun spelled(typed: String, offered: List<String>): String? {
-        val q = words(plain(typed)).joinToString(" ")
+        val q = words(spaced(typed)).joinToString(" ")
         if (q.length < 3) return null
         val limit = (q.length / 4).coerceIn(1, 4)
         val count = words(q).size
         return offered.flatMap { o -> listOf(o.trim(), words(o).take(count).joinToString(" ")) }
-            .map { it to distance(q, words(plain(it)).joinToString(" "), limit) }
+            .map { it to distance(q, words(spaced(it)).joinToString(" "), limit) }
             .filter { it.second in 1..limit }
             .minByOrNull { it.second }?.first
     }

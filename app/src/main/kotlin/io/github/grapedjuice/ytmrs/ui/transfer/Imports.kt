@@ -22,6 +22,9 @@ import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.PlaylistOps
 import io.github.grapedjuice.ytmrs.ui.Route
 import io.github.grapedjuice.ytmrs.ui.Ui
+import io.github.grapedjuice.ytmrs.ui.numberLocale
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,7 +74,11 @@ internal fun fileName(context: Context, uri: Uri): String =
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
         ?: uri.lastPathSegment.orEmpty()
 
-internal fun number(n: Int): String = NumberFormat.getIntegerInstance().format(n)
+/** A count as the import writes it. */
+internal fun number(n: Int, locale: Locale): String = NumberFormat.getIntegerInstance(locale).format(n)
+
+@Composable
+internal fun number(n: Int): String = number(n, rememberNumberLocale())
 
 /** An import that was cut off goes on a while after the app is up; and one that needs the listener says so, whatever page is open. */
 @Composable
@@ -87,10 +94,11 @@ internal fun ImportNotices(model: AppModel, ui: Ui) {
 
 private fun notice(ui: Ui, s: ImportState): String? {
     val problem = s.problem
+    val locale = numberLocale(ui.context)
     return when {
         problem != null -> ui.string(R.string.toast_import_stopped, problemWords(problem, s.code) { id, args -> ui.string(id, *args) })
-        s.step == ImportStep.Done -> ui.plural(R.plurals.toast_import_done, s.songs, number(s.found), number(s.songs))
-        s.step == ImportStep.Review -> ui.plural(R.plurals.toast_import_check, s.doubtful.size, number(s.doubtful.size))
+        s.step == ImportStep.Done -> ui.plural(R.plurals.toast_import_done, s.songs, number(s.found, locale), number(s.songs, locale))
+        s.step == ImportStep.Review -> ui.plural(R.plurals.toast_import_check, s.doubtful.size, number(s.doubtful.size, locale))
         else -> null
     }
 }
@@ -102,7 +110,7 @@ internal inline fun problemWords(p: ImportProblem, code: String?, string: (Int, 
 }
 
 @Composable
-internal fun problemWords(p: ImportProblem, code: String?): String = problemWords(p, code) { id, args -> stringResource(id, *args) }
+internal fun problemWords(p: ImportProblem, code: String?): String = problemWords(p, code) { id, args -> if (args.isEmpty()) stringResource(id) else stringResource(id, *args) }
 
 internal fun problemText(p: ImportProblem): Int = when (p) {
     ImportProblem.Empty -> R.string.import_error_empty

@@ -1,7 +1,6 @@
 package io.github.grapedjuice.ytmrs.player
 
 import android.os.SystemClock
-import android.util.Log
 import androidx.media3.common.Player
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.coverUrl
@@ -181,7 +180,7 @@ internal class RemotePlayer(private val services: YtmServices, private val scope
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "no radio for the computer: ${e.javaClass.simpleName}")
+                    AppLog.w(TAG, "no radio for the computer: ${e.javaClass.simpleName}")
                     null
                 }
             }

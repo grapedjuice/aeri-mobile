@@ -74,6 +74,45 @@ val discordAppId: Long = run {
     }
 }
 
+// The languages the app is in: each values-<language> folder that holds strings (values-de,
+// values-pt-rBR, values-b+sr+Latn). Folders that look like one (values-night, values-v31,
+// values-car) are not. Adding a language is adding its folders: nothing here or elsewhere to edit.
+fun stringFiles(dir: File): List<File> =
+    dir.listFiles().orEmpty().filter { it.name.startsWith("strings") && it.extension == "xml" }.sortedBy { it.name }
+
+val languageFolder = Regex("""values-(?!car$)([a-z]{2,3}(-r([A-Z]{2}|[0-9]{3}))?|b\+[a-z]{2,3}(\+[A-Za-z0-9]+)*)""")
+// The res folders that hold text: a language may so far be in only one of them.
+val textFolders: List<File> = listOf(file("src/main/res"), rootProject.file("player/src/main/res"))
+val languages: List<String> = textFolders.flatMap { it.listFiles().orEmpty().toList() }
+    .filter { it.isDirectory && languageFolder.matches(it.name) && stringFiles(it).isNotEmpty() }
+    .map { it.name.removePrefix("values-") }
+    .distinct()
+    .sorted()
+
+// The type and name of each text in [dir]'s strings files, without those marked as not to be translated.
+fun texts(dir: File): Set<String> = stringFiles(dir).flatMap { f ->
+    val root = f.readBytes().inputStream().use { javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it) }.documentElement
+    (0 until root.childNodes.length).map { root.childNodes.item(it) }
+        .filterIsInstance<org.w3c.dom.Element>()
+        .filter { it.tagName in setOf("string", "plurals", "string-array") && it.getAttribute("translatable") != "false" }
+        .map { "${it.tagName}/${it.getAttribute("name")}" }
+}.toSet()
+
+// How much of the app's and the player's text each language has, for the list of languages in
+// Settings: "de=99,pt-BR=91", with BCP 47 tags. .github's script counts the same way.
+val translated: String = run {
+    val english = textFolders.map { texts(it.resolve("values")) }
+    val total = english.sumOf { it.size }
+    languages.joinToString(",") { language ->
+        // Each file is read once: parsing inside count would do it again for every English text.
+        val have = textFolders.indices.sumOf { i ->
+            texts(textFolders[i].resolve("values-$language")).let { own -> english[i].count { it in own } }
+        }
+        val tag = if (language.startsWith("b+")) language.removePrefix("b+").replace('+', '-') else language.replace("-r", "-")
+        "$tag=${if (total == 0) 0 else have * 100 / total}"
+    }
+}
+
 /** Puts the license texts of what is in the app into the APK, from the repository's own files. */
 abstract class LicenseAssets : DefaultTask() {
     /** Each file's name in the APK's licenses folder, and the file. */
@@ -145,6 +184,7 @@ android {
         buildConfigField("String", "LYRICS_KEY_PAD", "\"${lyricsKey.second}\"")
         buildConfigField("boolean", "RELEASE_WORKFLOW", "$releaseWorkflow")
         buildConfigField("long", "DISCORD_APP_ID", "${discordAppId}L")
+        buildConfigField("String", "TRANSLATED", "\"$translated\"")
         manifestPlaceholders["discordScheme"] = "discord-$discordAppId"
     }
 
@@ -160,6 +200,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Made-up languages (long accented English, and right to left) that show clipped
+            // and hardcoded text. Picked in the phone's languages, with developer options on.
+            isPseudoLocalesEnabled = true
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -188,9 +233,12 @@ android {
         buildConfig = true
     }
 
-    // The app's text is English only: leave out the libraries' strings in other languages.
+    // Only the languages the app is in: the libraries' strings in others are left out.
     androidResources {
-        localeFilters += "en"
+        localeFilters += listOf("en") + languages
+        // The list Android 13 and later show in the app's own language settings, made from the
+        // same folders. res/resources.properties says what the folder without a language is in.
+        generateLocaleConfig = true
     }
 
     testOptions {

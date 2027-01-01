@@ -332,6 +332,7 @@ class DlnaLinkTest {
         }
         assertEquals(ReceiverState.FAILED, link.status.value.state)
         assertEquals("SetAVTransportURI was refused (714, Refused)", link.status.value.error)
+        assertEquals(SongProblem.ActionRefused("SetAVTransportURI", "714, Refused"), link.status.value.songProblem)
         assertTrue(renderer.calls("Play").isEmpty())
         // The type is what it says was wrong: the song is not sent again with less (the AAC retry is RemotePlayer's).
         assertEquals(1, renderer.calls("SetAVTransportURI").size)
@@ -409,6 +410,7 @@ class DlnaLinkTest {
         renderer.state = "STOPPED"
         val failed = link.await { it.state == ReceiverState.FAILED }
         assertEquals("TV stopped without playing it", failed.error)
+        assertEquals(SongProblem.StoppedWithoutPlaying("TV"), failed.songProblem)
     }
 
     @Test

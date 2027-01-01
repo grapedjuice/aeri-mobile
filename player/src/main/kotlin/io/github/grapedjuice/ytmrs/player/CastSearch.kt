@@ -12,7 +12,6 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import android.util.Log
 import io.github.grapedjuice.ytmrs.cast.CastDevice
 import io.github.grapedjuice.ytmrs.cast.CastDevices
 import io.github.grapedjuice.ytmrs.cast.CastProtocol
@@ -32,6 +31,18 @@ import kotlinx.coroutines.launch
 import java.net.Inet4Address
 import java.net.InetAddress
 import javax.net.SocketFactory
+
+/** For a line that trying again would write over and over: [changed] is true only when [what] isn't what it was told last. */
+internal class OnChange {
+    @Volatile
+    private var last: Any? = null
+
+    fun changed(what: Any): Boolean = (what != last).also { last = what }
+
+    fun reset() {
+        last = null
+    }
+}
 
 /**
  * Looks for speakers and TVs on the Wi-Fi between [start] and [stop]: Chromecasts and FCast
@@ -55,6 +66,9 @@ internal class CastSearch(context: Context, private val scope: CoroutineScope, p
     private val listeners = mutableListOf<NsdManager.DiscoveryListener>()
     private var asking: Job? = null
 
+    /** Why the DLNA search last failed, since it was started or last worked. */
+    private val failure = OnChange()
+
     /** Resolved one at a time, whichever kind they are: before Android 14 a second one at once fails outright. */
     private val toResolve = ArrayDeque<Pair<CastProtocol, NsdServiceInfo>>()
 
@@ -63,13 +77,14 @@ internal class CastSearch(context: Context, private val scope: CoroutineScope, p
 
     fun start() = synchronized(lock) {
         if (asking != null) return@synchronized
+        failure.reset()
         for ((protocol, type) in SERVICES) {
             val listener = listener(protocol)
             try {
                 nsd?.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener) ?: continue
                 listeners += listener
             } catch (e: RuntimeException) {
-                Log.w(TAG, "no discovery of $type: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "no discovery of $type: ${e.javaClass.simpleName}")
             }
         }
         asking = scope.launch(Dispatchers.IO) {
@@ -110,9 +125,11 @@ internal class CastSearch(context: Context, private val scope: CoroutineScope, p
             throw e
         } catch (e: Exception) {
             // Not allowed on the local network, or no network at all.
-            Log.w(TAG, "the search for speakers failed: ${e.javaClass.simpleName}")
+            val why = e.javaClass.simpleName
+            if (failure.changed(why)) AppLog.w(TAG, "the search for speakers failed: $why")
             return
         }
+        failure.reset()
         synchronized(lock) {
             // Stopped meanwhile: the list is not this search's any more.
             if (job?.isActive == false) return
@@ -133,7 +150,7 @@ internal class CastSearch(context: Context, private val scope: CoroutineScope, p
         override fun onDiscoveryStarted(serviceType: String) = Unit
         override fun onDiscoveryStopped(serviceType: String) = Unit
         override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-            Log.w(TAG, "discovery of $serviceType did not start: $errorCode")
+            AppLog.w(TAG, "discovery of $serviceType did not start: $errorCode")
         }
         override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
 
@@ -174,7 +191,7 @@ internal class CastSearch(context: Context, private val scope: CoroutineScope, p
             nsd?.resolveService(next, listener)
         } catch (e: RuntimeException) {
             resolving = null
-            Log.w(TAG, "a speaker's address could not be asked for: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "a speaker's address could not be asked for: ${e.javaClass.simpleName}")
         }
     }
 

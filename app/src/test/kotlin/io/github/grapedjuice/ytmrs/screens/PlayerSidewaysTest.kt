@@ -420,7 +420,7 @@ class PlayerSidewaysTest : OfflineScreens() {
     private fun buttons() = listOf(R.string.previous, R.string.play, R.string.next).map { part(screen.onAllNodesWithContentDescription(string(it))) }
 
     /** Up next opened and closed again: the buttons are under the cover meanwhile, go past their place both ways, and are back after it. */
-    private fun thrownAndBack(name: String) {
+    private fun thrownAndBack(name: String, rtl: Boolean = false) {
         val before = buttons()
         val big = geo.bigCover
         val way = mutableListOf<Float>()
@@ -444,11 +444,11 @@ class PlayerSidewaysTest : OfflineScreens() {
         val under = buttons()
         // The sheet's own width, on this side of which it all is; a tablet has room for the cover as it was.
         val free = window.width - minOf(window.width * 0.55f, with(screen.density) { 560.dp.toPx() })
-        assertTrue("$cover, was $big", cover.width <= big.width && cover.top >= 0f && cover.right <= free)
-        for (b in under) assertTrue("$b is not under $cover", b.top >= cover.bottom && b.bottom <= window.bottom && b.left >= 0f && b.right <= free)
+        assertTrue("$cover, was $big", cover.width <= big.width && cover.top >= 0f && if (rtl) cover.left >= window.width - free else cover.right <= free)
+        for (b in under) assertTrue("$b is not under $cover", b.top >= cover.bottom && b.bottom <= window.bottom && if (rtl) b.left >= window.width - free && b.right <= window.width else b.left >= 0f && b.right <= free)
         assertTrue("$under", under[0].right <= under[1].left && under[1].right <= under[2].left)
         assertEquals(cover.center.x, (under[0].left + under[2].right) / 2f, 2f)
-        assertTrue("it did not go past its place: ${way.min()}, ${under[0].center.x}", way.min() < under[0].center.x - 20f)
+        assertTrue("it did not go past its place: ${way.min()} to ${way.max()}, ${under[0].center.x}", if (rtl) way.max() > under[0].center.x + 20f else way.min() < under[0].center.x - 20f)
 
         // They can be tapped there, and a tap elsewhere closes it.
         screen.onRoot().performTouchInput { click(under[1].center) }
@@ -463,7 +463,7 @@ class PlayerSidewaysTest : OfflineScreens() {
         screen.onRoot().performTouchInput { up() }
         settle()
         watch("_flying_back") { ui.closeAll() }
-        assertTrue("it did not go past its place on the way back: ${way.max()}, ${before[0].center.x}", way.max() > before[0].center.x + 20f)
+        assertTrue("it did not go past its place on the way back: ${way.min()} to ${way.max()}, ${before[0].center.x}", if (rtl) way.min() < before[0].center.x - 20f else way.max() > before[0].center.x + 20f)
         assertEquals(before, buttons())
         assertEquals(big, geo.cover(0f, Rect.Zero))
         change { ui.show(Sheet.Queue) }
@@ -489,6 +489,19 @@ class PlayerSidewaysTest : OfflineScreens() {
     fun upNextThrowsGlassButtonsToo() {
         open(LookStyle.Glass)
         thrownAndBack("player_sideways_up_next_glass")
+    }
+
+    /** The cover is on the right there, and the buttons are from left to right as in every language. */
+    @Test
+    fun upNextThrowsTheButtonsRightToLeft() {
+        open(direction = LayoutDirection.Rtl)
+        thrownAndBack("player_sideways_up_next_right_to_left", rtl = true)
+    }
+
+    @Test
+    fun upNextThrowsMaterialsButtonsRightToLeft() {
+        open(LookStyle.Material, LayoutDirection.Rtl)
+        thrownAndBack("player_sideways_up_next_material_right_to_left", rtl = true)
     }
 
     @Test

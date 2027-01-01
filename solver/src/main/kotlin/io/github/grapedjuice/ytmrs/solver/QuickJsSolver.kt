@@ -55,8 +55,12 @@ private class PhoneHost(private val app: Context) : SolverHost {
  * after [IDLE_MS] without work, giving its memory back. Solved values are remembered per
  * player version, so a song's URL refreshes do not run the script again.
  */
-class QuickJsSolver internal constructor(private val host: SolverHost) : ChallengeSolver {
-    constructor(context: Context) : this(PhoneHost(context.applicationContext))
+class QuickJsSolver internal constructor(
+    private val host: SolverHost,
+    /** Told when a player is preprocessed or loaded, and when its kept bytecode was no use: what goes to Logcat too. */
+    private val log: (String) -> Unit = {},
+) : ChallengeSolver {
+    constructor(context: Context, log: (String) -> Unit = {}) : this(PhoneHost(context.applicationContext), log)
 
     private val dir get() = host.dir
     private val build get() = host.build
@@ -107,7 +111,7 @@ class QuickJsSolver internal constructor(private val host: SolverHost) : Challen
             val input = "{\"type\":\"player\",\"player\":${JsonPrimitive(source)},\"output_preprocessed\":true,\"requests\":[]}"
             val script = "${host.asset(LIB)}\nObject.assign(globalThis, lib);\n${host.asset(CORE)}\nJSON.stringify(jsc($input))"
             val out = js.eval(script, JS_LIMIT_MS)
-            Log.d(TAG, "player $playerId preprocessed in ${(System.nanoTime() - started) / 1_000_000} ms, ${js.memoryUsed / 1024} KiB")
+            debug("player $playerId preprocessed in ${(System.nanoTime() - started) / 1_000_000} ms, ${js.memoryUsed / 1024} KiB")
             InnerTube.json.parseToJsonElement(out)["preprocessed_player"].str
                 ?: throw IOException("the solver returned no player: ${out.take(200)}")
         }
@@ -145,7 +149,10 @@ class QuickJsSolver internal constructor(private val host: SolverHost) : Challen
         try {
             val cached = File(dir, "$playerId.$build.qbc")
             val fromCache = cached.isFile && runCatching { js.run(cached.readBytes(), JS_LIMIT_MS) }
-                .onFailure { Log.i(TAG, "cached bytecode unusable, compiling again: $it") }.isSuccess
+                .onFailure {
+                    Log.i(TAG, "cached bytecode unusable, compiling again: $it")
+                    log("player $playerId: cached bytecode unusable, compiling again: ${it.javaClass.simpleName}: ${it.message?.lineSequence()?.firstOrNull()}")
+                }.isSuccess
             if (!fromCache) {
                 val pre = File(dir, "$playerId.js").takeIf { it.isFile }?.readText()
                     ?: throw NotPrepared(playerId)
@@ -155,13 +162,18 @@ class QuickJsSolver internal constructor(private val host: SolverHost) : Challen
                 dir.listFiles { f -> f.name.endsWith(".qbc") && !f.name.endsWith(".$build.qbc") }?.forEach { it.delete() }
                 runCatching { writeWhole(cached, code) }
             }
-            Log.d(TAG, "player $playerId loaded in ${(System.nanoTime() - started) / 1_000_000} ms (bytecode cached: $fromCache), ${js.memoryUsed / 1024} KiB")
+            debug("player $playerId loaded in ${(System.nanoTime() - started) / 1_000_000} ms (bytecode cached: $fromCache), ${js.memoryUsed / 1024} KiB")
         } catch (e: Throwable) {
             js.close()
             throw e
         }
         loaded = playerId to js
         return js
+    }
+
+    private fun debug(text: String) {
+        Log.d(TAG, text)
+        log(text)
     }
 
     private fun unload() {
@@ -210,8 +222,8 @@ class QuickJsSolver internal constructor(private val host: SolverHost) : Challen
         /** A song's resolve and the next one's, shortly before it plays, come within seconds. */
         const val IDLE_MS = 20_000L
 
-        /** Far longer than preparing a player or a solve takes, even on a slow phone. */
-        const val JS_LIMIT_MS = 60_000L
+        /** Named where the log says a run timed out. */
+        const val JS_LIMIT_MS = ChallengeSolver.JS_LIMIT_MS
 
         const val THREAD_STACK = 16L shl 20
         const val JS_STACK = 12L shl 20

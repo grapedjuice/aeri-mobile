@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
@@ -44,6 +43,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /** Where a song's download is. */
 enum class DownloadStatus { Queued, Downloading, Done, Failed }
@@ -160,6 +160,9 @@ class Offline internal constructor(private val context: Context, private val ser
     /** The songs that played, or were made ready to, since the app started: one of them may be playing now. */
     val inUse: Set<String> get() = services.sounds.keys.toSet()
 
+    /** The downloads whose audio is asked of an audio source: what goes wrong with them can say where it is. */
+    internal val fromSource: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     private var managerMade: DownloadManager? = null
 
     private val _smartHeld = MutableStateFlow(false)
@@ -197,7 +200,7 @@ class Offline internal constructor(private val context: Context, private val ser
                             while (c.moveToNext()) stateOf(c.download)?.let { all[c.download.request.id] = it }
                         }
                     } catch (e: IOException) {
-                        Log.w(TAG, "could not read the downloads: $e")
+                        AppLog.w(TAG, "could not read the downloads: $e")
                     }
                     main.post {
                         _states.value = all + _states.value
@@ -212,7 +215,14 @@ class Offline internal constructor(private val context: Context, private val ser
                 val s = stateOf(download)
                 _states.value = if (s == null) _states.value - id else _states.value + (id to s)
                 showWaiting()
-                if (finalException != null) Log.w(TAG, "download of $id failed: ${finalException.toString().replace(URL, "<url>")}")
+                if (finalException != null) {
+                    val why = if (id in fromSource) {
+                        generateSequence<Throwable>(finalException) { it.cause }.take(5).joinToString(" <- ") { it.javaClass.simpleName }
+                    } else {
+                        finalException.toString().replace(URL, "<url>")
+                    }
+                    AppLog.w(TAG, "download of $id failed: $why")
+                }
                 pollSoon()
             }
 
@@ -411,7 +421,7 @@ class Offline internal constructor(private val context: Context, private val ser
                     DownloadService.start(context, DownloadsService::class.java)
                 } catch (e: IllegalStateException) {
                     // Not allowed from the background: they resume when the app is next opened.
-                    Log.w(TAG, "could not start the downloads service: $e")
+                    AppLog.w(TAG, "could not start the downloads service: $e")
                 }
             }
         }
@@ -628,7 +638,12 @@ internal class ResolvingDownloader(
         if (services.audio.none || track == null) return false
         val cache = offline.cache
         while (true) {
-            val audio = runBlocking { services.audio.download(AudioRequest(track, AudioRequest.Purpose.Download, quality)) } ?: return false
+            offline.fromSource.add(request.id)
+            val audio = runBlocking { services.audio.download(AudioRequest(track, AudioRequest.Purpose.Download, quality)) }
+            if (audio == null) {
+                offline.fromSource.remove(request.id)
+                return false
+            }
             // Only the very same file goes on where it stopped.
             val from = "${audio.provider}:${audio.key}"
             if (cache.getContentMetadata(id).get(FROM, null as String?) != from) startOver(cache, id, from)

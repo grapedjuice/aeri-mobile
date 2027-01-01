@@ -68,7 +68,8 @@ internal class SessionButtons(
 
     private fun shown(player: Player): List<CommandButton> = buttons.sortedBy { it.place() }.mapNotNull { b -> b.look(player)?.setSessionCommand(b.command)?.build() }
 
-    private fun repaintSoon() {
+    /** Draws the buttons again, for a change neither [SessionButton.changes] nor the player tells of. */
+    fun repaintSoon() {
         main.removeCallbacks(repaint)
         main.post(repaint)
     }

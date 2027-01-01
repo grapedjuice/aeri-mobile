@@ -1,6 +1,7 @@
 package io.github.grapedjuice.ytmrs.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -10,6 +11,14 @@ import kotlin.math.roundToInt
 @Composable
 @ReadOnlyComposable
 internal fun rightToLeft(): Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+/**
+ * [content] laid out from the left in every language, as media controls are: the playback buttons and a
+ * song's progress are not turned around, and agree with the swipe on the cover, where left is Next.
+ */
+@Composable
+internal fun LeftToRight(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
 
 /**
  * [text], a number with its sign or its unit ("-1:04", "+0.3 s"), read from left to right in every language: in one

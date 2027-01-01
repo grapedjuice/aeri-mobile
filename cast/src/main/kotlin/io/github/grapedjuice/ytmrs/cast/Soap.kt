@@ -16,12 +16,17 @@ package io.github.grapedjuice.ytmrs.cast
  */
 class UpnpFault(val action: String, val code: Int?, val description: String?) :
     CastLinkException(
-        "$action was refused" + when {
-            code != null -> " ($code${description?.let { d -> ", $d" } ?: ""})"
-            !description.isNullOrBlank() -> " ($description)"
-            else -> ""
-        },
-    )
+        "$action was refused" + (detail(code, description)?.let { " ($it)" } ?: ""),
+        songProblem = SongProblem.ActionRefused(action, detail(code, description)),
+    ) {
+    private companion object {
+        fun detail(code: Int?, description: String?): String? = when {
+            code != null -> "$code${description?.let { d -> ", $d" } ?: ""}"
+            !description.isNullOrBlank() -> description
+            else -> null
+        }
+    }
+}
 
 /**
  * UPnP control calls: SOAP 1.1 envelopes posted to a service's control url.

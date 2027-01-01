@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.util.Log
 import androidx.core.content.edit
 import io.github.grapedjuice.ytmrs.innertube.Session
 import io.github.grapedjuice.ytmrs.innertube.TrackJson
@@ -165,7 +164,7 @@ class Backups private constructor(context: Context) {
             places.ready(GO_BACK)
             true
         } catch (e: IOException) {
-            Log.w(TAG, "a restore can't be undone now: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "a restore can't be undone now: ${e.javaClass.simpleName}")
             false
         }
     }
@@ -252,7 +251,7 @@ class Backups private constructor(context: Context) {
             folder.prune(BackupNames.KEEP, LocalDateTime.now())
             null
         } catch (e: Exception) {
-            Log.w(TAG, "the automatic backup failed: ${(e.cause ?: e).javaClass.simpleName}")
+            AppLog.w(TAG, "the automatic backup failed: ${(e.cause ?: e).javaClass.simpleName}")
             (e as? BackupError)?.problem ?: BackupProblem.Unreachable
         }
         prefs.edit {
@@ -343,7 +342,7 @@ class Backups private constructor(context: Context) {
                     if (back) RestoreOutcome.Undone else if (kept) RestoreOutcome.Restored else RestoreOutcome.WithoutSignIns
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "a restore failed: $e")
+                AppLog.w(TAG, "a restore failed: $e")
                 // Back to the copy made just before. An undo that fails has nothing behind it: the rest of it can be put back later.
                 if (back) {
                     RestoreOutcome.HalfBack
@@ -352,7 +351,7 @@ class Backups private constructor(context: Context) {
                         put(app, vault, places.undo, UNDO)
                         RestoreOutcome.Failed
                     } catch (again: Exception) {
-                        Log.w(TAG, "and so did going back: $again")
+                        AppLog.w(TAG, "and so did going back: $again")
                         RestoreOutcome.HalfBack
                     }
                 }

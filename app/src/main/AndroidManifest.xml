@@ -153,6 +153,14 @@
         <receiver
             android:name=".widget.WidgetCommands"
             android:exported="false" />
+        <!-- Another language while the app is not running (LocaleChanged.kt). -->
+        <receiver
+            android:name=".LocaleChanged"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- The Quick Settings tile. Only the system can connect to it. -->
         <service
             android:name=".widget.PlayTile"

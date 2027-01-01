@@ -106,7 +106,7 @@ internal fun LoudnessInfo(ui: Ui, track: Track) {
     if (norm == Normalization.Off || (loudness == null && state.mediaId != track.id)) return
     // To a tenth of a dB, as it is shown.
     val tenths = (norm.db(loudness) * 10f).roundToInt()
-    val db = NumberFormat.getNumberInstance().format(abs(tenths) / 10.0)
+    val db = NumberFormat.getNumberInstance(rememberNumberLocale()).format(abs(tenths) / 10.0)
     InfoLabel(stringResource(R.string.normalization))
     Text(
         when {

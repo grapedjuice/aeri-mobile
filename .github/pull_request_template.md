@@ -3,6 +3,7 @@ Title: what changes for someone using the app, with the area first if it helps.
   Good: "Widgets: Next and Previous point the right way in right-to-left languages"
   Not:  "Fix MiniPlayer.kt" / "Update playback"
 
+Translating? One language per PR; TRANSLATING.md says how.
 One PR, one change. Lines inside these comment marks don't show up; delete any section that doesn't apply.
 -->
 

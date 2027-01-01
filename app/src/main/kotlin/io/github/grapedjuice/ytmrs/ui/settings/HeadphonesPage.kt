@@ -34,6 +34,7 @@ import io.github.grapedjuice.ytmrs.ui.PanelBones
 import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.Skeleton
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import io.github.grapedjuice.ytmrs.ui.rememberOutputName
 import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +83,7 @@ private fun HeadphonesPage(model: AppModel) {
         when {
             list == null && failed -> EmptyPage(Icons.Headphones, stringResource(R.string.headphones_unreachable), stringResource(R.string.headphones_unreachable_line), action = stringResource(R.string.retry)) { tries++ }
             list == null -> Skeleton { PanelBones(titled = true) { repeat(4) { i -> LineBones(i, Modifier.padding(vertical = 13.dp)) } } }
-            shown.isEmpty() && query.isEmpty() -> Said(stringResource(R.string.headphones_count, NumberFormat.getIntegerInstance().format(list.size)))
+            shown.isEmpty() && query.isEmpty() -> Said(stringResource(R.string.headphones_count, NumberFormat.getIntegerInstance(rememberNumberLocale()).format(list.size)))
             shown.isEmpty() -> NothingFound(stringResource(R.string.headphones_none)) { find.clearText() }
             else -> Group(if (query.isEmpty()) stringResource(R.string.connected_now) else stringResource(R.string.grp_headphones)) {
                 shown.forEachIndexed { i, h ->

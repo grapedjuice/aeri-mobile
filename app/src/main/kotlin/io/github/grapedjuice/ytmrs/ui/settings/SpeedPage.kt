@@ -31,7 +31,7 @@ internal val speedSection = SettingsSection(
     icon = Icons.Gauge,
     title = R.string.speed_and_effects,
     detail = { stringResource(R.string.set_speed_detail) },
-    words = "sound speed pitch transpose semitones reverb room hall echo remember songs own",
+    words = R.string.search_words_page_speed_and_effects,
 ) { SpeedPage(it) }
 
 @Composable

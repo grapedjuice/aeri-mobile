@@ -53,14 +53,20 @@ object LyricsTiming {
     /** [ms] moved by [steps] of 100 ms, kept within ±[max] (3 s). */
     fun nudge(ms: Int, steps: Int, max: Int = MAX_OFFSET_MS): Int = (ms + steps * OFFSET_STEP_MS).coerceIn(-max, max)
 
-    /** The offset as the options sheet writes it: "+0.3 s", "−1.2 s", "0.0 s". */
-    fun offsetLabel(ms: Int): String {
+    /**
+     * The offset as the options sheet writes it: "+0.3 s", "−1.2 s", "0.0 s". The number is as
+     * [locale] writes it, put into [seconds], which says the unit. [rightToLeft]: the locale's
+     * words run that way.
+     */
+    fun offsetLabel(ms: Int, locale: Locale, seconds: String, rightToLeft: Boolean): String {
         val sign = when {
             ms > 0 -> "+"
             ms < 0 -> "−"
             else -> ""
         }
-        return leftToRight(sign + String.format(Locale.US, "%.1f s", abs(ms) / 1000f))
+        val number = sign + String.format(locale, "%.1f", abs(ms) / 1000f)
+        // Right to left the unit follows on the left, and the sign stays with its number.
+        return if (rightToLeft) String.format(seconds, "\u2066$number\u2069") else leftToRight(String.format(seconds, number))
     }
 
     /**

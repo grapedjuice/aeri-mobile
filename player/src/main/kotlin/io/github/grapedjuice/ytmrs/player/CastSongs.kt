@@ -20,6 +20,7 @@ import io.github.grapedjuice.ytmrs.cast.CastReader
 import io.github.grapedjuice.ytmrs.cast.CastSong
 import io.github.grapedjuice.ytmrs.cast.CastSource
 import io.github.grapedjuice.ytmrs.cast.CastUnavailableException
+import io.github.grapedjuice.ytmrs.cast.SongProblem
 import io.github.grapedjuice.ytmrs.innertube.Resolved
 import io.github.grapedjuice.ytmrs.innertube.Track
 import kotlinx.coroutines.runBlocking
@@ -75,7 +76,7 @@ internal class CastSongs(private val services: YtmServices) : CastSource {
         return when (found) {
             is Resolved.File -> file(mediaId, found)
             is Resolved.External -> external(track, found)
-            is Resolved.Hls -> throw CastUnavailableException("this network only lets the song through in pieces")
+            is Resolved.Hls -> throw CastUnavailableException("this network only lets the song through in pieces", songProblem = SongProblem.OnlyInPieces)
         }
     }
 
@@ -90,7 +91,7 @@ internal class CastSongs(private val services: YtmServices) : CastSource {
             fun kept(online: Boolean): Resolved.File? = services.songCache.whole(mediaId, want, online)?.takeIf { !it.stream.opus }
             keptOrAsked({ kept(services.online.value) }, { kept(false) }) { services.resolver.resolveFile(mediaId, want, uploaded = track.uploaded, prepare = false) }
         }
-        if (found.stream.opus) throw CastUnavailableException("the song has no AAC file")
+        if (found.stream.opus) throw CastUnavailableException("the song has no AAC file", songProblem = SongProblem.NoAacFile)
         return file(mediaId, found)
     }
 
@@ -101,7 +102,8 @@ internal class CastSongs(private val services: YtmServices) : CastSource {
         throw CastUnavailableException("the cast ended", e)
     } catch (e: Exception) {
         // No address of a stream in it: this goes back to the speaker.
-        throw CastUnavailableException("the song could not be found (${e.javaClass.simpleName})", e)
+        val kind = e.javaClass.simpleName
+        throw CastUnavailableException("the song could not be found ($kind)", e, SongProblem.NotFound(kind))
     }
 
     /** The song's download, from its cache alone: a part that is missing fails rather than reaching the network. */
@@ -178,7 +180,8 @@ internal class CastSongs(private val services: YtmServices) : CastSource {
             CastMime.sniff(head.copyOf(count))
         }
     } catch (e: IOException) {
-        throw CastUnavailableException("the song could not be read (${e.javaClass.simpleName})", e)
+        val kind = e.javaClass.simpleName
+        throw CastUnavailableException("the song could not be read ($kind)", e, SongProblem.NotRead(kind))
     }
 
     private companion object {

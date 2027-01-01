@@ -48,7 +48,7 @@ internal val connectionsSection = SettingsSection(
     icon = Icons.Link,
     title = R.string.set_connections,
     detail = { stringResource(R.string.set_connections_detail) },
-    words = "connections last.fm lastfm listenbrainz scrobble scrobbling token server connect",
+    words = R.string.search_words_page_set_connections,
 ) { ConnectionsPage(it) }
 
 @Composable

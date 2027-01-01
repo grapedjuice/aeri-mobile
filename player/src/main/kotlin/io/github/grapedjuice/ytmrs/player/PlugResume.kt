@@ -17,7 +17,6 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.SystemClock
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -203,7 +202,7 @@ internal class PlugPart(private val context: Context, private val services: YtmS
     /** The output has had a moment to settle: plays, when that still makes sense. */
     private fun startAgain() {
         if (!watching || !resume.anyOutput || !due()) return
-        Log.i("aeri", "playing again: the sound has somewhere to go")
+        AppLog.i("aeri", "playing again: the sound has somewhere to go")
         player.play()
     }
 }

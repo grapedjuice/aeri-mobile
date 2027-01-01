@@ -13,7 +13,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import android.util.Log
 import java.io.IOException
 import java.io.OutputStream
 import java.time.LocalDateTime
@@ -55,7 +54,7 @@ internal class BackupFolder(private val context: Context, private val tree: Uri)
             list()
         } catch (e: Exception) {
             // A folder that can't be listed now may still take a file.
-            Log.w(TAG, "the folder could not be listed: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "the folder could not be listed: ${e.javaClass.simpleName}")
             emptyList()
         }
         val numbered = Regex(Regex.escape(name.substringBeforeLast('.')) + """( \(\d+\))?""" + Regex.escape("." + name.substringAfterLast('.')))
@@ -106,7 +105,7 @@ internal class BackupFolder(private val context: Context, private val tree: Uri)
         val files = try {
             list()
         } catch (e: Exception) {
-            Log.w(TAG, "the backup folder could not be listed: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "the backup folder could not be listed: ${e.javaClass.simpleName}")
             return
         }
         val names = files.map { it.name }
@@ -131,7 +130,7 @@ internal class BackupFolder(private val context: Context, private val tree: Uri)
         try {
             DocumentsContract.deleteDocument(resolver, file)
         } catch (e: Exception) {
-            Log.w(TAG, "a file in the backup folder could not be deleted: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "a file in the backup folder could not be deleted: ${e.javaClass.simpleName}")
         }
     }
 

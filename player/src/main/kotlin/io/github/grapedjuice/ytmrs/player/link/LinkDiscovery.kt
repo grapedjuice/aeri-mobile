@@ -5,10 +5,11 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
-import android.util.Log
 import io.github.grapedjuice.ytmrs.link.LinkAddress
 import io.github.grapedjuice.ytmrs.link.LinkCrypto
 import io.github.grapedjuice.ytmrs.link.LinkWire
+import io.github.grapedjuice.ytmrs.player.AppLog
+import io.github.grapedjuice.ytmrs.player.OnChange
 import io.github.grapedjuice.ytmrs.player.mayUseLocalNetwork
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +63,9 @@ internal class FoundComputers {
 internal class LinkDiscovery(context: Context, scope: CoroutineScope) {
     private val app = context.applicationContext
 
+    /** Why the search last failed, since it last started. */
+    private val failure = OnChange()
+
     /** What is there now; empty at the start of each search. */
     val found: StateFlow<List<FoundComputer>> =
         search().flowOn(Dispatchers.IO).stateIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), emptyList())
@@ -77,10 +81,10 @@ internal class LinkDiscovery(context: Context, scope: CoroutineScope) {
         val nsd = app.getSystemService(NsdManager::class.java) ?: return@channelFlow
         val said = Channel<Said>(Channel.UNLIMITED)
         val listener = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(type: String) {}
+            override fun onDiscoveryStarted(type: String) = failure.reset()
             override fun onDiscoveryStopped(type: String) {}
             override fun onStartDiscoveryFailed(type: String, code: Int) {
-                Log.w(TAG, "link: the search did not start ($code)")
+                failed("link: the search did not start ($code)")
                 said.close()
             }
             override fun onStopDiscoveryFailed(type: String, code: Int) {}
@@ -119,9 +123,9 @@ internal class LinkDiscovery(context: Context, scope: CoroutineScope) {
                 if (changed) send(here.all)
             }
         } catch (_: SecurityException) {
-            Log.w(TAG, "link: the search is not allowed")
+            failed("link: the search is not allowed")
         } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "link: the search failed: ${e.javaClass.simpleName}")
+            failed("link: the search failed: ${e.javaClass.simpleName}")
         } finally {
             try {
                 nsd.stopServiceDiscovery(listener)
@@ -130,6 +134,11 @@ internal class LinkDiscovery(context: Context, scope: CoroutineScope) {
             }
             if (awake?.isHeld == true) awake.release()
         }
+    }
+
+    /** Writes [why] the search failed, once: it may be tried again and again. */
+    private fun failed(why: String) {
+        if (failure.changed(why)) AppLog.w(TAG, why)
     }
 
     /** Where [service] is. One at a time: older Androids turn a second one down while the first runs. */

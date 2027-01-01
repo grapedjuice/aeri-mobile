@@ -68,7 +68,7 @@ class ReleaseJob : JobService() {
 
 /** The one notification about new releases. A tap opens the page with them. */
 internal object ReleaseNotice {
-    private const val CHANNEL = "releases"
+    const val CHANNEL = "releases"
     private const val ID = 2004
 
     /** How many releases it lists by name. */

@@ -254,7 +254,7 @@ class PlaylistCoverTest : OfflineScreens() {
         app(signedIn = false, downloads = false)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val api = InnerTube(OkHttpClient.Builder().addInterceptor(server).build()).apply { account = Session(cookie = "SAPISID=made-up") }
-        val pages = PageData(api, scope)
+        val pages = PageData(api, scope) { "US" }
         try {
             until("The page did not load") { pages.playlist("PL1").state.value is Load.Ready }
             test(PlaylistEditor(api, scope, pages, model.library)) { (pages.playlist("PL1").state.value as Load.Ready).value.head }

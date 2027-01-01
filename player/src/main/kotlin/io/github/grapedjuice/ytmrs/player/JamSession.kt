@@ -234,7 +234,7 @@ class JamSession(
         plays.reset()
         _state.value = JamState(active = true, code = code, host = create)
         lateinit var c: JamConnection
-        c = JamConnection(http, code, create, name, scope, now = ::now, base = server, log = { Log.i(TAG, it) }) { e -> main.post { if (conn === c) onEvent(e) } }
+        c = JamConnection(http, code, create, name, scope, now = ::now, base = server, log = { AppLog.i(TAG, it) }) { e -> main.post { if (conn === c) onEvent(e) } }
         conn = c
         checkSoon()
         onActive()
@@ -759,7 +759,7 @@ class JamSession(
     }
 
     private fun seekToHost(p: Player, positionMs: Long) {
-        Log.i(TAG, "${p.currentPosition - positionMs} ms from the host, seeking")
+        AppLog.i(TAG, "${p.currentPosition - positionMs} ms from the host, seeking")
         p.seekTo(positionMs)
     }
 
@@ -784,7 +784,7 @@ class JamSession(
         }
         if (!p.isPlaying) return
         val took = sync.started(now())
-        Log.i(TAG, "song started after $took ms, ${sync.offset(now(), local(p))} ms from the host")
+        AppLog.i(TAG, "song started after $took ms, ${sync.offset(now(), local(p))} ms from the host")
         guestSync()
     }
 

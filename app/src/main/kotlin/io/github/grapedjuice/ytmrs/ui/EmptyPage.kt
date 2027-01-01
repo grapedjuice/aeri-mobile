@@ -71,8 +71,8 @@ internal fun EmptyPage(icon: ImageVector, title: String, line: String? = null, m
 }
 
 /** The icon with thinner lines: as large as an [EmptyPage] has it, its own would be heavy. */
-private fun ImageVector.thin(): ImageVector {
-    val b = ImageVector.Builder(name, defaultWidth, defaultHeight, viewportWidth, viewportHeight)
+internal fun ImageVector.thin(): ImageVector {
+    val b = ImageVector.Builder(name, defaultWidth, defaultHeight, viewportWidth, viewportHeight, autoMirror = autoMirror)
     for (p in root) {
         if (p !is VectorPath) continue
         b.addPath(

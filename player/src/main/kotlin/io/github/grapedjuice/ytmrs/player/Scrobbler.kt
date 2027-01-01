@@ -1,6 +1,5 @@
 package io.github.grapedjuice.ytmrs.player
 
-import android.util.Log
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Credentials
 import io.github.grapedjuice.ytmrs.innertube.scrobble.LastFm
@@ -127,7 +126,7 @@ class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version
     suspend fun connectLastFm(open: (String) -> Unit): String = withContext(Dispatchers.IO) {
         loaded.await()
         val name = lastFm.signIn(open)
-        Log.i(TAG, "Last.fm connected")
+        AppLog.i(TAG, "Last.fm connected")
         synchronized(tracker) { tracker.reset() }
         publish()
         name
@@ -143,7 +142,7 @@ class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version
     suspend fun connectListenBrainz(token: String, server: String): String = withContext(Dispatchers.IO) {
         loaded.await()
         val name = listenBrainz.connect(token, server)
-        Log.i(TAG, "ListenBrainz connected")
+        AppLog.i(TAG, "ListenBrainz connected")
         synchronized(tracker) { tracker.reset() }
         publish()
         name

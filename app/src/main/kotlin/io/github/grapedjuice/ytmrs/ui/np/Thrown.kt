@@ -74,9 +74,6 @@ internal class Thrown {
         middle = Offset(big.center.x, top + side + gap + row / 2f)
     }
 
-    /** The buttons from left to right, which is the other way round in a language written that way. */
-    private fun order(): List<Int> = places.indices.sortedBy { places[it].center.x }
-
     /** Throws them under the cover, or back ([under] false): the one nearest to where they go first, the others right behind it. */
     suspend fun fly(under: Boolean, motion: Motion) = coroutineScope {
         val goal = if (under) 1f else 0f
@@ -85,9 +82,9 @@ internal class Thrown {
             if (!under) delay(motion.move(BEHIND * flights.size).toLong())
             cover.animateTo(goal, motion.spring(if (under) 700f else 300f, 0.9f, 0.001f))
         }
-        val row = order()
-        val left = middle.x < places[row[1]].center.x
-        val first = if (left == under) row else row.reversed()
+        // They are from left to right in every language.
+        val left = middle.x < places[1].center.x
+        val first = if (left == under) flights.indices.toList() else flights.indices.reversed()
         first.forEachIndexed { turn, i ->
             launch {
                 delay(motion.move(BEHIND * turn).toLong())
@@ -115,12 +112,8 @@ internal class Thrown {
     fun offset(i: Int): Offset {
         val t = flown(i)
         if (t == 0f) return Offset.Zero
-        val row = order()
         var x = middle.x - wide * scale / 2f
-        for (other in row) {
-            if (other == i) break
-            x += (places[other].width + gap) * scale
-        }
+        for (before in 0 until i) x += (places[before].width + gap) * scale
         val from = places[i].center
         return Offset((x + places[i].width * scale / 2f - from.x) * t, (middle.y - from.y) * (1f - (1f - t) * (1f - t)))
     }

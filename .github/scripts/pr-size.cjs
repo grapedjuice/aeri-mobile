@@ -25,9 +25,10 @@ function isTranslation(path) {
   return /^[^/]+\/src\/main\/res\/values-(?!car(?:-|\/))(?:[a-z]{2,3}(?:-r(?:[A-Z]{2}|[0-9]{3}))?|b\+[^/]+)\//.test(path);
 }
 
-// Adding a language can also touch the README and a module's build file.
+// A new language needs only its own folders, maybe with a word in the translating guide. Pull
+// requests made before that was so also touch the README and a module's build file.
 function goesWithTranslations(path) {
-  return path === 'README.md' || /^[^/]+\/build\.gradle\.kts$/.test(path);
+  return path === 'TRANSLATING.md' || path === 'README.md' || /^[^/]+\/build\.gradle\.kts$/.test(path);
 }
 
 module.exports = async ({ github, context }) => {
@@ -50,7 +51,8 @@ module.exports = async ({ github, context }) => {
   const { data: labels } = await github.rest.issues.listLabelsOnIssue({ ...issue, per_page: 100 });
   const current = new Set(labels.map(({ name }) => name));
   // The labeler never takes a label away, so drop this one once no translated file is left.
-  if (!translates && current.has(TRANSLATIONS)) {
+  const guideOnly = files.every(({ filename }) => filename === 'TRANSLATING.md');
+  if (!translates && !guideOnly && current.has(TRANSLATIONS)) {
     await github.rest.issues.removeLabel({ ...issue, name: TRANSLATIONS });
   }
   for (const [name] of SIZES) {
@@ -62,3 +64,6 @@ module.exports = async ({ github, context }) => {
     await github.rest.issues.addLabels({ ...issue, labels: [wanted] });
   }
 };
+
+// For translations.cjs, which goes by the same rule.
+module.exports.isTranslation = isTranslation;

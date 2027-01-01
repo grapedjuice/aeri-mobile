@@ -2,7 +2,6 @@ package io.github.grapedjuice.ytmrs.player.sources
 
 import android.content.Context
 import android.os.SystemClock
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -14,6 +13,7 @@ import io.github.grapedjuice.ytmrs.innertube.sources.SourceClient
 import io.github.grapedjuice.ytmrs.innertube.sources.SourceFinder
 import io.github.grapedjuice.ytmrs.innertube.sources.SourceQuality
 import io.github.grapedjuice.ytmrs.innertube.sources.UserSource
+import io.github.grapedjuice.ytmrs.player.AppLog
 import io.github.grapedjuice.ytmrs.player.AudioProviders
 import io.github.grapedjuice.ytmrs.player.BackupParts
 import io.github.grapedjuice.ytmrs.player.JsonFile
@@ -39,7 +39,7 @@ class Sources internal constructor(
 ) {
     val list = SourceList(vault, file = JsonFile { File(context.applicationContext.filesDir, BackupParts.WAITING) })
     val prefs = SourcePrefs(context)
-    private val finder = SourceFinder(SourceClient(http, version, now = SystemClock::elapsedRealtime)) { Log.w(TAG, it) }
+    private val finder = SourceFinder(SourceClient(http, version, now = SystemClock::elapsedRealtime)) { AppLog.w(TAG, it) }
     private val provider = SourceProvider(
         finder,
         sources = { list.list.value },
@@ -47,7 +47,7 @@ class Sources internal constructor(
         allowedHere = { prefs.mobileData.value || !metered() },
         decodes = { decodes(it) },
         now = SystemClock::elapsedRealtime,
-    ) { Log.w(TAG, it) }
+    ) { AppLog.w(TAG, it) }
 
     /** Whether any source is asked for songs. */
     val asked: Boolean get() = list.list.value.any { it.enabled }

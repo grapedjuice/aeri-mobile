@@ -35,7 +35,7 @@ class LibraryArtistPageTest {
             }
             Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(200).message("").body(answer.toResponseBody("text/plain".toMediaType())).build()
         }.build()
-        val pages = PageData(InnerTube(client).also { it.account = Session("SAPISID=abc123", visitorData = "V") }, CoroutineScope(Dispatchers.Default))
+        val pages = PageData(InnerTube(client).also { it.account = Session("SAPISID=abc123", visitorData = "V") }, CoroutineScope(Dispatchers.Default)) { "US" }
         val load = runBlocking { withTimeout(10_000) { pages.playlist("MPLAUC1").state.first { it !is Load.Loading } } }
         val page = (load as Load.Ready).value
         assertEquals(listOf("a", "b", "c"), page.items.map { it.id })

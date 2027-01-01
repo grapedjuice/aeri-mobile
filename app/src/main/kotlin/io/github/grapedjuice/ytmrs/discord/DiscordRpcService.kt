@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.SystemClock
-import android.util.Log
 import androidx.annotation.StringRes
 import androidx.core.content.edit
 import io.github.grapedjuice.ytmrs.BuildConfig
@@ -13,6 +12,7 @@ import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Credentials
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Stored
 import io.github.grapedjuice.ytmrs.jam.JamCodes
+import io.github.grapedjuice.ytmrs.player.AppLog
 import io.github.grapedjuice.ytmrs.player.PlayingNow
 import io.github.grapedjuice.ytmrs.player.SecretVault
 import io.github.grapedjuice.ytmrs.player.YtmServices
@@ -291,7 +291,7 @@ class DiscordRpcService(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "The Discord component could not be installed", e)
+            AppLog.w(TAG, "The Discord component could not be installed", e)
             if (e is DiscordDownloadException && e.retry) InstallResult.RETRY else InstallResult.FAILED
         }
         // Turned off meanwhile: that has reset the state already.
@@ -590,7 +590,7 @@ class DiscordRpcService(
         if (write() || write()) {
             unsavedTokens.clear()
         } else {
-            Log.w(TAG, "The tokens could not be saved")
+            AppLog.w(TAG, "The tokens could not be saved")
             unsavedTokens.putAll(tokens)
         }
     }
@@ -742,17 +742,17 @@ class DiscordRpcService(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Log.w(TAG, "Token exchange failed: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "Token exchange failed: ${e.javaClass.simpleName}")
             return TokenExchangeResult.OFFLINE
         }
         // Checked and saved with nothing suspending in between, so a late answer undoes no disconnect.
         if (authGeneration.get() != auth) return TokenExchangeResult.NETWORK_ERROR
         if (response.code == 400 || response.code == 401) {
-            Log.w(TAG, "Token exchange refused HTTP ${response.code}")
+            AppLog.w(TAG, "Token exchange refused HTTP ${response.code}")
             return TokenExchangeResult.UNAUTHORIZED
         }
         if (response.code !in 200..299) {
-            Log.w(TAG, "Token exchange HTTP ${response.code}")
+            AppLog.w(TAG, "Token exchange HTTP ${response.code}")
             return TokenExchangeResult.NETWORK_ERROR
         }
         return try {
@@ -768,7 +768,7 @@ class DiscordRpcService(
             throw e
         } catch (e: Throwable) {
             // The class alone: a parse error's message quotes the answer, tokens and all.
-            Log.w(TAG, "Token answer could not be read: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "Token answer could not be read: ${e.javaClass.simpleName}")
             TokenExchangeResult.NETWORK_ERROR
         }
     }
@@ -949,7 +949,7 @@ class DiscordRpcService(
                     try {
                         revokeRequest("client_id=$applicationId&token=${java.net.URLEncoder.encode(access, "UTF-8")}")
                     } catch (e: Throwable) {
-                        Log.w(TAG, "The token could not be revoked: ${e.javaClass.simpleName}")
+                        AppLog.w(TAG, "The token could not be revoked: ${e.javaClass.simpleName}")
                     }
                 }
             }
@@ -1189,7 +1189,7 @@ class DiscordRpcService(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "The artist's picture could not be looked up", e)
+                    AppLog.w(TAG, "The artist's picture could not be looked up", e)
                     artistPicFailures[id] = SystemClock.elapsedRealtime()
                 } finally {
                     pendingArtistPics.remove(id)

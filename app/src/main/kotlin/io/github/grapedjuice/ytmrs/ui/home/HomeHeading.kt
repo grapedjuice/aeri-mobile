@@ -33,7 +33,7 @@ import io.github.grapedjuice.ytmrs.ui.tight
 internal val HEADING_ROOM = 8.dp
 
 /** The arrow after a heading, a little bolder than the app's other icons. */
-private val HeadingArrow = icon("heading_arrow", "M9.5 6l6 6-6 6", width = 2.5f)
+internal val HeadingArrow = icon("heading_arrow", "M9.5 6l6 6-6 6", width = 2.5f, autoMirror = true)
 
 /**
  * A section's heading on Home. All of it is one button that opens everything in the section

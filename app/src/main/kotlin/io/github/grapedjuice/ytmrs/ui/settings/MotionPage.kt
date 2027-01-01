@@ -25,7 +25,7 @@ internal val motionSection = SettingsSection(
     icon = Icons.Zap,
     title = R.string.set_motion,
     detail = { stringResource(R.string.set_motion_detail) },
-    words = "animation speed reduce motion effects battery",
+    words = R.string.search_words_page_set_motion,
 ) { MotionPage(it) }
 
 /** Animation speed, as the duration scale: 1×, 2× (half as long), 4×, Off. */

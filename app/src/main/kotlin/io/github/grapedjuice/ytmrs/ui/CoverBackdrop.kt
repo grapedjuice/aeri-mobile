@@ -20,7 +20,6 @@ import android.graphics.BitmapShader
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
@@ -57,6 +56,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
+import io.github.grapedjuice.ytmrs.player.AppLog
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -290,7 +290,7 @@ private val flowWorks: Boolean by lazy {
             RuntimeShader(FLOW)
             true
         } catch (e: IllegalArgumentException) {
-            Log.w("CoverBackdrop", "The moving background's shader was refused", e)
+            AppLog.w("CoverBackdrop", "The moving background's shader was refused", e)
             false
         }
     }

@@ -3,7 +3,6 @@ package io.github.grapedjuice.ytmrs.player
 import android.content.Context
 import android.os.Bundle
 import android.os.Handler
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -113,7 +112,7 @@ internal class CarBrowser(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "the car's search failed: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "the car's search failed: ${e.javaClass.simpleName}")
                 0
             }
             main.post { if (this@CarBrowser.session === session) session.notifySearchResultChanged(browser, query, count, params) }
@@ -133,7 +132,7 @@ internal class CarBrowser(
                 result.cancel(false)
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "a list for the car did not load: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "a list for the car did not load: ${e.javaClass.simpleName}")
                 result.set(LibraryResult.ofError(SessionError.ERROR_IO))
             }
         }
@@ -173,7 +172,7 @@ internal class CarBrowser(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "what the car asked for did not load: ${e.javaClass.simpleName}")
+                    AppLog.w(TAG, "what the car asked for did not load: ${e.javaClass.simpleName}")
                     null
                 }
                 withContext(Dispatchers.Main) {

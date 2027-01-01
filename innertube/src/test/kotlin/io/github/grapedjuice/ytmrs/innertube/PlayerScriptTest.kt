@@ -213,6 +213,19 @@ class PlayerScriptTest {
     }
 
     @Test
+    fun aFailureIsToldWithItsCausesAndATimeoutAsOne() {
+        val missing = IOException("the JavaScript engine isn't available on this device", UnsatisfiedLinkError("no libqjs.so"))
+        assertEquals("IOException: the JavaScript engine isn't available on this device; caused by UnsatisfiedLinkError: no libqjs.so", why(missing))
+        // As the solver wraps a run the engine stopped: each layer repeats the message and its stack.
+        val js = "js: InternalError: interrupted\n    at a (<eval>)\n    at b (<eval>)\n    at c (<eval>)"
+        assertEquals(
+            "JavaScript timed out after 60000 ms, IOException: player script: js: InternalError: interrupted | at a (<eval>) | at b (<eval>); " +
+                "caused by IOException; caused by IllegalStateException",
+            why(IOException("player script: $js", IOException(js, IllegalStateException(js)))),
+        )
+    }
+
+    @Test
     fun theDesktopScriptIsTheFallbackAndAFailureWaitsTenMinutes() = runBlocking {
         var now = 0L
         var desktop = 200

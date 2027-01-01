@@ -99,7 +99,8 @@ internal fun ArtistHistoryCard(h: ArtistHistory, filter: ContentFilter) {
     val first = remember(h, locale) {
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMyyyy"), locale).format(LocalDate.ofEpochDay(h.firstDay))
     }
-    val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
+    val numbers = rememberNumberLocale()
+    val number = remember(numbers) { NumberFormat.getIntegerInstance(numbers) }
     val minutes = ((h.heardMs + StatsMath.MINUTE_MS / 2) / StatsMath.MINUTE_MS).coerceAtLeast(1)
     val time = if (minutes < 60) stringResource(R.string.duration_min, minutes.toInt()) else stringResource(R.string.stats_hours, number.format((minutes + 30) / 60))
     Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(Ytm.corners.panel(24)).background(Ytm.surface).padding(vertical = 14.dp)) {

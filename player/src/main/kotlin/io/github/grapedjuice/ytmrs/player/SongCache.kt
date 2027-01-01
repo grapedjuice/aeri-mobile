@@ -20,7 +20,6 @@
 package io.github.grapedjuice.ytmrs.player
 
 import android.content.Context
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.annotation.WorkerThread
 import androidx.media3.common.C
@@ -240,7 +239,7 @@ class SongCache internal constructor(context: Context, private val services: Ytm
     /** Opens the cache, for [playable] to be known. */
     suspend fun open() = withContext(Dispatchers.IO) {
         ready()
-        if (on) runCatching { cache }.onFailure { Log.w(TAG, "could not open the played songs: ${it.javaClass.simpleName}") }
+        if (on) runCatching { cache }.onFailure { AppLog.w(TAG, "could not open the played songs: ${it.javaClass.simpleName}") }
         Unit
     }
 
@@ -269,7 +268,7 @@ class SongCache internal constructor(context: Context, private val services: Ytm
                 source, c.want,
             )
         } catch (e: Exception) {
-            Log.w(TAG, "could not look for $videoId among the played songs: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "could not look for $videoId among the played songs: ${e.javaClass.simpleName}")
             null
         }
     }
@@ -315,7 +314,7 @@ class SongCache internal constructor(context: Context, private val services: Ytm
         val factory = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(network).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         Reading(factory, key)
     } catch (e: Exception) {
-        Log.w(TAG, "$videoId is played without being kept: ${e.javaClass.simpleName}")
+        AppLog.w(TAG, "$videoId is played without being kept: ${e.javaClass.simpleName}")
         Reading(network, videoId)
     }
 
@@ -334,7 +333,7 @@ class SongCache internal constructor(context: Context, private val services: Ytm
 
     private fun dropDoubted(videoId: String) {
         if (!doubted.remove(videoId)) return
-        Log.w(TAG, "$videoId would not play: what was kept of it goes")
+        AppLog.w(TAG, "$videoId would not play: what was kept of it goes")
         keysOf(videoId).forEach(cache::removeResource)
     }
 

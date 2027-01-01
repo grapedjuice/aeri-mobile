@@ -45,13 +45,13 @@ internal class SettingsFinder(pages: List<SettingsSection>, entries: List<Settin
             if (s.group == null && s !== accountSection) continue
             // The setting or entry with the page's own name is found as the page: they would be two rows that say the same.
             val own = entries.firstOrNull { it.isFor(s) }
-            add(Thing(SettingHit(s, own), listOfNotNull(field(text(s.title), 3), field(detail(s), 1), own?.let { field(it.words, 2) }), field(s.words, 1)))
+            add(Thing(SettingHit(s, own), listOfNotNull(field(text(s.title), 3), field(detail(s), 1), own?.let { field(text(it.words), 2) }), s.words?.let { field(text(it), 1) }))
         }
         for (e in entries) {
             val section = sectionOf(e.page) ?: continue
             if (e.isFor(section)) continue
             val fields = listOfNotNull(
-                field(text(e.title), 3), field(e.words, 2), sectionOf(e.on)?.let { field(text(it.title), 1) }, e.under?.let { field(text(it), 1) },
+                field(text(e.title), 3), field(text(e.words), 2), sectionOf(e.on)?.let { field(text(it.title), 1) }, e.under?.let { field(text(it), 1) },
             )
             add(Thing(SettingHit(section, e), fields, null))
         }

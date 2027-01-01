@@ -44,7 +44,7 @@ internal fun ComputerSpeedMenuItem(ui: Ui) {
     val speed = computerSpeed(ui) ?: return
     MenuItem(
         Icons.Gauge, stringResource(R.string.speed_and_effects),
-        trailing = { Text(Tempo.times(speed), color = Ytm.dim, style = tight(14.sp, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")) },
+        trailing = { Text(Tempo.times(speed, rememberNumberLocale()), color = Ytm.dim, style = tight(14.sp, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")) },
     ) {
         ui.closeAll()
         ui.openSheet { ComputerSpeedSheet(ui) }
@@ -60,7 +60,7 @@ internal fun ComputerSpeedSheet(ui: Ui) {
     val effects = state?.effects
     LaunchedEffect(effects == null) { if (effects == null) ui.closeSheet() }
     if (effects == null) return
-    ComputerSpeed(computer.computer.name, effects, on = computer.on, jam = state.jam, put = ui.player.link::effects)
+    ComputerSpeed(computerName(computer.computer.name), effects, on = computer.on, jam = state.jam, put = ui.player.link::effects)
 }
 
 /** [on]: the computer is connected, and hears what is set ([put]). */

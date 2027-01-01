@@ -34,6 +34,7 @@ import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.SheetButton
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import io.github.grapedjuice.ytmrs.ui.tight
 
 /** Settings › Speed and effects › Remembered songs: opened from there. */
@@ -100,7 +101,7 @@ private fun SongRow(s: SongSound, onForget: () -> Unit) {
 private fun soundLine(s: SongSound): String {
     val parts = mutableListOf<String>()
     s.tempo?.let { t ->
-        if (t.speed != 1f) parts += Tempo.times(t.speed)
+        if (t.speed != 1f) parts += Tempo.times(t.speed, rememberNumberLocale())
         if (t.transpose != 0) parts += Tempo.semitones(t.transpose)
         if (t.reverb > 0) parts += stringResource(R.string.reverb_amount, t.reverb)
     }

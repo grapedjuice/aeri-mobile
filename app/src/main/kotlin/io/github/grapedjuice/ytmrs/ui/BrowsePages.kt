@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Card
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.ui.glass.underGlass
@@ -168,7 +169,7 @@ fun ChartsPage(model: AppModel) {
                 }
                 if (top.isNotEmpty()) {
                     item(key = "top-t") { SectionTitle(ui.string(R.string.top_songs), Modifier.arrive(arrival, 1).padding(top = 24.dp, bottom = 10.dp)) }
-                    val source = PlaySource(SourceKind.Songs, title)
+                    val source = PlaySource(SourceKind.Songs, title, own = OwnList.Charts)
                     items(top.size, key = { "top$it" }, contentType = { "song" }) { i ->
                         val t = top[i]
                         // Its place in the chart, whatever is hidden above it.

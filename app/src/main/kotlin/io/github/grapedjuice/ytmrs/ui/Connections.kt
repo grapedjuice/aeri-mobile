@@ -3,7 +3,6 @@ package io.github.grapedjuice.ytmrs.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.core.net.toUri
@@ -12,6 +11,7 @@ import io.github.grapedjuice.ytmrs.discord.DiscordRpcService
 import io.github.grapedjuice.ytmrs.discord.DiscordRpcState
 import io.github.grapedjuice.ytmrs.innertube.scrobble.ScrobbleApiError
 import io.github.grapedjuice.ytmrs.innertube.scrobble.ScrobbleError
+import io.github.grapedjuice.ytmrs.player.AppLog
 import io.github.grapedjuice.ytmrs.player.ScrobbleState
 import io.github.grapedjuice.ytmrs.player.Scrobbler
 import java.io.IOException
@@ -79,7 +79,7 @@ class ConnectionsModel(context: Context, private val scrobbler: Scrobbler) {
         lastFmJob = scope.launch {
             try {
                 val name = scrobbler.connectLastFm { url ->
-                    Log.i(TAG, "opening the Last.fm page to allow the app")
+                    AppLog.i(TAG, "opening the Last.fm page to allow the app")
                     if (!openInBrowser(app, url)) throw NoBrowser()
                 }
                 _notes.tryEmit(app.getString(R.string.lastfm_connected, name))
@@ -117,7 +117,7 @@ class ConnectionsModel(context: Context, private val scrobbler: Scrobbler) {
                 throw e
             } catch (e: Exception) {
                 val text = errorText(e)
-                Log.i(TAG, "ListenBrainz did not connect: ${e.javaClass.simpleName}")
+                AppLog.i(TAG, "ListenBrainz did not connect: ${e.javaClass.simpleName}")
                 listenBrainzError.value = text
                 _notes.tryEmit(errorToast(app.getString(R.string.listenbrainz), text))
             } finally {

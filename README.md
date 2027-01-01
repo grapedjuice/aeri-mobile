@@ -240,7 +240,7 @@ Official releases have an access key for the lyrics proxy (`lyrics.aerimusic.app
 <summary><b>How a release is made</b></summary>
 
 1. Set `appVersion` in `app/build.gradle.kts` to the new version and commit it.
-2. Push a tag named for it, such as `v0.0.2`. The Release workflow builds the signed APK and creates a draft release, marked as a pre-release, with the APK, a SHA-256 checksum, and a build provenance attestation while the repository is public. A draft release made beforehand for the same tag is used instead, with its title and notes kept.
+2. Push a tag named for it, such as `v0.0.2`. The Release workflow builds the signed APKs and creates a draft release, marked as a pre-release, with each APK, its SHA-256 checksum and its `aeri-mobile-<version>-<abi>-mapping.txt.gz` (to turn the names in a crash's stack trace back), and a build provenance attestation while the repository is public. A draft release made beforehand for the same tag is used instead, with its title and notes kept.
 3. Review the draft, add the release notes, and publish it.
 
 The app updates itself from this repository's published releases. It reads the tag (`vX.Y.Z`, or a pre-release tagged like `v0.6.0-nightly.20261223`; the Nightly channel takes pre-releases of both kinds, Stable takes none), the release notes, the compatible `aeri-mobile-<version>-<abi>.apk` asset (`arm64-v8a` or `armeabi-v7a`), and the `.sha256` file beside it (or GitHub's own digest of the APK when there is no such file). It reads them without signing in, so the repository has to be public for the app to see its releases; until then it finds nothing newer. Every release must be signed with the same key: Android and the app both refuse an update signed with another one.
@@ -286,12 +286,14 @@ Running the workflow by hand from the Actions tab does a dry run: it builds and 
 - Downloads stay inside the app. They are removed if you uninstall it. With **Save downloads as files** on, new ones are also saved in a folder you choose, and those files stay.
 - No audio goes through the Listen together relay. It only passes along what's playing and where; everyone streams the song themselves. Music on a speaker, TV or computer has to come back to the phone before you start or join a jam.
 - Real glass in the Liquid Glass look needs Android 12 or later. Before that, its bars and sheets are nearly solid.
-- The app's own text is in English. The language and country of what YouTube Music shows can be changed in **Settings › Filters and language**.
+- The app's own text is written in English and [can be translated](TRANSLATING.md). On Android 13 or later you can pick its language in **Settings › Filters and language**, once there is a translation; older versions follow the phone's language. The language and country of what YouTube Music shows are set there too.
 - If the music stops by itself in the background, set Aeri's battery use to **Unrestricted** in Android's app info.
 
 ## Contributing
 
 Found a bug or have an idea? [Open an issue](https://github.com/grapedjuice/aeri-mobile/issues), or chat with us on [Discord](https://discord.gg/wj9ycNgHV6). What's planned is on the [roadmap](https://github.com/grapedjuice/aeri-mobile/discussions/1). For the desktop app, use [its own repository](https://github.com/grapedjuice/aeri).
+
+To put the app in your language, or fix a translation, see [TRANSLATING.md](TRANSLATING.md).
 
 > [!CAUTION]
 > **The lyrics proxy is for Aeri only**

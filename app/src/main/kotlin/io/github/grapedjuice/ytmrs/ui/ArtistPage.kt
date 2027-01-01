@@ -344,7 +344,7 @@ private fun audience(ui: Ui, p: ArtistPage): String? = p.monthlyAudience ?: subs
 private fun subscribers(ui: Ui, p: ArtistPage): String? {
     val subs = p.subscribersText?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     val bare = subs.none { it.isLetter() && it.uppercaseChar() !in "KMB" }
-    return if (bare) ui.plural(R.plurals.subscribers_count, if (subs == "1") 1 else 2, subs) else subs
+    return if (bare) ui.plural(R.plurals.subscribers_count, quantity(subs), subs) else subs
 }
 
 /** Lays the node out [dp] higher, taking that much less room. */

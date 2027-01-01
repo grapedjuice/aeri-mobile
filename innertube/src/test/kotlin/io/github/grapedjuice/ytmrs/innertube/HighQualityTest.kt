@@ -143,12 +143,12 @@ class HighQualityTest {
         }
     }
 
-    private fun resolver(http: FakeHttp, signedIn: Boolean = true, warmed: Boolean = true): StreamResolver {
+    private fun resolver(http: FakeHttp, signedIn: Boolean = true, warmed: Boolean = true, log: (String) -> Unit = {}): StreamResolver {
         val api = InnerTube(http.client)
         if (signedIn) api.account = Session("SAPISID=abc123", visitorData = "VISITOR")
         val scripts = PlayerScript(http.client, FakeSolver())
         if (warmed) runBlocking { scripts.current() }
-        return StreamResolver(api, scripts = scripts, scriptWaitMs = UNHURRIED_MS)
+        return StreamResolver(api, scripts = scripts, log = log, scriptWaitMs = UNHURRIED_MS)
     }
 
     @Test
@@ -601,7 +601,7 @@ class HighQualityTest {
         val first = res.resolve("song1") as Resolved.File
         assertEquals(251, first.stream.itag)
         assertTrue(first.provisional)
-        assertEquals(listOf("song1: standard quality instead of High: script not ready"), said)
+        assertEquals(listOf("song1: standard quality instead of High: script not ready"), said.filter { "instead of High" in it })
         // The warm-up was not cancelled by the wait that was given up.
         gate.complete(Unit)
         withTimeout(20_000) { while (!scripts.ready) delay(10) }
@@ -629,7 +629,7 @@ class HighQualityTest {
         val first = res.resolve("song1") as Resolved.File
         assertEquals(251, first.stream.itag)
         assertTrue(first.provisional)
-        assertEquals(listOf("song1: standard quality instead of High: Premium check not answered yet"), said)
+        assertEquals(listOf("song1: standard quality instead of High: Premium check not answered yet"), said.filter { "instead of High" in it })
         answered.countDown()
         // The next song comes once both are there, however long the machine takes.
         assertTrue(res.isPremium(session))
@@ -654,7 +654,7 @@ class HighQualityTest {
         val res = slow(http, CompletableDeferred(), waitMs = 60_000, log = { said += it }, timer = timer)
         // With a wait of its own the script would be waited for 60 s.
         assertEquals(251, (withTimeout(20_000) { res.resolve("song1") } as Resolved.File).stream.itag)
-        assertEquals(listOf("song1: standard quality instead of High: script not ready"), said)
+        assertEquals(listOf("song1: standard quality instead of High: script not ready"), said.filter { "instead of High" in it })
     }
 
     @Test
@@ -816,7 +816,7 @@ class HighQualityTest {
     }
 
     /** visionOS refused song1: the TVs time out, iOS Producer plays it when [ios] is true, the web players always do. */
-    private fun refusedPath(tvTimesOut: Boolean, ios: Boolean): Pair<FakeHttp, StreamResolver> {
+    private fun refusedPath(tvTimesOut: Boolean, ios: Boolean, log: (String) -> Unit = {}): Pair<FakeHttp, StreamResolver> {
         val server = server(premium = false)
         val no = """{"playabilityStatus":{"status":"UNPLAYABLE","reason":"no"}}"""
         val http = FakeHttp { req ->
@@ -829,9 +829,20 @@ class HighQualityTest {
                 else -> 200 to no
             }
         }
-        val res = resolver(http)
+        val res = resolver(http, log = log)
         res.noteRefusal("song1", Source.VisionOs)
         return http to res
+    }
+
+    @Test
+    fun theClientsATimeoutDropsAreNamed() = runBlocking {
+        val said = CopyOnWriteArrayList<String>()
+        val (_, res) = refusedPath(tvTimesOut = true, ios = true, log = { said += it })
+        assertEquals(Source.IosProducer, res.resolve("song1").source)
+        assertEquals(
+            listOf("song1: a request timed out, not asked: TvCobaltSignedIn, VisionOsSignedIn, IosProducerSignedIn, WebEmbeddedSignedIn, WebMusicSignedIn"),
+            said.filter { "not asked" in it },
+        )
     }
 
     private fun FakeHttp.asksAs(ua: String) = requests.count { it.header("User-Agent") == ua }
@@ -951,7 +962,88 @@ class HighQualityTest {
         assertFalse(r.provisional)
         assertEquals(251, res.resolveFile("song2", Want.High).stream.itag)
         assertEquals(0, http.scriptAsks())
-        assertEquals("song1: standard quality instead of High: not Premium", said.first())
+        assertEquals("song1: standard quality instead of High: not Premium", said.first { "instead of High" in it })
+    }
+
+    @Test
+    fun aSignedInSongNothingPlaysSaysWhatEveryClientAnswered() = runBlocking {
+        val said = CopyOnWriteArrayList<String>()
+        val http = FakeHttp { req ->
+            when {
+                req.isPage() -> 200 to page
+                req.url.toString() == PlayerScript.IFRAME_API -> 200 to fixture("iframe_api.js")
+                req.url.encodedPath.endsWith("tv-player-ias.js") -> 200 to fixture("player_script.js")
+                req.url.encodedPath == "/youtubei/v1/player" -> 200 to """{"playabilityStatus":{"status":"UNPLAYABLE","reason":"see https://example.com/why"}}"""
+                else -> 404 to ""
+            }
+        }
+        val api = InnerTube(http.client)
+        api.account = Session("SAPISID=abc123", visitorData = "VISITOR")
+        val res = StreamResolver(api, scripts = PlayerScript(http.client, FakeSolver()), log = { said += it })
+        assertFailsWith<IOException> { res.resolve("upload1", uploaded = true) }
+        for (client in listOf(Source.TvSignedIn, Source.TvCobaltSignedIn, Source.WebEmbeddedSignedIn, Source.WebMusicSignedIn)) {
+            assertTrue(said.any { it.startsWith("upload1: $client: refused, UNPLAYABLE: see <url>") }, "$client in $said")
+        }
+        assertTrue(said.last().startsWith("upload1: no player had it: "), said.toString())
+        assertTrue(said.none { "http" in it || "SAPISID" in it || "abc123" in it || "VISITOR" in it }, said.toString())
+    }
+
+    /** An upload asked for where every client gets [player] and [solver] does the script's part: what was said. */
+    private suspend fun saidOfAnUpload(player: String, solver: ChallengeSolver = FakeSolver()): List<String> {
+        val said = CopyOnWriteArrayList<String>()
+        val http = FakeHttp { req ->
+            when {
+                req.isPage() -> 200 to page
+                req.url.toString() == PlayerScript.IFRAME_API -> 200 to fixture("iframe_api.js")
+                req.url.encodedPath.endsWith(".js") -> 200 to fixture("player_script.js")
+                req.url.encodedPath == "/youtubei/v1/player" -> 200 to player
+                else -> 404 to ""
+            }
+        }
+        val api = InnerTube(http.client)
+        api.account = Session("SAPISID=abc123", visitorData = "VISITOR")
+        val res = StreamResolver(api, scripts = PlayerScript(http.client, solver, log = { said += it }), log = { said += it })
+        assertFailsWith<IOException> { res.resolve("upload1", uploaded = true) }
+        assertTrue(said.none { "http" in it || "SAPISID" in it || "abc123" in it || "VISITOR" in it }, said.toString())
+        return said
+    }
+
+    private val tookSignIn = """"responseContext":{"serviceTrackingParams":[{"params":[{"key":"logged_in","value":"1"}]}]}"""
+
+    @Test
+    fun anAnswerWithoutAStreamSaysWhatItHeld() = runBlocking {
+        val said = saidOfAnUpload(
+            """{$tookSignIn,"playabilityStatus":{"status":"OK"},"streamingData":{"serverAbrStreamingUrl":"https://example.com/sabr",
+                "adaptiveFormats":[{"itag":251,"mimeType":"audio/webm","contentLength":"4000"}]}}""",
+        )
+        val line = "upload1: TvSignedIn: no stream: no audio stream in TVHTML5 player response [logged in: yes; audio formats: 1, with a link: 0; only a SABR url] ("
+        assertTrue(said.any { it.startsWith(line) }, said.toString())
+    }
+
+    @Test
+    fun aJavaScriptEngineThatIsMissingOrTooSlowIsSaid() = runBlocking {
+        val missing = saidOfAnUpload(
+            playerAnswer(251),
+            object : ChallengeSolver by FakeSolver() {
+                override suspend fun prepare(playerId: String, source: String, sts: Int) {
+                    throw IOException("the JavaScript engine isn't available on this device", UnsatisfiedLinkError("no libqjs.so"))
+                }
+            },
+        )
+        val cause = "caused by UnsatisfiedLinkError: no libqjs.so"
+        assertTrue(missing.any { it.startsWith("player script 05692067: preparing failed: ") && cause in it }, missing.toString())
+        assertTrue(missing.any { it.startsWith("upload1: TvSignedIn: IOException: ") && cause in it }, missing.toString())
+
+        val slow = saidOfAnUpload(
+            "{$tookSignIn," + playerAnswer(251).drop(1),
+            object : ChallengeSolver by FakeSolver() {
+                override suspend fun solve(playerId: String, n: String?, sig: String?): Solved =
+                    throw IOException("player script: js: InternalError: interrupted\n    at n (<eval>)")
+            },
+        )
+        val timedOut = "JavaScript timed out after 60000 ms, IOException: player script: js: InternalError: interrupted | at n (<eval>)"
+        assertTrue(slow.any { "solving failed: $timedOut" in it }, slow.toString())
+        assertTrue(slow.any { it.startsWith("upload1: TvSignedIn: no stream: $timedOut [logged in: yes; audio formats: 1, with a link: 1] (") }, slow.toString())
     }
 
     @Test

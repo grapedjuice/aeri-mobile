@@ -107,13 +107,19 @@ class Refused(val status: String, val reason: String) : IOException("$status: $r
 
     /** YouTube's check for bots, which is about the phone and its network: any other song would be refused too. */
     val botCheck: Boolean get() = wantsSignIn && reason.contains("not a bot", ignoreCase = true)
+
+    /** What the answer said besides, for the log: [PlayerApi.diagnosis]. */
+    internal var detail = ""
 }
 
 /**
  * The player answered, but no stream could be made of the answer: there is no format to take,
  * or the player script didn't solve its URL. Asking again a moment later gets the same.
  */
-class NoStream(message: String, cause: Throwable? = null) : IOException(message, cause)
+class NoStream(message: String, cause: Throwable? = null) : IOException(message, cause) {
+    /** What the answer held, for the log: [PlayerApi.diagnosis]. */
+    internal var detail = ""
+}
 
 /** A progressive audio file. */
 data class AudioStream(
@@ -166,7 +172,7 @@ class PlayerApi(private val api: InnerTube, private val clock: () -> Long = Syst
         }
         val status = resp["playabilityStatus"]
         if (status["status"].str != "OK") {
-            throw Refused(status["status"].str ?: "UNPLAYABLE", status["reason"].str ?: "no reason given")
+            throw Refused(status["status"].str ?: "UNPLAYABLE", status["reason"].str ?: "no reason given").also { it.detail = diagnosis(resp) }
         }
         return resp
     }
@@ -174,8 +180,11 @@ class PlayerApi(private val api: InnerTube, private val clock: () -> Long = Syst
     /** The audio file to play as [client] (as the account when [session] is given). */
     suspend fun audioStream(videoId: String, client: PlayerClient, want: Want, visitorData: String, session: Session? = null): AudioStream {
         val resp = player(videoId, client, visitorData, session)
-        return pickAudio(resp, want, client.ua) ?: throw NoStream("no audio stream in ${client.name} player response")
+        return pickAudio(resp, want, client.ua) ?: throw noStream(client, resp)
     }
+
+    private fun noStream(client: PlayerClient, resp: JsonElement) =
+        NoStream("no audio stream in ${client.name} player response").also { it.detail = diagnosis(resp) }
 
     /**
      * The audio file to play as [client], one whose URLs carry challenges: asked with the
@@ -185,14 +194,14 @@ class PlayerApi(private val api: InnerTube, private val clock: () -> Long = Syst
     suspend fun solvedStream(videoId: String, client: PlayerClient, want: Want, visitorData: String, session: Session?, scripts: PlayerScript): AudioStream {
         val script = scripts.current()
         val resp = player(videoId, client, visitorData, session, script.sts)
-        val (format, url) = pickFormat(resp, want) { StreamUrl.of(it) } ?: throw NoStream("no audio stream in ${client.name} player response")
+        val (format, url) = pickFormat(resp, want) { StreamUrl.of(it) } ?: throw noStream(client, resp)
         val solved = try {
             url.finish(scripts.solve(script, url.n, url.s))
         } catch (e: NotPrepared) {
             // A newer player took over meanwhile: asked again, it works.
             throw e
         } catch (e: IOException) {
-            throw NoStream(e.message ?: "the stream URL wasn't solved", e)
+            throw NoStream(e.message ?: "the stream URL wasn't solved", e).also { it.detail = diagnosis(resp) }
         }
         return audioStream(resp, format, solved, client.ua)
     }
@@ -276,6 +285,33 @@ class PlayerApi(private val api: InnerTube, private val clock: () -> Long = Syst
         val OPUS = setOf(249, 250, 251, 774)
 
         fun formats(resp: JsonElement?): List<JsonElement> = resp["streamingData"]["adaptiveFormats"].items
+
+        /** Who a refusal names as owning what it blocks: left out of the log. */
+        private val OWNER = Regex("""(?i)\b(content from|claim by) .*?(?=,? who\b|$)""")
+
+        /**
+         * What a `/player` answer that is no use says besides, for the log: whether YouTube took
+         * the sign-in, why it won't play, and what audio came. Never an address or a name.
+         */
+        fun diagnosis(resp: JsonElement?): String {
+            val loggedIn = resp["responseContext"]["serviceTrackingParams"].items
+                .flatMap { it["params"].items }
+                .firstOrNull { it["key"].str == "logged_in" }["value"].str
+            val said = mutableListOf("logged in: " + if (loggedIn == "1") "yes" else if (loggedIn == "0") "no" else "not said")
+            val status = resp["playabilityStatus"]
+            val sub = status["errorScreen"]["playerErrorMessageRenderer"]["subreason"]
+            val why = (sub["simpleText"].str ?: sub["runs"].items.joinToString("") { it["text"].str.orEmpty() })
+                .replace('\n', ' ').trim().replace(OWNER, "$1 <name>")
+            if (why.isNotEmpty()) said += "subreason: ${why.take(160)}"
+            val data = resp["streamingData"]
+            if (data != null || status["status"].str == "OK") {
+                val audio = formats(resp).filter { it["mimeType"].str?.startsWith("audio/") == true }
+                val linked = audio.count { it["url"].str != null || it["signatureCipher"].str != null || it["cipher"].str != null }
+                said += "audio formats: ${audio.size}, with a link: $linked"
+                if (linked == 0 && data["serverAbrStreamingUrl"].str != null) said += "only a SABR url"
+            }
+            return said.joinToString("; ", " [", "]")
+        }
 
         /** Opus in WebM (251) when [want] takes it; AAC-LC in MP4 (140) and HE-AAC (139) as fallbacks. */
         fun pickAudio(resp: JsonElement?, want: Want, userAgent: String): AudioStream? {
