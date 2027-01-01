@@ -519,11 +519,11 @@ fun CollectionScreen(
                                 }
                             }
                         }
-                        if (ed != null) {
-                            editableRows(shown, ed, state.mediaId, reorder, filter, arrival, pick, glow, playRow) { i -> picks.start(rowKeys[i]) }
-                        } else if (counting) {
+                        if (counting) {
                             // The counts are being read the first time: the rows wait for their order rather than showing the list's own first.
                             skeletonItem("counting") { SongsSkeleton(c.numbered) }
+                        } else if (ed != null) {
+                            editableRows(shown, ed, state.mediaId, reorder, filter, arrival, pick, glow, playRow) { i -> picks.start(rowKeys[i]) }
                         } else {
                             items(shown.rows.size, key = { "t${shown.rows[it]}" }, contentType = { "song" }) { at ->
                                 val i = shown.rows[at]
@@ -604,7 +604,7 @@ fun CollectionScreen(
             }
             DockFade()
             val playingRow = remember(shown, playingAt) { if (playingAt < 0) -1 else shown.rows.indexOf(playingAt) }
-            GoToPlaying(list, firstRow until firstRow + shown.rows.size, playingRow, playingAt, glow, under, show = !picks.on, onShown = { pointed = it })
+            GoToPlaying(list, firstRow until firstRow + shown.rows.size, playingRow, playingAt, glow, under, show = !picks.on && !counting, onShown = { pointed = it })
             FloatingPlay(fplay && playable && !picks.on, stringResource(R.string.play), beside = pointed, onClick = { play(false) })
             // In the order they are shown in.
             val picked = remember(shown, picks.keys) { shown.order.filter { rowKeys[it] in picks.keys }.map { shown.tracks[it] } }

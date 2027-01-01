@@ -255,7 +255,9 @@ internal fun rememberPlayCounts(listening: Listening, active: Boolean): PlayCoun
 internal fun rememberListShown(tracks: List<Track>, sort: SongSort, query: String, plays: Map<String, Int> = emptyMap()): ListShown {
     if (sort == SongSort.Default && query.isBlank()) return remember(tracks) { SongList.shown(tracks, SongSort.Default, "") }
     if (tracks.size <= LONG_LIST || sort == SongSort.MostPlayed) return remember(tracks, sort, query, plays) { SongList.shown(tracks, sort, query, plays) }
-    var shown by remember { mutableStateOf(SongList.shown(tracks, SongSort.Default, "")) }
+    // The list's own order stands until the sorted one is ready: it is not an order of its own (own = false), so its rows can't be moved in the meantime.
+    val rows = tracks.indices.toList()
+    var shown by remember { mutableStateOf(ListShown(tracks, rows, rows, own = false)) }
     LaunchedEffect(tracks, sort, query, plays) { shown = withContext(Dispatchers.Default) { SongList.shown(tracks, sort, query, plays) } }
     return shown
 }

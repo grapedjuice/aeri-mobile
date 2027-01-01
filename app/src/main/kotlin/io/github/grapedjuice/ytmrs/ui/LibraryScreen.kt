@@ -571,7 +571,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val playingRow = remember(songs, state.mediaId) { songs.indexOfFirst { it.id == state.mediaId } }
     GoToPlaying(
         list, firstSong until firstSong + songs.size, if (chip.songs) playingRow else -1, playingRow, glow, statusTop(),
-        show = !picks.on, onShown = { ui.floatingPlay = it },
+        show = !picks.on && !counting, onShown = { ui.floatingPlay = it },
     )
     val picked = remember(chipSongs, picks.keys) { chipSongs.filter { it.id in picks.keys } }
     PickBar(

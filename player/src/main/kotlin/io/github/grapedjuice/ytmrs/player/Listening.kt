@@ -82,13 +82,17 @@ class Listening(context: Context, private val recent: History) {
         cache?.get() ?: log.read().plays.also { cache = SoftReference(it) }
     }
 
-    /** Works out each song's counted plays again and keeps them as [playCounts]. */
-    suspend fun readCounts(): PlayCounts {
+    /**
+     * Works out each song's counted plays again and keeps them as [playCounts]. Runs on the
+     * history's own queue, so a play finishing in [over] can't come between the read and the
+     * revision kept with it.
+     */
+    suspend fun readCounts(): PlayCounts = withContext(disk) {
         val at = _changes.value
-        val counts = withContext(Dispatchers.Default) { PlayCounts(plays()) }
+        val counts = PlayCounts(plays())
         _playCounts.value = counts
         _playCountsAt.value = at
-        return counts
+        counts
     }
 
     /** The room the log takes on the phone. */
@@ -106,12 +110,13 @@ class Listening(context: Context, private val recent: History) {
             if (!keep) return@launch log.dropOpen()
             if (log.finish(p)) {
                 // A trim took older plays out of the log: the cached plays are no longer it.
-                cache = if (log.trimmed) null else cache?.get()?.let { SoftReference(it + p) }
+                val trimmed = log.trimmed
+                cache = if (trimmed) null else cache?.get()?.let { SoftReference(it + p) }
                 val before = _changes.value
                 _changes.value = before + 1
                 // Keep the counts current: one more play of this song, without reading the history again.
-                // Only when the kept counts were up to date before: otherwise the next read brings it all.
-                if (_playCountsAt.value == before) {
+                // Only when the kept counts were up to date before and nothing was trimmed away: otherwise the next read brings it all.
+                if (!trimmed && _playCountsAt.value == before) {
                     _playCounts.value = _playCounts.value?.plus(p)
                     _playCountsAt.value = _changes.value
                 }
