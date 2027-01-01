@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_strip">Lecteur</string>
+    <string name="widget_strip_detail">Le titre et sa pochette, avec Lire et Suivant</string>
+    <string name="widget_card">Lecteur, grand</string>
+    <string name="widget_card_detail">Une plus grande pochette, avec J’aime, Précédent, Lire et Suivant</string>
+    <string name="widget_nothing">Aucune écoute pour l’instant</string>
+    <string name="widget_nothing_detail">Appuyez pour ouvrir Aeri</string>
+    <!-- What the widget picker shows in a song's place. -->
+    <string name="widget_sample_title">Titre du morceau</string>
+    <string name="widget_sample_artist">Artiste</string>
+    <string name="widget_sample_album">Album</string>
+    <!-- The Quick Settings tile, as screen readers say it. -->
+    <string name="tile_playing">Lecture en cours</string>
+    <string name="tile_paused">En pause</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hide song and Hide artist, and Settings › Hidden songs and artists. -->
+    <string name="hide_song">Masquer le titre</string>
+    <string name="unhide_song">Réafficher le titre</string>
+    <string name="hide_artist">Masquer l’artiste</string>
+    <string name="unhide_artist">Réafficher l’artiste</string>
+    <string name="unhide">Réafficher</string>
+    <string name="unhide_name">Réafficher %1$s</string>
+    <string name="toast_hidden">%1$s : masqué</string>
+    <string name="toast_unhidden">%1$s : de nouveau visible</string>
+    <string name="set_hidden">Titres et artistes masqués</string>
+    <string name="set_hidden_detail">Rien n’est masqué</string>
+    <string name="hidden_artists">Artistes masqués</string>
+    <string name="hidden_artists_none">Aucun artiste masqué. Pour en masquer un, utilisez Masquer l’artiste sur sa page ou dans le menu d’un titre.</string>
+    <string name="hidden_songs">Titres masqués</string>
+    <string name="hidden_songs_none">Aucun titre masqué. Pour en masquer un, utilisez Masquer le titre dans son menu.</string>
+    <string name="hidden_note">La lecture passe les titres masqués, et la radio et la lecture automatique les écartent. Les titres d’un artiste masqué disparaissent aussi des listes et de la recherche, mais pas de sa propre page. Un titre masqué est quand même lu si vous appuyez dessus.</string>
+</resources>

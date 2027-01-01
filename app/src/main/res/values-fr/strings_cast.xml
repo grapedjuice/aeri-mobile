@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing on speakers and TVs, and the sheet that says where the music plays. -->
+<resources>
+    <string name="play_on">Lire sur</string>
+    <string name="play_on_bluetooth">Casque et Bluetooth</string>
+    <string name="cast_devices">Enceintes et téléviseurs</string>
+    <string name="cast_looking">Recherche d’enceintes et de téléviseurs sur votre Wi-Fi.</string>
+    <string name="cast_none">Aucune enceinte ni aucun téléviseur trouvé. Ils doivent être allumés et sur le même Wi-Fi que ce téléphone.</string>
+    <string name="cast_allow">Autoriser l’accès au réseau local</string>
+    <string name="cast_allow_detail">Android le demande avant de pouvoir trouver les enceintes et téléviseurs de votre Wi-Fi.</string>
+    <string name="cast_connecting">Connexion</string>
+    <string name="cast_volume">Volume de l’enceinte</string>
+    <string name="cast_volume_percent">%1$d %%</string>
+    <string name="cast_no_wifi">Connectez-vous au Wi-Fi pour écouter sur une enceinte ou un téléviseur.</string>
+    <string name="cast_in_jam">L’écoute collective est active, donc la musique reste sur ce téléphone. Quittez-la pour écouter sur une enceinte ou un téléviseur.</string>
+    <string name="cast_unreachable">%1$s n’a pas répondu. Vérifiez que l’appareil est allumé et sur le même Wi-Fi que ce téléphone.</string>
+    <string name="cast_not_a_receiver">%1$s ne peut pas lire la musique de ce téléphone.</string>
+    <string name="cast_failed">Impossible de se connecter à %1$s.</string>
+    <string name="cast_lost">%1$s s’est déconnecté. La musique est en pause sur ce téléphone.</string>
+    <string name="cast_idle">Rien n’était lu sur %1$s depuis un moment, donc la musique est revenue sur ce téléphone.</string>
+    <string name="cast_no_jam">L’écoute collective a besoin de la musique sur ce téléphone. Arrêtez d’abord la lecture sur l’enceinte ou le téléviseur.</string>
+</resources>

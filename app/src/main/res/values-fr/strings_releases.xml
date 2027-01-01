@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The daily look for new releases from the artists the account follows. The notification's own words are in the player module. -->
+    <string name="followed_releases">Nouveautés des artistes que vous suivez</string>
+    <string name="tell_releases">Me signaler les nouveautés</string>
+    <string name="tell_releases_detail">Regarde une fois par jour les artistes que vous suivez et envoie une seule notification</string>
+    <string name="tell_releases_signed_out">Connectez-vous pour l’utiliser avec les artistes que vous suivez</string>
+    <string name="found_lately">Trouvées récemment</string>
+    <string name="found_lately_none">Rien pour l’instant</string>
+    <plurals name="found_releases">
+        <item quantity="one">%d nouveauté</item>
+        <item quantity="many">%d nouveautés</item>
+        <item quantity="other">%d nouveautés</item>
+    </plurals>
+    <string name="releases_notices_off">Les notifications d’Aeri sont désactivées dans les paramètres d’Android</string>
+    <string name="followed_releases_empty">Les nouveaux albums, singles et EP des artistes que vous suivez apparaissent ici.</string>
+</resources>

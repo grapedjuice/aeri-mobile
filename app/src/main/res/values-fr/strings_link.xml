@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aeri on the computers this phone is paired with. -->
+<resources>
+    <!-- In the "Play on" sheet: the paired computers, and what each plays. -->
+    <string name="link_computers">Ordinateurs</string>
+    <string name="link_connecting">Connexion</string>
+    <string name="link_off">Non connecté</string>
+    <!-- A song and who it is by, or who it is by and the computer it plays on. -->
+    <string name="link_song">%1$s · %2$s</string>
+    <string name="link_paused">En pause : %1$s</string>
+    <string name="play_here">Lire ici</string>
+    <string name="link_leave">Laisser la lecture là-bas</string>
+    <!-- Plays the song that is paused on the phone on the computer. -->
+    <string name="link_send">Lire « %1$s » là-bas</string>
+    <string name="link_volume_label">Volume sur %1$s</string>
+    <!-- After a volume key: the computer, and how loud it is now. -->
+    <string name="link_volume">%1$s : volume %2$d %%</string>
+
+    <!-- In Now Playing, the mini player and Up next while a computer's player is shown. -->
+    <string name="playing_on">Lecture sur</string>
+    <string name="playing_on_name">Lecture sur %1$s</string>
+    <string name="link_nothing_on">Aucune lecture en cours sur %1$s</string>
+    <string name="link_reconnecting">Reconnexion à %1$s…</string>
+    <string name="link_coming_up">À suivre</string>
+
+    <string name="link_unreachable">Impossible de joindre %1$s. L’ordinateur est peut-être éteint, sur un autre réseau ou bloqué par son pare-feu.</string>
+    <!-- After link_unreachable: a VPN is on, and the addresses that were tried. -->
+    <string name="link_vpn">Le VPN de ce téléphone gêne peut-être.</string>
+    <string name="link_tried">Adresses essayées : %1$s.</string>
+    <string name="link_unpaired">%1$s ne connaît plus ce téléphone. L’associer de nouveau ?</string>
+    <string name="link_not_there">Lecture impossible sur %1$s. Elle continue ici.</string>
+    <string name="link_not_here">Lecture impossible ici. Elle continue sur %1$s.</string>
+    <string name="link_not_played">Impossible de lire ce titre sur %1$s.</string>
+    <string name="link_in_jam">%1$s est dans une session d’écoute collective.</string>
+    <string name="link_lost">Connexion à %1$s perdue. Retour sur ce téléphone.</string>
+    <!-- Audio sources that came from a computer: how many, and its name. -->
+    <plurals name="link_sources_added">
+        <item quantity="one">%1$d source ajoutée depuis %2$s. Elle est activée, mais pas utilisée pour les téléchargements.</item>
+        <item quantity="many">%1$d sources ajoutées depuis %2$s. Elles sont activées, mais pas utilisées pour les téléchargements.</item>
+        <item quantity="other">%1$d sources ajoutées depuis %2$s. Elles sont activées, mais pas utilisées pour les téléchargements.</item>
+    </plurals>
+
+    <!-- Settings › Computer: the row and its page. -->
+    <string name="link_page">Ordinateur</string>
+    <!-- What the search in Settings calls the switch "Same settings as (computer)". -->
+    <string name="find_share_settings">Mêmes réglages qu’un ordinateur</string>
+    <!-- What the search in Settings calls the switch "Share my sources with (computer)". -->
+    <string name="find_share_sources">Partager mes sources avec un ordinateur</string>
+    <!-- What the search in Settings calls the switch "Share my listening history with (computer)". -->
+    <string name="find_share_plays">Partager mon historique d’écoute avec un ordinateur</string>
+    <string name="link_row">Contrôlez Aeri sur votre ordinateur et gardez les deux synchronisés</string>
+    <string name="link_page_note">Contrôlez Aeri sur votre ordinateur, passez la musique de l’un à l’autre et gardez-les synchronisés. Les deux doivent être sur le même réseau.</string>
+    <string name="link_connected">Connecté</string>
+    <string name="link_try_again">Réessayer</string>
+    <string name="link_in_sync">Synchronisé</string>
+    <!-- What is in sync, in one line with commas between: lowercase. -->
+    <string name="link_kind_sound">égaliseur et normalisation</string>
+    <string name="link_kind_hidden">titres et artistes masqués</string>
+    <string name="link_kind_sources">sources</string>
+    <string name="link_kind_plays">historique d’écoute</string>
+    <string name="link_kind_settings">réglages de lecture et des listes</string>
+    <string name="link_sync_now">Synchroniser maintenant</string>
+    <string name="link_synced">Tout ce qui se synchronise avec %1$s a été vérifié</string>
+    <string name="link_syncs_note">L’égaliseur, la normalisation et les titres et artistes masqués restent identiques tant que les deux sont connectés : le dernier changement compte. L’historique d’écoute aussi, une fois son partage activé ici et sur l’ordinateur.</string>
+    <string name="link_share_settings">Mêmes réglages que %1$s</string>
+    <string name="link_share_settings_detail">Lecture automatique, lecture sans coupure, fondu enchaîné, passage des silences, masquage du contenu explicite, etc. : un changement d’un côté se fait aussi de l’autre. Les ordinateurs où c’est activé les partagent par ce téléphone.</string>
+    <string name="link_share_settings_off">Quand vous l’activez, ce téléphone prend les réglages de %1$s.</string>
+    <string name="link_share_settings_there">Aeri sur %1$s est trop ancien pour cela : mettez-le à jour.</string>
+    <string name="link_share_sources">Partager mes sources avec %1$s</string>
+    <string name="link_share_sources_detail">Envoie à %1$s les adresses de vos sources, avec les clés qu’elles contiennent, par la connexion chiffrée.</string>
+    <string name="link_share_sources_off">Désactivé tant que vous ne l’activez pas, ici et sur %1$s, car toute personne qui a une adresse peut utiliser cette source.</string>
+    <string name="link_share_sources_there">Activez-le aussi dans Aeri sur %1$s.</string>
+    <string name="link_share_plays">Partager mon historique d’écoute avec %1$s</string>
+    <string name="link_share_plays_detail">Envoie à %1$s les écoutes de votre historique et reçoit les siennes, par la connexion chiffrée.</string>
+    <string name="link_share_plays_off">Désactivé tant que vous ne l’activez pas, ici et sur %1$s, car deux historiques réunis sont difficiles à séparer.</string>
+    <string name="link_share_plays_there">Activez-le aussi dans Aeri sur %1$s.</string>
+    <string name="link_share_plays_keep_off">Conserver l’historique d’écoute est désactivé, donc rien n’est noté ici et rien n’arrive.</string>
+    <plurals name="link_share_sources_left_out">
+        <item quantity="one">%1$d source située sur ce téléphone n’est pas envoyée.</item>
+        <item quantity="many">%1$d sources situées sur ce téléphone ne sont pas envoyées.</item>
+        <item quantity="other">%1$d sources situées sur ce téléphone ne sont pas envoyées.</item>
+    </plurals>
+    <string name="link_forget">Oublier</string>
+    <string name="link_not_forgotten">Impossible d’oublier %1$s définitivement : il reviendra au prochain démarrage d’Aeri.</string>
+    <string name="link_forget_ask">Oublier %1$s ?</string>
+    <string name="link_forget_body">Ce téléphone ne se connectera plus à %1$s tant que vous ne les associez pas de nouveau. Ce qui était synchronisé reste sur les deux. Pour retirer le téléphone de la liste de l’ordinateur, choisissez Oublier là-bas aussi.</string>
+
+    <!-- Pairing with a computer. -->
+    <string name="link_pair">Associer un ordinateur</string>
+    <string name="link_pair_do">Associer</string>
+    <string name="link_pairing">Association</string>
+    <string name="link_allow_detail">Aeri cherche votre ordinateur sur votre réseau. Android vous demande de l’autoriser.</string>
+    <string name="link_looking">Recherche d’ordinateurs</string>
+    <string name="link_none_found">Aucun ordinateur trouvé. Dans Aeri sur votre ordinateur, activez Paramètres › Connexions › Aeri sur votre téléphone. Les réseaux invités isolent souvent les appareils.</string>
+    <string name="link_no_other_found">Aucun autre ordinateur trouvé.</string>
+    <string name="link_address">Ou saisissez son adresse</string>
+    <string name="link_address_wrong">Ce n’est pas une adresse. Elle ressemble à 192.168.1.20.</string>
+    <string name="link_pair_with">Associer à %1$s</string>
+    <string name="link_type_code">Saisissez le code affiché par %1$s. Pour en obtenir un, choisissez Afficher le code là-bas, dans Paramètres › Connexions.</string>
+    <string name="link_type_code_there">Saisissez le code affiché par l’ordinateur. Pour en obtenir un, choisissez Afficher le code là-bas, dans Paramètres › Connexions.</string>
+    <string name="link_code">Code</string>
+    <string name="link_paired">Associé à %1$s.</string>
+    <string name="link_wrong_code">Ce n’est pas le bon code.</string>
+    <string name="link_no_code">%1$s n’affiche aucun code, ou il a expiré. Choisissez Afficher le code là-bas.</string>
+    <string name="link_tries">Trop d’essais. Affichez un nouveau code sur %1$s.</string>
+    <string name="link_busy">%1$s a trop de connexions en ce moment. Réessayez dans un instant.</string>
+    <string name="link_not_saved">Impossible de l’enregistrer sur ce téléphone. Réessayez.</string>
+    <string name="link_not_paired">Impossible de s’associer à %1$s. Réessayez.</string>
+    <string name="link_no_jam">L’écoute collective a besoin de la musique sur ce téléphone. Quittez-la pour écouter sur un ordinateur.</string>
+</resources>

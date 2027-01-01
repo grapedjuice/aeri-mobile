@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A song's comments, from Now Playing. -->
+    <string name="comments">Commentaires</string>
+    <string name="comments_top">Populaires</string>
+    <string name="comments_newest">Récents</string>
+    <string name="comments_failed">Impossible de charger les commentaires.</string>
+    <string name="comments_off">YouTube n’autorise pas les commentaires ici</string>
+    <string name="comments_none">Aucun commentaire pour l’instant</string>
+    <string name="comments_of_video">Depuis le clip du titre</string>
+    <string name="comments_read_more">Lire la suite</string>
+    <string name="comments_more_replies">Afficher plus de réponses</string>
+    <string name="comments_replies">Réponses</string>
+    <string name="comments_reply">Répondre</string>
+    <!-- Writing one. -->
+    <string name="comments_add">Ajouter un commentaire…</string>
+    <string name="comments_add_reply">Ajouter une réponse…</string>
+    <string name="comments_replying_to">Réponse à %s</string>
+    <string name="comments_reply_cancel">Annuler la réponse</string>
+    <string name="comments_send">Envoyer le commentaire</string>
+    <string name="comments_send_reply">Envoyer la réponse</string>
+    <string name="comments_sign_in">Connectez-vous pour commenter</string>
+    <string name="comments_cant">Vous ne pouvez pas commenter ici</string>
+    <string name="comments_again">YouTube n’a pas chargé ce contenu avec votre compte. Réessayez</string>
+    <string name="comments_posted">Commentaire publié</string>
+    <string name="comments_reply_posted">Réponse publiée</string>
+    <string name="comments_held">YouTube a reçu votre commentaire, mais ne l’affiche pas encore.</string>
+    <string name="comments_post_failed">Impossible de publier votre commentaire. Votre texte est toujours là.</string>
+    <string name="comments_reply_failed">Impossible de publier votre réponse. Votre texte est toujours là.</string>
+    <string name="comments_unsure">YouTube n’a pas répondu. Vérifiez si c’est publié avant de renvoyer.</string>
+    <string name="comments_like">J’aime</string>
+    <string name="comments_like_failed">Impossible de modifier ce « J’aime ».</string>
+    <string name="comments_sign_in_like">Connectez-vous pour aimer les commentaires</string>
+    <plurals name="n_replies">
+        <item quantity="one">%s réponse</item>
+        <item quantity="many">%s réponses</item>
+        <item quantity="other">%s réponses</item>
+    </plurals>
+    <plurals name="comments_likes">
+        <item quantity="one">%s « J’aime »</item>
+        <item quantity="many">%s « J’aime »</item>
+        <item quantity="other">%s « J’aime »</item>
+    </plurals>
+    <string name="comments_hearted">Aimé par la chaîne</string>
+    <string name="comments_by_channel">La chaîne</string>
+</resources>

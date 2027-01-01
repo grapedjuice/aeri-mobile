@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Filters and language › Lists. -->
+    <string name="grp_lists">Listes</string>
+    <string name="play_songs">Privilégier les titres audio</string>
+    <string name="play_songs_detail">Un clip est lu dans sa version d’album quand elle existe, sans intro ni sketch.</string>
+    <string name="hide_videos">Masquer les clips</string>
+    <string name="hide_videos_detail">Les listes, la recherche et la radio ne contiennent que des titres. Votre bibliothèque et vos playlists gardent les leurs.</string>
+    <string name="hide_shorts">Masquer « Entendu dans Shorts »</string>
+    <string name="hide_shorts_detail">Retire cette rangée de l’accueil.</string>
+    <string name="dim_disliked">Estomper les titres non aimés</string>
+    <string name="dim_disliked_detail">Affiche en couleurs atténuées les titres que vous n’aimez pas.</string>
+    <!-- An album or playlist whose every song is left out by those switches. -->
+    <string name="all_left_out">Paramètres › Filtres et langue écarte tous les titres d’ici.</string>
+</resources>

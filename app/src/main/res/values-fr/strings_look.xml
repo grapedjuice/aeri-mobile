@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Theme -->
+    <string name="set_theme">Thème</string>
+    <string name="look_aeri">Aeri</string>
+    <string name="look_aeri_detail">Noir pur, avec les couleurs de la pochette</string>
+    <string name="look_material">Material You</string>
+    <string name="look_material_detail">Le style d’Android, aux couleurs de votre téléphone</string>
+    <string name="look_material_detail_old">Le style d’Android, aux couleurs de la pochette</string>
+    <string name="look_glass">Liquid Glass</string>
+    <string name="look_glass_detail">Du verre transparent sur les couleurs de la pochette</string>
+    <string name="grp_colors">Couleurs</string>
+    <string name="look_mode">Mode</string>
+    <string name="look_mode_detail">Suivez le téléphone, ou choisissez.</string>
+    <string name="look_mode_system">Système</string>
+    <string name="look_mode_light">Clair</string>
+    <string name="look_mode_dark">Sombre</string>
+    <string name="look_mode_black">Noir</string>
+    <string name="color_source">Origine des couleurs</string>
+    <string name="color_source_detail">D’où vient la couleur d’accent.</string>
+    <string name="color_source_no_wallpaper">D’où vient la couleur d’accent. Les couleurs du fond d’écran nécessitent Android 12 ou une version ultérieure.</string>
+    <string name="color_wallpaper">Fond d’écran</string>
+    <string name="color_wallpaper_detail">Assorti au fond d’écran de votre téléphone</string>
+    <string name="color_cover">Pochette</string>
+    <string name="color_cover_detail">Change à chaque titre</string>
+    <string name="color_fixed">Accent fixe</string>
+    <string name="color_fixed_detail">Une seule couleur partout</string>
+    <string name="accent_red">Accent rouge</string>
+    <string name="accent_orange">Accent orange</string>
+    <string name="accent_green">Accent vert</string>
+    <string name="accent_blue">Accent bleu</string>
+    <string name="accent_purple">Accent violet</string>
+    <string name="accent_pink">Accent rose</string>
+    <string name="grp_themes">Thèmes</string>
+    <string name="community_themes">Thèmes de la communauté</string>
+    <string name="community_themes_line">Les thèmes créés par d’autres personnes apparaîtront ici.</string>
+    <string name="coming_soon">Bientôt disponible</string>
+
+    <!-- Settings > Theme: shapes and text, background, covers -->
+    <string name="grp_shapes">Formes et texte</string>
+    <string name="corner_size">Taille des coins</string>
+    <string name="corner_size_detail">L’arrondi des pochettes, des cadres et des boutons.</string>
+    <string name="corners_square">Carrés</string>
+    <string name="corners_small">Petits</string>
+    <string name="corners_standard">Standard</string>
+    <string name="corners_round">Ronds</string>
+    <string name="text_size_detail">S’ajoute à la taille de police de votre téléphone.</string>
+    <string name="text_small">Petit</string>
+    <string name="text_standard">Standard</string>
+    <string name="text_large">Grand</string>
+    <string name="grp_background">Arrière-plan</string>
+    <string name="background_theme">Celui du style</string>
+    <string name="background_theme_detail">Celui fourni avec %1$s</string>
+    <string name="background_fade">Couleur douce</string>
+    <string name="background_fade_detail">Une touche de la couleur de la pochette en haut</string>
+    <string name="background_cover">Pochette floutée</string>
+    <string name="background_cover_detail">La pochette en cours, fondue dans ses couleurs</string>
+    <string name="background_plain">Uni</string>
+    <string name="background_plain_detail">Une seule couleur unie</string>
+    <string name="background_lights">Lumières mouvantes</string>
+    <string name="background_lights_detail">Les couleurs de la pochette, qui dérivent pendant la lecture</string>
+    <string name="theme_motion">Mouvement du thème</string>
+    <string name="theme_motion_detail">Pendant la lecture, la pochette floutée ondule. Pas avec l’économiseur de batterie ni avec Réduire les mouvements.</string>
+    <string name="theme_motion_none">Pour la pochette floutée, l’un des arrière-plans ci-dessus</string>
+    <string name="theme_motion_old">La pochette floutée ne bouge qu’avec Android 13 ou une version ultérieure.</string>
+    <string name="grp_covers">Pochettes</string>
+    <string name="dim_bright">Assombrir les pochettes claires</string>
+    <string name="dim_bright_detail">Assombrit le fond des pochettes claires pour que les paroles et les titres restent lisibles. Les pochettes sombres gardent leur luminosité.</string>
+    <string name="dim_bright_light">En mode clair, les pochettes claires laissent déjà le texte bien lisible.</string>
+    <string name="hide_covers">Masquer les pochettes</string>
+    <string name="hide_covers_detail">Affiche un carré uni à la place de chaque pochette. Les couleurs viennent alors du style et non du titre.</string>
+</resources>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Sources: audio sources of the user's own. Only a source's name and host are ever shown, never its address. -->
+    <string name="sources">Sources</string>
+    <string name="sources_none">Ajoutez votre propre source audio, et les titres sont lus depuis elle lorsqu’elle les a. Aeri ne fournit aucune source.</string>
+    <string name="sources_row_none">Lisez des titres depuis vos propres sources audio</string>
+    <string name="sources_row_off">Toutes désactivées</string>
+    <!-- Sources a backup brought back without their address. In the first, %1$s is their names. -->
+    <string name="sources_row_waiting">Adresse requise : %1$s</string>
+    <string name="sources_waiting">Adresse requise</string>
+    <string name="sources_waiting_note">Votre sauvegarde ne contient pas ces adresses, car elles peuvent inclure une clé privée. Saisissez-en une de nouveau et cette source revient avec ses réglages.</string>
+    <string name="sources_address_of">Adresse de %1$s</string>
+    <string name="sources_remove_name">Retirer %1$s</string>
+    <string name="sources_order">Interrogées dans cet ordre, avant YouTube Music. Les changements s’appliquent à partir du titre suivant.</string>
+    <string name="sources_use">Téléchargements et données mobiles</string>
+    <string name="sources_download">Télécharger depuis les sources</string>
+    <string name="sources_download_detail">Les titres que vous téléchargez viennent de vos sources lorsqu’elles les ont. Le fichier d’origine est conservé. Les fichiers sans perte peuvent être dix fois plus gros, voire davantage.</string>
+    <string name="sources_mobile">Utiliser les sources en données mobiles</string>
+    <string name="sources_mobile_detail">Si l’option est désactivée, les titres viennent de YouTube Music sur toute connexion au volume de données limité.</string>
+    <string name="sources_add">Ajouter une source</string>
+    <string name="sources_address">Adresse de la source</string>
+    <string name="sources_add_button">Ajouter</string>
+    <string name="sources_add_note">L’adresse est gardée chiffrée sur ce téléphone, avec une clé du Keystore d’Android.</string>
+    <string name="sources_checking">Vérification…</string>
+    <string name="sources_confirm">Ajouter cette source ?</string>
+    <string name="sources_confirm_body">%1$s (%2$s) recevra le titre et l’artiste des titres que vous écoutez et des suivants, ainsi que de ceux que vous téléchargez si vous activez Télécharger depuis les sources, et pourra voir votre adresse IP. Aeri ne fournit ni ne vérifie aucune source. N’ajoutez que celles en qui vous avez confiance et que vous avez le droit d’utiliser.</string>
+    <string name="sources_confirm_do">Ajouter la source</string>
+    <string name="sources_added">%1$s (%2$s) ajouté.</string>
+    <string name="sources_removed">%1$s retiré</string>
+    <string name="sources_not_saved">Impossible d’enregistrer vos sources. Réessayez.</string>
+    <string name="sources_bad_address">Ce n’est pas une adresse qu’une source peut avoir.</string>
+    <string name="sources_insecure">Utilisez une adresse https://. Une adresse http:// ne fonctionne que sur ce téléphone ou votre réseau domestique.</string>
+    <string name="sources_unreachable">Impossible de se connecter à cette adresse. Elle est peut-être hors service, ou bloquée par votre réseau ou votre fournisseur d’accès.</string>
+    <string name="sources_not_one">Cette adresse n’a pas répondu comme le fait une source.</string>
+    <string name="sources_no_search">Cette source ne peut pas rechercher de titres, elle ne peut donc pas être utilisée.</string>
+    <string name="sources_declined">Cette source n’accepte pas les requêtes d’Aeri.</string>
+    <string name="sources_already">Cette source est déjà dans votre liste.</string>
+    <string name="sources_needs_network">Cette source est sur votre réseau domestique. Autorisez l’accès au réseau local pour l’utiliser.</string>
+    <string name="sources_allow_network">Autoriser l’accès au réseau local</string>
+    <string name="sources_allow_network_detail">Android le demande avant de pouvoir utiliser une source de votre réseau domestique.</string>
+    <string name="sources_up">Monter</string>
+    <string name="sources_down">Descendre</string>
+    <string name="sources_options">Options pour %1$s</string>
+    <string name="sources_allow_downloads">Autoriser les téléchargements</string>
+    <string name="sources_allow_downloads_detail">Les titres que vous téléchargez peuvent venir d’elle, si la source le permet et que Télécharger depuis les sources est activé.</string>
+    <string name="sources_test">Tester</string>
+    <string name="sources_test_detail">Lui demande un titre, comme quand vous en lisez un.</string>
+    <string name="sources_answered">Cette source a répondu.</string>
+
+    <!-- A song's info while it plays: what its audio is and where it comes from. -->
+    <string name="sound_label">Audio</string>
+    <string name="sound_bits">%1$d bits</string>
+    <string name="sound_kbps">%1$d kbit/s</string>
+    <string name="sound_khz">%1$s kHz</string>
+    <string name="sound_from">Depuis %1$s</string>
+    <string name="sound_stream">Flux YouTube Music</string>
+    <string name="sound_premium">Flux Premium</string>
+    <string name="sound_downloaded">Téléchargé</string>
+</resources>

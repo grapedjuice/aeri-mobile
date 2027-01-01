@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Choosing lyrics by hand -->
+    <string name="lyrics_search">Rechercher des paroles</string>
+    <string name="lyrics_search_title">Titre</string>
+    <string name="lyrics_search_artist">Artiste</string>
+    <string name="lyrics_search_album">Album (facultatif)</string>
+    <string name="lyrics_search_length">Durée, 3:45</string>
+    <string name="lyrics_search_go">Rechercher</string>
+    <string name="lyrics_searching">Recherche…</string>
+    <string name="lyrics_search_none">Aucune parole trouvée. Essayez une autre orthographe du titre ou de l’artiste, ou ouvrez un fichier.</string>
+    <string name="lyrics_search_failed">Les sources de paroles sont injoignables. Vérifiez votre connexion et réessayez.</string>
+    <string name="lyrics_use">Utiliser ces paroles</string>
+    <string name="lyrics_saved">Paroles enregistrées pour ce titre</string>
+    <string name="lyrics_not_saved">Pas assez d’espace pour garder ces paroles</string>
+    <string name="lyrics_open_file">Ouvrir un fichier</string>
+    <string name="lyrics_use_sources">Revenir aux sources</string>
+    <string name="lyrics_back_to_sources">Les sources de paroles sont de nouveau utilisées</string>
+    <string name="lyrics_file_unreadable">Impossible d’ouvrir ce fichier</string>
+    <string name="lyrics_file_too_large">Ce fichier est trop gros pour des paroles (plus de 2 Mo)</string>
+    <string name="lyrics_file_not_text">Ce fichier n’est pas du texte, il ne peut donc pas être lu comme des paroles</string>
+    <string name="lyrics_file_empty">Ce fichier ne contient aucune parole</string>
+    <string name="lyrics_no_file_picker">Aucune application de ce téléphone ne permet de choisir un fichier</string>
+    <string name="lyrics_offset_reset">Réinitialiser le décalage</string>
+    <plurals name="lyrics_lines">
+        <item quantity="one">%1$d ligne</item>
+        <item quantity="many">%1$d lignes</item>
+        <item quantity="other">%1$d lignes</item>
+    </plurals>
+    <string name="source_netease">NetEase Cloud Music</string>
+    <string name="source_file">Depuis un fichier</string>
+    <string name="lyrics_from_file">Paroles d’un fichier de ce téléphone</string>
+
+    <!-- Copying and sharing -->
+    <string name="lyrics_copy">Copier</string>
+    <string name="lyrics_copy_all">Tout copier</string>
+    <string name="lyrics_copied">Paroles copiées</string>
+    <string name="lyrics_pick">Choisir des lignes à copier ou partager</string>
+    <string name="lyrics_pick_note">Maintenez le doigt sur une ligne de l’écran Paroles pour la copier, ou pour partager jusqu’à cinq lignes en image.</string>
+    <string name="lyrics_picked">%1$d lignes sur %2$d</string>
+    <string name="lyrics_pick_full">Une image contient jusqu’à %1$d lignes</string>
+    <string name="lyrics_pick_cancel">Arrêter la sélection</string>
+    <string name="lyrics_share_picture">Partager en image</string>
+    <string name="lyrics_share_failed">Impossible de partager l’image</string>
+
+    <string name="lyrics_sideways">Plein écran, à l’horizontale</string>
+    <string name="lyrics_upright">Revenir à la verticale</string>
+
+    <!-- The look -->
+    <string name="grp_lyrics_look">Apparence</string>
+    <string name="lyrics_look">Apparence</string>
+    <string name="align_right">Droite</string>
+    <string name="lyrics_weight">Épaisseur du texte</string>
+    <string name="lyrics_weight_medium">Moyenne</string>
+    <string name="lyrics_weight_bold">Grasse</string>
+    <string name="lyrics_weight_heavy">Très grasse</string>
+    <string name="lyrics_spacing">Interligne</string>
+    <string name="lyrics_spacing_tight">Serré</string>
+    <string name="lyrics_spacing_normal">Normal</string>
+    <string name="lyrics_spacing_wide">Large</string>
+    <string name="lyrics_motion">Mouvement</string>
+    <string name="lyrics_motion_glide">Glissement</string>
+    <string name="lyrics_motion_fade">Fondu</string>
+    <string name="lyrics_motion_detail">Glissement déplace les lettres et les lignes quand elles sont chantées. Fondu ne fait que les éclairer.</string>
+    <string name="lyrics_dim_far">Assombrir les lignes éloignées</string>
+    <string name="lyrics_dim_far_detail">Plus une ligne est loin de celle qui est chantée, plus elle est sombre.</string>
+    <string name="lyrics_hide_controls">Masquer les commandes</string>
+    <string name="lyrics_hide_controls_detail">Elles disparaissent après 8 secondes sans contact pendant la lecture. Un appui les fait revenir.</string>
+
+    <string name="lyrics_np_line">Ligne dans Lecture en cours</string>
+    <string name="lyrics_np_line_detail">La ligne chantée, au-dessus de la barre de progression. Un appui dessus ouvre les paroles.</string>
+
+    <!-- Translation -->
+    <string name="grp_lyrics_translation">Traduction et romanisation</string>
+    <string name="lyrics_fallback_lang">Langue de secours</string>
+    <string name="lyrics_fallback_detail">%1$s. Utilisée quand un titre est déjà dans la langue principale.</string>
+    <string name="lyrics_fallback_none">Aucune</string>
+    <string name="lyrics_leave_langs">Ne pas traduire</string>
+    <string name="lyrics_leave_none">Aucune langue</string>
+    <string name="lyrics_leave_note">Les paroles dans ces langues restent telles quelles quand leur source indique leur langue. La romanisation fonctionne toujours.</string>
+    <string name="lyrics_romanized_only">Paroles romanisées seulement</string>
+    <string name="lyrics_romanized_only_detail">À la place de chaque ligne, et non en dessous. Une ligne sans romanisation reste telle quelle.</string>
+
+    <!-- Settings > Lyrics > Lyrics sources -->
+    <string name="grp_lyrics_from">Leur provenance</string>
+    <string name="lyrics_sources">Sources des paroles</string>
+    <string name="lyrics_sources_detail">Leur ordre, et celles qui sont utilisées</string>
+    <string name="grp_lyrics_order">Essayées dans cet ordre</string>
+    <string name="lyrics_sources_note">Faites glisser une source pour la déplacer, ou désactivez-la pour la passer. Options des paroles permet d’en choisir une autre pour un seul titre.</string>
+    <string name="lyrics_netease_note">NetEase cherche le titre par son nom, son artiste et sa durée. Il est très complet pour les titres chinois, souvent avec une traduction chinoise et une romanisation. Il n’est interrogé que si l’une de ses sources est activée.</string>
+    <string name="lyrics_sources_reset">Rétablir l’ordre habituel</string>
+    <string name="lyrics_source_up">Monter</string>
+    <string name="lyrics_source_down">Descendre</string>
+</resources>

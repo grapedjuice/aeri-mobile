@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first steps: five hints for someone who has just installed the app, each pointing at the real thing. -->
+<resources>
+    <!-- Which hint it is, "2 of 5". -->
+    <string name="step_of">%1$d sur %2$d</string>
+    <string name="steps_skip">Passer</string>
+    <!-- For screen readers: the next hint, without doing this one. -->
+    <string name="step_next">Suivant</string>
+    <string name="steps_skipped">Vous pourrez relancer les premiers pas dans les Paramètres</string>
+
+    <string name="step_play">Lancez un titre</string>
+    <string name="step_play_words">Appuyez ici et la musique démarre.</string>
+    <string name="step_swipe_player">Balayez le mini-lecteur</string>
+    <string name="step_swipe_player_words">Vers la gauche pour le titre suivant, vers la droite pour le précédent.</string>
+    <string name="step_swipe_song">Balayez un titre vers la droite</string>
+    <string name="step_swipe_song_words">Il sera lu ensuite.</string>
+    <string name="step_hold">Maintenez le doigt sur un titre</string>
+    <string name="step_hold_words">Son menu contient les playlists, les téléchargements, le partage et plus encore.</string>
+    <string name="step_lyrics">Ouvrez les paroles</string>
+    <string name="step_lyrics_words">Appuyez sur le mini-lecteur, puis sur Paroles.</string>
+    <!-- The same hint once Now Playing is open. -->
+    <string name="step_lyrics_words_open">Appuyez sur Paroles pour chanter en même temps.</string>
+
+    <!-- Settings › About. -->
+    <string name="steps_again">Premiers pas</string>
+    <string name="steps_again_detail">Cinq astuces rapides : lecture, balayages, appui long sur un titre et paroles</string>
+</resources>

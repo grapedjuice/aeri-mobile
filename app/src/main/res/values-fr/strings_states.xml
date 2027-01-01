@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pages and lists with nothing in them: what there is none of, a line about it, and what their one button does. -->
+    <string name="find_songs">Trouver des titres</string>
+    <string name="find_albums">Trouver des albums</string>
+    <string name="find_artists">Trouver des artistes</string>
+    <string name="find_podcasts">Trouver des podcasts</string>
+    <string name="check_again">Vérifier de nouveau</string>
+    <string name="no_matches">Aucun résultat</string>
+    <string name="page_empty">Rien ici pour le moment</string>
+    <string name="page_empty_line">Il n’y a rien à afficher sur cette page pour le moment.</string>
+    <string name="home_empty">Il n’y a rien sur l’accueil pour le moment.</string>
+    <string name="no_downloads_yet">Aucun téléchargement pour l’instant</string>
+    <string name="no_liked_yet">Aucun titre aimé pour l’instant</string>
+    <string name="no_albums_yet">Aucun album pour l’instant</string>
+    <string name="no_artists_yet">Aucun artiste pour l’instant</string>
+    <string name="no_podcasts_yet">Aucun podcast pour l’instant</string>
+    <string name="no_uploads_yet">Aucun titre importé</string>
+    <string name="no_history_yet">Aucune écoute pour l’instant</string>
+    <string name="no_releases_yet">Aucune nouveauté pour l’instant</string>
+    <string name="no_stats_yet">Aucune statistique pour l’instant</string>
+    <string name="stats_none_line">Une période plus longue aura peut-être quelque chose à montrer.</string>
+    <string name="stats_see_all">Voir depuis le début</string>
+    <string name="no_recap_yet">Aucun récap pour l’instant</string>
+    <string name="recap_see_stats">Voir vos statistiques</string>
+    <string name="no_songs_yet">Aucun titre pour l’instant</string>
+    <string name="no_songs_here">Aucun titre ici</string>
+    <string name="no_songs_here_line">Cette liste est vide pour le moment.</string>
+    <string name="all_hidden">Rien à afficher</string>
+    <string name="change_settings">Modifier les paramètres</string>
+    <string name="artist_empty">Il n’y a encore rien ici</string>
+    <string name="artist_empty_line">Il n’y a aucun titre ni album sur cette page.</string>
+    <!-- The Library with no network: what it shows, and when there is nothing of that kind on the phone. -->
+    <string name="offline_downloads">Vous êtes hors ligne. Voici vos téléchargements.</string>
+    <string name="offline_nothing_title">Rien de téléchargé ici</string>
+    <string name="offline_nothing_line">Vous êtes hors ligne. Vérifiez votre connexion.</string>
+</resources>

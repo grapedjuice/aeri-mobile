@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The media notification's buttons, read aloud by a screen reader: what a press does. -->
+    <string name="ctl_like">J’aime</string>
+    <string name="ctl_unlike">Retirer le « J’aime »</string>
+    <string name="ctl_shuffle_on">Activer la lecture aléatoire</string>
+    <string name="ctl_shuffle_off">Désactiver la lecture aléatoire</string>
+    <string name="ctl_repeat_all">Tout répéter</string>
+    <string name="ctl_repeat_one">Répéter le titre</string>
+    <string name="ctl_repeat_off">Désactiver la répétition</string>
+    <string name="ctl_radio">Lancer la radio</string>
+    <string name="ctl_close">Fermer</string>
+</resources>

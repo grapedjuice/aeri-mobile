@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ImpliedQuantity: these words stand under a number that is drawn on its own. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="artist_latest">Dernière sortie</string>
+    <string name="artist_and_you">Vous et cet artiste</string>
+    <plurals name="artist_plays" tools:ignore="ImpliedQuantity">
+        <item quantity="one">écoute</item>
+        <item quantity="many">écoutes</item>
+        <item quantity="other">écoutes</item>
+    </plurals>
+    <string name="artist_listened">d’écoute</string>
+    <string name="artist_first_play">première écoute</string>
+    <plurals name="artist_most_played">
+        <item quantity="one">Votre titre le plus écouté, %1$s fois</item>
+        <item quantity="many">Votre titre le plus écouté, %1$s fois</item>
+        <item quantity="other">Votre titre le plus écouté, %1$s fois</item>
+    </plurals>
+</resources>

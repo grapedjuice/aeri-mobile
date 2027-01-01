@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Backup -->
+    <string name="grp_backup">Sauvegarde</string>
+    <string name="set_backup_detail">Enregistrer, restaurer ou sauvegarder chaque semaine</string>
+    <string name="backup_save">Enregistrer une sauvegarde</string>
+    <string name="backup_save_detail">Un seul fichier avec vos paramètres, playlists, titres aimés, votre historique et vos sources</string>
+    <string name="backup_restore">Restaurer une sauvegarde</string>
+    <string name="backup_restore_detail">Vous voyez le contenu du fichier avant tout changement</string>
+    <string name="backup_undo">Annuler la dernière restauration</string>
+    <string name="backup_undo_detail">Remet ce téléphone comme il était le %1$s. Ce que vous avez changé depuis est perdu.</string>
+    <string name="backup_undo_title">Annuler la restauration ?</string>
+    <string name="backup_undo_body">Les paramètres, playlists, titres aimés et l’historique redeviennent comme ils étaient le %1$s. Ce que vous avez changé ou écouté depuis est perdu. L’application redémarre.</string>
+    <string name="backup_auto">Sauvegarde automatique</string>
+    <string name="backup_auto_detail">Une fois par semaine, dans un dossier de votre choix. Les cinq dernières sont gardées. Les connexions n’y sont jamais.</string>
+    <string name="backup_folder">Dossier des sauvegardes</string>
+    <string name="backup_change_folder">Changer de dossier</string>
+    <string name="backup_now">Sauvegarder maintenant</string>
+    <string name="backup_last">Dernière sauvegarde : %1$s</string>
+    <string name="backup_none_yet">Aucune sauvegarde pour l’instant</string>
+    <string name="backup_auto_failed">La dernière sauvegarde a échoué. %1$s</string>
+
+    <!-- The sheet before a backup is saved -->
+    <string name="backup_what">Elle contient vos paramètres, vos préréglages d’égaliseur, les playlists et titres aimés gardés sur ce téléphone, les titres et artistes masqués, l’historique d’écoute et vos sources. Les téléchargements et votre bibliothèque YouTube Music n’y sont pas.</string>
+    <string name="backup_sign_ins">Inclure les connexions et les adresses privées</string>
+    <string name="backup_sign_ins_detail">Vos connexions Google, Last.fm et ListenBrainz, et les adresses complètes de vos sources</string>
+    <string name="backup_sign_ins_warning">Toute personne qui obtient ce fichier peut utiliser vos comptes. Il n’est pas protégé : gardez-le là où vous seul pouvez l’ouvrir.</string>
+    <string name="backup_choose_place">Choisir où enregistrer</string>
+
+    <!-- The sheet before a backup is restored -->
+    <string name="restore_title">Restaurer cette sauvegarde ?</string>
+    <string name="restore_made">Faite %1$s avec Aeri %2$s</string>
+    <string name="restore_body">Vos paramètres, titres aimés et playlists de ce téléphone sont remplacés par ceux de la sauvegarde. Les historiques d’écoute s’additionnent. L’application redémarre, et vous pouvez annuler pendant une semaine.</string>
+    <string name="restore_signs_in">Elle contient des connexions : ce téléphone utilisera ces comptes.</string>
+    <string name="restore_adds_sources">Elle ajoute des sources audio, depuis lesquelles les titres pourront être lus : %1$s.</string>
+    <string name="restore_sources">L’adresse de ces sources est à saisir de nouveau, car la sauvegarde ne la contient pas : %1$s. Vous pouvez le faire dans Paramètres › Sources.</string>
+    <string name="restore_do">Restaurer</string>
+    <plurals name="backup_liked">
+        <item quantity="one">%1$s titre aimé</item>
+        <item quantity="many">%1$s titres aimés</item>
+        <item quantity="other">%1$s titres aimés</item>
+    </plurals>
+    <plurals name="backup_playlists">
+        <item quantity="one">%1$s playlist</item>
+        <item quantity="many">%1$s playlists</item>
+        <item quantity="other">%1$s playlists</item>
+    </plurals>
+
+    <!-- How it went -->
+    <string name="toast_backup_saved">Sauvegarde enregistrée</string>
+    <string name="toast_restored">Sauvegarde restaurée</string>
+    <string name="toast_restored_no_sign_ins">Sauvegarde restaurée, mais pas les connexions. Reconnectez-vous dans les Paramètres.</string>
+    <string name="toast_restore_undone">Restauration annulée</string>
+    <string name="toast_restore_not_undone">Impossible d’annuler la restauration pour le moment, donc rien n’a changé. Libérez de l’espace, puis réessayez.</string>
+    <string name="toast_restore_half_back">Tout n’est pas encore revenu comme avant. Libérez de l’espace, puis annulez de nouveau la restauration.</string>
+    <string name="toast_restore_failed">Impossible de restaurer la sauvegarde. Rien n’a changé.</string>
+    <string name="backup_not_one">Ce fichier n’est pas une sauvegarde d’Aeri.</string>
+    <string name="backup_newer">Cette sauvegarde vient d’une version plus récente d’Aeri. Mettez l’application à jour, puis réessayez.</string>
+    <string name="backup_damaged">Cette sauvegarde est endommagée, donc rien n’a changé.</string>
+    <string name="backup_too_big">Ce fichier est trop gros pour être une sauvegarde.</string>
+    <string name="backup_unreachable">Impossible d’accéder au fichier ou au dossier. Vérifiez qu’il existe toujours et qu’il reste de la place.</string>
+    <string name="backup_no_sign_ins">Impossible de lire vos connexions pour le moment. Réessayez, ou ne les incluez pas.</string>
+    <string name="backup_no_picker">Aucune application de ce téléphone ne permet de choisir un fichier.</string>
+</resources>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Playback: songs kept because they were played -->
+    <string name="grp_played_songs">Titres écoutés</string>
+    <string name="played_songs">Garder les titres écoutés</string>
+    <string name="played_songs_detail">Les titres que vous écoutez sont gardés sur le téléphone, pour ne pas les télécharger de nouveau à la prochaine écoute. Les téléchargements restent prioritaires. Gardés en ce moment : %1$s</string>
+    <string name="played_songs_space">Espace pour les titres lus</string>
+    <string name="size_mb">%1$d Mo</string>
+    <string name="size_gb">%1$d Go</string>
+
+    <!-- Settings > Playback: how one song runs into the next -->
+    <string name="grp_between_songs">Entre les titres</string>
+    <string name="between_songs">Fondu entre les titres</string>
+    <string name="between_off_detail">Les titres sont lus tels quels.</string>
+    <string name="between_fade">Fondu</string>
+    <string name="between_fade_detail">Le volume baisse à la fin de chaque titre et remonte au début du suivant. Les albums lus dans l’ordre s’enchaînent tels quels.</string>
+    <string name="between_crossfade">Fondu enchaîné</string>
+    <string name="between_crossfade_detail">La fin de chaque titre se mêle au début du suivant. Les albums lus dans l’ordre s’enchaînent tels quels. Désactivé pendant l’écoute collective.</string>
+    <string name="fade_length">Durée</string>
+    <string name="fade_secs">%1$d s</string>
+    <string name="fade_style">Style</string>
+    <string name="fade_style_detail">Doux commence et finit plus progressivement.</string>
+    <string name="fade_linear">Linéaire</string>
+    <string name="fade_smooth">Doux</string>
+    <string name="crossfade_skips">Fondu en passant au titre suivant</string>
+    <string name="crossfade_skips_detail">Applique aussi le fondu en passant au titre suivant. Le retour en arrière et la sélection d’un titre restent immédiats.</string>
+    <string name="gapless">Lecture sans coupure</string>
+    <string name="gapless_detail">Enchaîne les titres sans pause, pour les albums et les lives qui se suivent.</string>
+
+    <!-- Settings > Playback: parts of music videos that are not music -->
+    <string name="grp_music_videos">Clips musicaux</string>
+    <string name="skip_parts">Ignorer les passages sans musique</string>
+    <string name="skip_parts_detail">Saute les dialogues, interludes et passages sponsorisés signalés dans les clips par la communauté SponsorBlock. Les versions d’album n’en contiennent pas.</string>
+    <string name="toast_part_skipped">Passage sans musique ignoré</string>
+
+    <!-- Settings > Playback: headphones coming and going -->
+    <string name="grp_unplug">Casques et enceintes</string>
+    <string name="pause_unplugged">Pause au débranchement</string>
+    <string name="pause_unplugged_detail">La musique s’arrête quand le casque est débranché ou qu’un appareil Bluetooth disparaît, au lieu de continuer à voix haute.</string>
+    <string name="resume_plugged">Reprise au rebranchement</string>
+    <string name="resume_plugged_detail">La musique arrêtée ainsi reprend quand un casque, une enceinte ou la voiture revient dans la demi-heure. La musique que vous avez mise en pause le reste.</string>
+
+    <!-- Song menu > Repeat a part -->
+    <string name="repeat_part">Répéter un passage</string>
+    <string name="repeat_part_note">Appuyez sur Commencer ici au début du passage et sur Finir ici à la fin. Il est lu en boucle jusqu’à ce que vous l’arrêtiez ou qu’un autre titre commence.</string>
+    <string name="repeat_part_from">À partir de %1$s. Appuyez sur Finir ici à la fin du passage.</string>
+    <string name="repeat_part_from_to">Répétition de %1$s à %2$s</string>
+    <string name="repeat_part_start">Commencer ici</string>
+    <string name="repeat_part_end">Finir ici</string>
+    <string name="repeat_part_stop">Arrêter</string>
+
+    <!-- A queue with songs the person added was replaced by something else -->
+    <string name="toast_queue_replaced">Votre file d’attente a été remplacée</string>
+</resources>

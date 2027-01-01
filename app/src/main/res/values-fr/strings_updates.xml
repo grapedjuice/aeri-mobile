@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Updates (more of its text is in strings.xml). -->
+    <string name="update_wifi_only">Télécharger en Wi-Fi uniquement</string>
+    <string name="update_wifi_only_detail">Les téléchargements automatiques attendent le Wi-Fi. Mettre à jour utilise n’importe quelle connexion.</string>
+    <string name="update_channel">Canal de mise à jour</string>
+    <string name="update_channel_detail">Versions nocturnes reçoit chaque nouvelle version alpha. Stable n’est pas encore disponible.</string>
+    <string name="update_channel_stable">Stable</string>
+    <string name="update_channel_nightly">Versions nocturnes</string>
+    <!-- A newer version as a row's title, with one of the lines below under it. -->
+    <string name="update_name">Aeri %1$s</string>
+    <string name="update_out">Une nouvelle version est disponible.</string>
+    <string name="update_to_download">Une nouvelle version est disponible (%1$s).</string>
+    <!-- How much is here, of how much. -->
+    <string name="update_downloading">Téléchargement, %1$s sur %2$s</string>
+    <string name="update_downloading_unknown">Téléchargement, %1$s pour l’instant</string>
+    <string name="update_progress">Téléchargement de la mise à jour</string>
+    <string name="update_ready">Prête à installer. L’application se ferme pendant l’installation.</string>
+    <string name="update_ready_named">La version %1$s est prête à installer.</string>
+    <string name="update_installing">Installation…</string>
+    <string name="update_confirm">Confirmez dans la fenêtre d’Android pour continuer.</string>
+    <string name="update_now">Mettre à jour</string>
+    <string name="update_install">Installer</string>
+    <string name="update_install_title">Installer maintenant ?</string>
+    <string name="update_install_body">La musique s’arrête et l’application se ferme pendant l’installation de la mise à jour.</string>
+    <string name="whats_new">Nouveautés</string>
+    <string name="whats_new_in">Nouveautés de %1$s</string>
+    <string name="skip_version">Ignorer cette version</string>
+    <string name="toast_version_skipped">La version %1$s est ignorée</string>
+
+    <!-- Why an update did not go through. -->
+    <string name="update_problem_offline">Le téléchargement s’est arrêté. Vérifiez votre connexion et réessayez.</string>
+    <string name="update_problem_download">Le téléchargement n’est pas allé au bout. Réessayez.</string>
+    <string name="update_problem_gone">Cette version n’est plus sur GitHub.</string>
+    <string name="update_problem_elsewhere">Le téléchargement sortait de GitHub, il a donc été arrêté.</string>
+    <string name="update_problem_space">Il n’y a pas assez d’espace libre pour cette mise à jour.</string>
+    <string name="update_problem_no_checksum">Cette version n’a pas de somme de contrôle : l’application ne peut pas la vérifier et ne l’installera pas.</string>
+    <string name="update_problem_checksum">Le téléchargement ne correspond pas à la somme de contrôle de la version, il ne sera donc pas installé. Réessayez.</string>
+    <string name="update_problem_damaged">Android ne peut pas lire le paquet de cette mise à jour.</string>
+    <string name="update_problem_other_app">Cette mise à jour est destinée à une autre application, elle ne sera donc pas installée.</string>
+    <string name="update_problem_other_key">Cette mise à jour est signée avec une autre clé, donc Android ne peut pas l’installer par-dessus cette application.</string>
+    <string name="update_problem_not_newer">Cette mise à jour n’est pas plus récente que votre version.</string>
+    <string name="update_problem_incompatible">Cette mise à jour ne fonctionne pas sur ce téléphone.</string>
+    <string name="update_problem_blocked">Ce téléphone n’autorise pas l’installation de la mise à jour.</string>
+    <string name="update_problem_install">Android n’a pas pu installer la mise à jour. Réessayez.</string>
+</resources>

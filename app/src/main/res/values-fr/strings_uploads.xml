@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library › Uploads: songs from this phone to the account. The button, and what a screen reader says for it. -->
+    <string name="upload_short">Importer</string>
+    <string name="upload_songs">Importer des titres</string>
+    <plurals name="toast_uploading">
+        <item quantity="one">Importation de %d titre</item>
+        <item quantity="many">Importation de %d titres</item>
+        <item quantity="other">Importation de %d titres</item>
+    </plurals>
+    <string name="upload_metered_title">Importer en données mobiles ?</string>
+    <!-- How many songs, and their size together ("12 MB"). -->
+    <plurals name="upload_metered_body">
+        <item quantity="one">Cela fait %1$d titre, %2$s.</item>
+        <item quantity="many">Cela fait %1$d titres, %2$s au total.</item>
+        <item quantity="other">Cela fait %1$d titres, %2$s au total.</item>
+    </plurals>
+
+    <!-- While songs are uploaded: the 2nd of 5. -->
+    <string name="uploading_of">Importation : %1$d sur %2$d</string>
+    <string name="upload_progress">Progression de l’importation</string>
+    <string name="upload_cancel_all">Tout annuler</string>
+    <string name="upload_cancel_song">Annuler l’importation de %1$s</string>
+    <plurals name="uploads_more">
+        <item quantity="one">et %d autre</item>
+        <item quantity="many">et %d autres</item>
+        <item quantity="other">et %d autres</item>
+    </plurals>
+
+    <!-- Songs that couldn't be uploaded, each with one of the reasons under it. -->
+    <string name="uploads_failed">Non importés</string>
+    <!-- What a screen reader says for Try again. -->
+    <string name="upload_retry_song">Réessayer d’importer %1$s</string>
+    <string name="upload_dismiss_song">Fermer %1$s</string>
+    <string name="upload_error_signed_out">Connectez-vous pour importer des titres, dans Paramètres › Compte.</string>
+    <string name="upload_error_other_account">Un autre compte est maintenant connecté</string>
+    <string name="upload_error_already_there">Déjà dans vos titres importés</string>
+    <string name="upload_error_type">YouTube Music accepte uniquement les fichiers MP3, M4A, FLAC, OGG et WMA</string>
+    <string name="upload_error_too_large">Plus de 300 Mo</string>
+    <string name="upload_error_unreadable">Impossible de lire ce fichier</string>
+    <string name="upload_error_offline">Aucune connexion</string>
+    <string name="upload_error_not_allowed">Ce compte ne peut pas importer de titres. Les chaînes d’un compte de marque non plus : passez à votre propre chaîne dans Paramètres › Compte.</string>
+    <string name="upload_error_refused">YouTube Music n’a pas accepté ce fichier</string>
+    <string name="upload_error_time_limit">Android a arrêté l’importation. Ouvrez l’application et réessayez.</string>
+
+    <!-- Uploaded, but not in the list yet. -->
+    <plurals name="uploads_arriving">
+        <item quantity="one">%d titre importé. YouTube Music peut mettre quelques minutes à le traiter, puis il apparaît ici.</item>
+        <item quantity="many">%d titres importés. YouTube Music peut mettre quelques minutes à les traiter, puis ils apparaissent ici.</item>
+        <item quantity="other">%d titres importés. YouTube Music peut mettre quelques minutes à les traiter, puis ils apparaissent ici.</item>
+    </plurals>
+    <string name="upload_dismiss_note">Fermer</string>
+</resources>

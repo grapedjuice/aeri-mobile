@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The big cards at the top of Home. -->
+    <string name="quick_pick">Sélection rapide</string>
+    <string name="picked_for_you">Choisi pour vous</string>
+    <!-- Beside "Quick pick": the part of the day it is. -->
+    <string name="for_morning">Pour ce matin</string>
+    <string name="for_afternoon">Pour cet après-midi</string>
+    <string name="for_evening">Pour ce soir</string>
+    <string name="for_night">Pour cette nuit</string>
+    <string name="artists_you_follow">Artistes que vous suivez</string>
+    <!-- Rows the app makes from the listening history. -->
+    <string name="forgotten_favorites">Favoris oubliés</string>
+    <string name="forgotten_favorites_detail">Des titres que vous avez beaucoup écoutés, mais pas ce dernier mois.</string>
+    <string name="forgotten_favorites_none">Les titres que vous écoutiez beaucoup apparaissent ici après un mois sans les écouter.</string>
+    <string name="from_your_artists">Plus d’artistes que vous écoutez</string>
+    <!-- The first three songs of the charts. -->
+    <string name="top_songs_week">Titres populaires cette semaine</string>
+    <!-- Pinning to the speed dial. -->
+    <string name="pin_dial">Épingler à l’accès rapide</string>
+    <string name="unpin_dial">Détacher de l’accès rapide</string>
+    <string name="toast_pinned">%s : ajouté à votre accès rapide</string>
+    <string name="toast_unpinned">%s : retiré de votre accès rapide</string>
+    <string name="toast_dial_full">Votre accès rapide est plein. Retirez d’abord un élément.</string>
+    <!-- What pulling Home down does, as an action for a screen reader. -->
+    <string name="home_refresh">Actualiser l’accueil</string>
+
+    <!-- Hiding and moving Home's sections. -->
+    <string name="home_sections">Sections de l’accueil</string>
+    <string name="home_sections_detail">Masquer des sections ou changer leur ordre</string>
+    <string name="arrange_home">Organiser l’accueil</string>
+    <string name="arrange_hint">Faites glisser pour déplacer. Appuyez sur le moins pour masquer.</string>
+    <!-- The round buttons and the grip, as a screen reader says them: "Hide Speed dial", "Speed dial, 2 of 9". -->
+    <string name="arrange_hide">Masquer %s</string>
+    <string name="arrange_show">Afficher %s</string>
+    <string name="arrange_place">%1$s, %2$d sur %3$d</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="sections_hidden">Masquées</string>
+    <string name="sections_none">L’accueil n’est pas encore chargé.</string>
+    <string name="sections_all_hidden">Tout est masqué sur l’accueil.</string>
+    <string name="sections_note">Vous pouvez aussi maintenir le doigt sur un titre de section de l’accueil. YouTube Music change ses sections d’un jour à l’autre : une section masquée le reste quand elle revient.</string>
+    <string name="sections_reset">Réinitialiser l’accueil</string>
+    <string name="sections_reset_detail">Affiche toutes les sections, dans l’ordre habituel. Vos éléments épinglés restent.</string>
+    <string name="toast_sections_reset">L’accueil est revenu comme avant</string>
+</resources>
