@@ -445,7 +445,6 @@
     <string name="jam_join_session">Unirse a una sesión</string>
     <string name="jam_join_desc">Introduce el código del anfitrión o abre el enlace que compartió.</string>
     <string name="jam_join_button">Unirse</string>
-    <string name="jam_code_hint" translatable="false">ABC234</string>
     <string name="jam_connecting">Conectando…</string>
     <string name="jam_reconnecting">Conexión perdida. Reconectando…</string>
     <string name="jam_share_code">Comparte este código o enlace con tus amigos</string>

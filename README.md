@@ -284,7 +284,7 @@ Running the workflow by hand from the Actions tab does a dry run: it builds and 
 - Downloads stay inside the app. They are removed if you uninstall it.
 - No audio goes through the Listen together relay. It only passes along what's playing and where; everyone streams the song themselves. Music on a speaker, TV or computer has to come back to the phone before you start or join a jam.
 - Real glass in the Liquid Glass look needs Android 12 or later. Before that, its bars and sheets are nearly solid.
-- The app's own text is in English, or in Spanish on a phone set to Spanish. The language and country of what YouTube Music shows can be changed in **Settings › Filters and language**.
+- The app's own text is in English. The language and country of what YouTube Music shows can be changed in **Settings › Filters and language**.
 - If the music stops by itself in the background, set Aeri's battery use to **Unrestricted** in Android's app info.
 
 ## Contributing
