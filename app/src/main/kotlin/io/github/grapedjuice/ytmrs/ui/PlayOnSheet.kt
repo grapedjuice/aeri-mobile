@@ -36,7 +36,7 @@ internal object PlaceIcons {
     val Tv = icon("place_tv", "M4 7h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z", "M17 2l-5 5-5-5")
     val Cast = icon("place_cast", "M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6", "M2 12a9 9 0 0 1 8 8", "M2 16a5 5 0 0 1 4 4", "M2 20h.01")
     val Computer = icon("place_computer", "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M8 21h8", "M12 17v4")
-    val Volume = icon("place_volume", "M11 5L6.5 8.5H3a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h3.5L11 19z", "M15.5 9a4.5 4.5 0 0 1 0 6", "M18.5 6a9 9 0 0 1 0 12")
+    val Volume = icon("place_volume", "M11 5L6.5 8.5H3a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h3.5L11 19z", "M15.5 9a4.5 4.5 0 0 1 0 6", "M18.5 6a9 9 0 0 1 0 12", autoMirror = true)
 }
 
 /**

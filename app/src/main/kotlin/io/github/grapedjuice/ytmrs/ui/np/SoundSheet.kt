@@ -47,7 +47,7 @@ import kotlin.math.roundToInt
 
 internal object SoundIcons {
     val Format = icon("sound_format", "M9 18V5l12-2v13", "M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", "M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")
-    val Quality = icon("sound_quality", "M2 20h.01", "M7 20v-4", "M12 20v-8", "M17 20V8", "M22 4v16")
+    val Quality = icon("sound_quality", "M2 20h.01", "M7 20v-4", "M12 20v-8", "M17 20V8", "M22 4v16", autoMirror = true)
 }
 
 /** Opens the sheet about the sound of the song that plays. */
