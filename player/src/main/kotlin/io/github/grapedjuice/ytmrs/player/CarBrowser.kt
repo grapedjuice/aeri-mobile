@@ -260,7 +260,6 @@ internal class CarBrowser(
                 return
             }
             services.queueSettings.source.value = found.source
-        services.queueSettings.pickedUp = false
             services.queueSettings.pickedUp = false
             services.hidden.playing(emptyList(), null)
             services.hidden.picked = picked.id
