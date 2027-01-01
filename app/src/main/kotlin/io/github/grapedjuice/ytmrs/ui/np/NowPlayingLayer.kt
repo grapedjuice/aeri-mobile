@@ -105,7 +105,7 @@ internal fun NowPlayingLayer(
     }
     // On its side, Up next covers the controls: those for the song go under the cover meanwhile.
     val thrown = geo.thrown
-    val aside = sideways && ui.sheet == Sheet.Queue
+    val aside = queueBeside(ui) && ui.sheet == Sheet.Queue
     LaunchedEffect(sideways, aside) { if (sideways) thrown.fly(aside, motion) else thrown.land() }
     if (aside) DisposableEffect(ui, thrown) {
         ui.besideSheet = { thrown.landing }

@@ -33,6 +33,10 @@ internal fun heldSideways(): Boolean {
     return window.width > window.height && window.width >= with(LocalDensity.current) { SIDE_BY_SIDE.toPx() }
 }
 
+/** Whether Up next is a panel beside the cover: on its side, and over Now Playing. Over a page it is the sheet it is upright. */
+@Composable
+internal fun queueBeside(ui: Ui): Boolean = heldSideways() && ui.queueOverPlayer
+
 /** Whether the controls fit beside the cover on a phone whose shorter side is [shortest] dp, with text [fontScale] as big. */
 internal fun fitsSideways(shortest: Int, fontScale: Float): Boolean = shortest >= 340 + 60 * (fontScale - 1f).coerceAtLeast(0f)
 

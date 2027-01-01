@@ -6,6 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -101,7 +103,7 @@ class PlayerSidewaysTest : OfflineScreens() {
     /** The window's size in dp, when it is to change while the page is open. */
     private var window by mutableStateOf<DpSize?>(null)
 
-    private fun open(style: LookStyle = LookStyle.Aeri, direction: LayoutDirection = LayoutDirection.Ltr, cover: PlayerCover = PlayerCover.Square, queue: QueueView = QueueView()) {
+    private fun open(style: LookStyle = LookStyle.Aeri, direction: LayoutDirection = LayoutDirection.Ltr, cover: PlayerCover = PlayerCover.Square, queue: QueueView = QueueView(), page: @Composable () -> Unit = {}) {
         app(signedIn = false, downloads = false)
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("look", Context.MODE_PRIVATE).edit().clear().putString("player_cover", cover.name).commit()
@@ -116,6 +118,7 @@ class PlayerSidewaysTest : OfflineScreens() {
                 LaunchedEffect(ui) { flow<QueueView>(player, "_queue").value = queue }
                 PlayerTurns(ui)
                 InWindow {
+                    page()
                     Box(Modifier.fillMaxSize()) { PlayerSheet(ui, state, queue, geo, Modifier, idle = { false }) }
                     Sheets(ui, state, queue)
                     ToastHost(ui, 12.dp)
@@ -408,7 +411,7 @@ class PlayerSidewaysTest : OfflineScreens() {
         app(signedIn = false, downloads = false)
         screen.mainClock.autoAdvance = false
         screen.show {
-            BottomSheet(open = true, onDismiss = {}, tall = true) { Text("In the sheet", Modifier.fillMaxSize()) }
+            BottomSheet(open = true, onDismiss = {}, tall = true, beside = true) { Text("In the sheet", Modifier.fillMaxSize()) }
         }
         settle()
         val window = screen.onRoot().fetchSemanticsNode().boundsInRoot
@@ -416,6 +419,44 @@ class PlayerSidewaysTest : OfflineScreens() {
         assertTrue("$panel in $window", panel.left > window.width * 0.4f && panel.right == window.right)
         assertTrue("$panel in $window", panel.top < window.height * 0.2f && panel.bottom <= window.bottom)
     }
+
+    /** Held on the mini player of a tablet, Up next is over the page and not beside the player: it is in the middle, the page is dimmed, and no tap gets to it. */
+    private fun upNextOverAPage(style: LookStyle = LookStyle.Aeri) {
+        var taps = 0
+        open(style, queue = songs(), page = { Box(Modifier.fillMaxSize().background(Color.White).clickable { taps++ }) })
+        // Opened over the player once: nothing of that is left.
+        change { ui.show(Sheet.Queue) }
+        settle()
+        val landed = geo.thrown.landing
+        change { ui.closeAll() }
+        settle()
+        change { ui.np.snapTo(0f) }
+        change { ui.show(Sheet.Queue) }
+        settle()
+        settle()
+        picture("tablet_up_next_over_a_page_${style.name.lowercase()}")
+        val window = screen.onRoot().fetchSemanticsNode().boundsInRoot
+        val title = part(screen.onAllNodesWithText(string(R.string.up_next)))
+        val close = part(screen.onAllNodesWithContentDescription(string(R.string.close_queue)))
+        assertEquals("$title and $close in $window", window.center.x, (title.left + close.right) / 2f, window.width * 0.03f)
+        val page = screen.onRoot().captureToImage().toPixelMap()[10, window.center.y.toInt()]
+        assertTrue("the page is not dimmed: $page", page.red < 0.9f)
+        screen.onRoot().performTouchInput { click(Offset(landed.left + 10f, landed.center.y)) }
+        settle()
+        assertEquals("the page was tapped", 0, taps)
+    }
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun upNextOverAPageOnATablet() = upNextOverAPage()
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun upNextOverAPageOnATabletInMaterial() = upNextOverAPage(LookStyle.Material)
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun upNextOverAPageOnATabletInGlass() = upNextOverAPage(LookStyle.Glass)
 
     private fun buttons() = listOf(R.string.previous, R.string.play, R.string.next).map { part(screen.onAllNodesWithContentDescription(string(it))) }
 

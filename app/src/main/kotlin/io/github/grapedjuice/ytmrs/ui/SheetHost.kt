@@ -12,12 +12,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueView
 import io.github.grapedjuice.ytmrs.ui.np.heldSideways
+import io.github.grapedjuice.ytmrs.ui.np.queueBeside
 import io.github.grapedjuice.ytmrs.ui.settings.NotesSheet
 
 /** Every sheet the app shows, over everything else. */
 @Composable
 fun Sheets(ui: Ui, state: PlayerState, queue: QueueView) {
-    BottomSheet(open = ui.sheet == Sheet.Queue, onDismiss = ui::closeAll, tall = true, through = { ui.besideSheet() }) { drag ->
+    BottomSheet(open = ui.sheet == Sheet.Queue, onDismiss = ui::closeAll, tall = true, beside = queueBeside(ui), through = { ui.besideSheet() }) { drag ->
         UpNext(ui, state, queue, drag)
     }
     // A song's menu opens over Up next when that is up, which stays open under it.

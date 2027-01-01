@@ -221,6 +221,10 @@ class Ui(
     /** How far over the screen's bottom Now Playing's title block ends, in px: messages go there, above the controls. */
     var npToastRoom by mutableFloatStateOf(0f)
 
+    /** Up next was opened over Now Playing, and not over a page. It stays what it was until the next time, so nothing jumps on the way out. */
+    internal var queueOverPlayer by mutableStateOf(false)
+        private set
+
     /** Where Now Playing has buttons beside Up next that are to be tapped while it is open; empty for none. */
     internal var besideSheet by mutableStateOf({ Rect.Zero })
 
@@ -367,6 +371,7 @@ class Ui(
     }
 
     fun show(sheet: Sheet) {
+        if (sheet == Sheet.Queue) queueOverPlayer = nowPlayingOpen
         this.sheet = sheet
     }
 

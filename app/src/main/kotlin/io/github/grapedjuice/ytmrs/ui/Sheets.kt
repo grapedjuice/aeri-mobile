@@ -83,7 +83,7 @@ import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.ui.glass.TOAST
 import io.github.grapedjuice.ytmrs.ui.glass.glass
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
-import io.github.grapedjuice.ytmrs.ui.np.heldSideways
+import io.github.grapedjuice.ytmrs.ui.np.queueBeside
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -92,9 +92,9 @@ import kotlinx.coroutines.launch
  * A bottom sheet in the app's own look: the menu color, 28 corners, a short handle, a
  * dimmed scrim. It follows the finger and settles on a critically damped spring from the
  * release velocity. A [tall] sheet (Up next) reaches nearly to the top and opens at 44%,
- * with a stop there and at full height; a short one sizes to its content. With the phone on its side a tall one
- * is a panel over the end of the screen, beside the cover in Now Playing, and opens at full height.
- * One with a [through] then dims nothing, and leaves the touches in that part of the screen to what is under it.
+ * with a stop there and at full height; a short one sizes to its content. A tall one that is [beside] the
+ * cover in Now Playing is a panel over the end of the screen, and opens at full height.
+ * With a [through] it then dims nothing, and leaves the touches in that part of the screen to what is under it.
  * [content] gets the modifier that makes its header draggable too. One that only [asks] something is a
  * box in the middle of the screen in the Material You and Liquid Glass looks ([AskBox]).
  *
@@ -106,6 +106,7 @@ fun BottomSheet(
     onDismiss: () -> Unit,
     tall: Boolean = false,
     asks: Boolean = false,
+    beside: Boolean = false,
     through: (() -> Rect)? = null,
     overCover: Boolean = false,
     content: @Composable ColumnScope.(dragArea: Modifier) -> Unit,
@@ -124,7 +125,6 @@ fun BottomSheet(
     BackHandler(enabled = open, onBack = onDismiss)
 
     val spring = if (tall) motion.spring(420f, 0.92f, 0.5f) else motion.spring(420f, 1f, 0.5f)
-    val beside = tall && heldSideways()
     // How far it is from the edges, where it is clear of them.
     val edge = if (overCover) COVER_EDGE else 0.dp
     val dims = !overCover && !(beside && through != null)
@@ -318,7 +318,7 @@ internal const val TOAST_SAID_MS = 500L
  */
 @Composable
 fun ToastHost(ui: Ui, bottom: Dp) {
-    ToastPopup(ui.toast, bottom, overSheet = ui.sheet != Sheet.None, inPanel = ui.sheet == Sheet.Queue && heldSideways(), dismiss = ui::dismissToast)
+    ToastPopup(ui.toast, bottom, overSheet = ui.sheet != Sheet.None, inPanel = ui.sheet == Sheet.Queue && queueBeside(ui), dismiss = ui::dismissToast)
 }
 
 /** [ToastHost]'s drawing of [t]; [dismiss] gets its id once it is done with. */
