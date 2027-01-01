@@ -82,6 +82,8 @@ fun HistoryPage(model: AppModel) {
     var accountSide by rememberSaveable { mutableStateOf(false) }
     val remote by model.library.remote.collectAsState()
     val onAccount = signedIn && accountSide
+    // Each look at the account's side asks for it again.
+    LaunchedEffect(onAccount) { if (onAccount) model.library.refreshHistory() }
 
     val find = rememberTextFieldState()
     val query = find.text.toString().trim()
