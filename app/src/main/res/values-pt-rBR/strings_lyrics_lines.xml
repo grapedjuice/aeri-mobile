@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Over lyrics without times. -->
+    <string name="lyrics_unsynced">Estas letras não estão sincronizadas</string>
+    <!-- What a screen reader says for a break nobody sings over; its music note is all there is to see. -->
+    <string name="lyrics_break">Trecho instrumental</string>
+    <!-- Under the lyrics: who wrote the song. -->
+    <string name="lyrics_written_by">Escrita por %1$s</string>
+    <!-- %1$s is all the names but the last, with commas between them; %2$s is the last. -->
+    <string name="lyrics_written_by_several">Escrita por %1$s e %2$s</string>
+    <!-- After "Lyrics from Unison": the name of the person who sent them in there. -->
+    <string name="lyrics_submitted_by">enviadas por %1$s</string>
+</resources>

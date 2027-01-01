@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ImpliedQuantity: these words stand under a number that is drawn on its own. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="stats">Estatísticas de audição</string>
+    <string name="stats_detail">Seu tempo, suas músicas mais tocadas e seus hábitos</string>
+    <string name="stats_week">Semana</string>
+    <string name="stats_month">Mês</string>
+    <string name="stats_year">Ano</string>
+    <string name="stats_all">Todo o período</string>
+    <string name="stats_empty">Toque algumas músicas e suas estatísticas aparecem aqui.</string>
+    <string name="stats_none_now">Nada tocado neste período</string>
+    <string name="stats_under_minute">Menos de um minuto</string>
+    <string name="stats_hours">%1$s h</string>
+    <string name="stats_hours_minutes">%1$s h %2$d min</string>
+    <string name="stats_a_day">%1$s por dia</string>
+    <string name="stats_more_week">%1$d%% a mais que na semana anterior</string>
+    <string name="stats_less_week">%1$d%% a menos que na semana anterior</string>
+    <string name="stats_more_month">%1$d%% a mais que no mês anterior</string>
+    <string name="stats_less_month">%1$d%% a menos que no mês anterior</string>
+    <string name="stats_more_year">%1$d%% a mais que no ano anterior</string>
+    <string name="stats_less_year">%1$d%% a menos que no ano anterior</string>
+    <!-- Under a large number -->
+    <plurals name="stats_plays" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Reprodução</item>
+        <item quantity="many">Reproduções</item>
+        <item quantity="other">Reproduções</item>
+    </plurals>
+    <plurals name="stats_songs" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Música</item>
+        <item quantity="many">Músicas</item>
+        <item quantity="other">Músicas</item>
+    </plurals>
+    <plurals name="stats_artists" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Artista</item>
+        <item quantity="many">Artistas</item>
+        <item quantity="other">Artistas</item>
+    </plurals>
+    <plurals name="stats_streak" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Dia seguido</item>
+        <item quantity="many">Dias seguidos</item>
+        <item quantity="other">Dias seguidos</item>
+    </plurals>
+    <string name="stats_longest">Maior sequência</string>
+    <string name="stats_by_day">Por dia</string>
+    <string name="stats_by_month">Por mês</string>
+    <string name="stats_by_year">Por ano</string>
+    <string name="stats_by_hour">Hora do dia</string>
+    <string name="stats_by_weekday">Dia da semana</string>
+    <string name="stats_top_songs">Mais tocadas</string>
+    <string name="stats_top_artists">Artistas mais ouvidos</string>
+    <string name="stats_top_albums">Álbuns mais ouvidos</string>
+    <string name="stats_show_all">Mostrar tudo</string>
+    <string name="stats_show_less">Mostrar menos</string>
+    <string name="stats_insights">O que se destacou</string>
+    <string name="stats_note">Uma reprodução conta depois que você ouve metade da música, ou 4 minutos dela.</string>
+
+    <string name="ins_song_day">Em repetição</string>
+    <string name="ins_song_day_body">%1$s, %2$d vezes em %3$s</string>
+    <string name="ins_song_day_row">%1$s, %2$d vezes em %3$s, %4$d delas em sequência</string>
+    <string name="ins_comeback">De volta</string>
+    <string name="ins_comeback_body">%1$s, de volta depois de %2$d dias de silêncio. %3$d reproduções desde então.</string>
+    <string name="ins_found">Sua música mais tocada</string>
+    <string name="ins_found_body">Você tocou %1$s pela primeira vez em %2$s. %3$d reproduções desde então.</string>
+    <string name="ins_song_streak">Todo dia</string>
+    <string name="ins_song_streak_body">%1$s, %2$d dias seguidos</string>
+    <string name="ins_love_hate">Não se decide</string>
+    <string name="ins_love_hate_body">%1$s: pulada %2$d vezes, tocada %3$d vezes</string>
+    <string name="ins_finish">Até o fim</string>
+    <string name="ins_finish_body">Você termina %2$d%% das músicas de %1$s que começa a ouvir</string>
+    <string name="ins_weekends">Fins de semana</string>
+    <string name="ins_weekends_body">%1$s vezes mais música que em um dia de semana</string>
+    <string name="ins_weekdays">Dias de semana</string>
+    <string name="ins_weekdays_body">%1$s vezes mais música que em um dia de fim de semana</string>
+    <string name="ins_big_day">Maior dia</string>
+    <string name="ins_big_day_body">%1$s em %2$s</string>
+    <string name="ins_session">Maior sessão</string>
+    <string name="ins_session_body">%1$s sem uma pausa longa em %2$s</string>
+    <string name="ins_late">Madrugando</string>
+    <string name="ins_late_body">Música depois da meia-noite em %1$d noites, uma vez às %2$s</string>
+    <string name="ins_night">Depois que escurece</string>
+    <string name="ins_night_body">%2$d%% das suas reproduções de %1$s são à noite</string>
+    <string name="ins_new">Novidade para você</string>
+    <string name="ins_new_body">%1$d%% do seu tempo foi com músicas que você nunca tinha tocado antes</string>
+    <plurals name="ins_new_artists">
+        <item quantity="one">%1$d artista novo também</item>
+        <item quantity="many">%1$d artistas novos também</item>
+        <item quantity="other">%1$d artistas novos também</item>
+    </plurals>
+    <string name="ins_find">Melhor descoberta</string>
+    <string name="ins_find_body">%1$s, primeira reprodução em %2$s. %3$d reproduções desde então.</string>
+
+    <!-- The year recap -->
+    <string name="recap_title">Seu %1$d</string>
+    <string name="recap_open">Seu Recap de %1$d</string>
+    <string name="recap_open_detail">O ano em músicas, artistas e álbuns</string>
+    <plurals name="recap_minutes" tools:ignore="ImpliedQuantity">
+        <item quantity="one">minuto de música</item>
+        <item quantity="many">minutos de música</item>
+        <item quantity="other">minutos de música</item>
+    </plurals>
+    <string name="recap_top_artist">Artista do ano</string>
+    <string name="recap_top_song">Música do ano</string>
+    <string name="recap_save">Salvar como playlist</string>
+    <string name="recap_playlist">Suas mais tocadas de %1$d</string>
+    <string name="recap_not_yet">Ainda não há dados suficientes aqui para um Recap de %1$d.</string>
+</resources>

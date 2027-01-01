@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Theme -->
+    <string name="set_theme">Tema</string>
+    <string name="look_aeri">Aeri</string>
+    <string name="look_aeri_detail">Preto puro, com as cores da capa do álbum</string>
+    <string name="look_material">Material You</string>
+    <string name="look_material_detail">O design do próprio Android, em cores que combinam com o seu celular</string>
+    <string name="look_material_detail_old">O design do próprio Android, nas cores da capa do álbum</string>
+    <string name="look_glass">Liquid Glass</string>
+    <string name="look_glass_detail">Vidro transparente sobre as cores da capa do álbum</string>
+    <string name="grp_colors">Cores</string>
+    <string name="look_mode">Modo</string>
+    <string name="look_mode_detail">Siga o modo do celular ou escolha um.</string>
+    <string name="look_mode_system">Sistema</string>
+    <string name="look_mode_light">Claro</string>
+    <string name="look_mode_dark">Escuro</string>
+    <string name="look_mode_black">Preto</string>
+    <string name="color_source">Origem da cor</string>
+    <string name="color_source_detail">De onde vem a cor de destaque.</string>
+    <string name="color_source_no_wallpaper">De onde vem a cor de destaque. As cores do papel de parede exigem Android 12 ou mais recente.</string>
+    <string name="color_wallpaper">Papel de parede</string>
+    <string name="color_wallpaper_detail">Combina com o papel de parede do seu celular</string>
+    <string name="color_cover">Capa do álbum</string>
+    <string name="color_cover_detail">Muda a cada música</string>
+    <string name="color_fixed">Destaque fixo</string>
+    <string name="color_fixed_detail">Uma cor só em todo lugar</string>
+    <string name="accent_red">Destaque vermelho</string>
+    <string name="accent_orange">Destaque laranja</string>
+    <string name="accent_green">Destaque verde</string>
+    <string name="accent_blue">Destaque azul</string>
+    <string name="accent_purple">Destaque roxo</string>
+    <string name="accent_pink">Destaque rosa</string>
+    <string name="grp_themes">Temas</string>
+    <string name="community_themes">Temas da comunidade</string>
+    <string name="community_themes_line">Os temas feitos por outras pessoas vão aparecer aqui.</string>
+    <string name="coming_soon">Em breve</string>
+
+    <!-- Settings > Theme: shapes and text, background, covers -->
+    <string name="grp_shapes">Formas e texto</string>
+    <string name="corner_size">Arredondamento dos cantos</string>
+    <string name="corner_size_detail">O quanto as capas, caixas e botões são arredondados.</string>
+    <string name="corners_square">Quadrado</string>
+    <string name="corners_small">Pequeno</string>
+    <string name="corners_standard">Padrão</string>
+    <string name="corners_round">Arredondado</string>
+    <string name="text_size_detail">Somado ao tamanho da fonte do seu celular.</string>
+    <string name="text_small">Pequeno</string>
+    <string name="text_standard">Padrão</string>
+    <string name="text_large">Grande</string>
+    <string name="grp_background">Fundo</string>
+    <string name="background_theme">Do próprio visual</string>
+    <string name="background_theme_detail">O que vem com o %1$s</string>
+    <string name="background_fade">Cor suave</string>
+    <string name="background_fade_detail">Um pouco da cor da capa no topo</string>
+    <string name="background_cover">Capa desfocada</string>
+    <string name="background_cover_detail">A capa em reprodução, desfocada em suas cores</string>
+    <string name="background_plain">Cor sólida</string>
+    <string name="background_plain_detail">Uma cor só</string>
+    <string name="background_lights">Luzes em movimento</string>
+    <string name="background_lights_detail">As cores da capa, flutuando enquanto a música toca</string>
+    <string name="theme_motion">Movimento do tema</string>
+    <string name="theme_motion_detail">Enquanto a música toca, a capa desfocada flui. Não funciona na economia de bateria nem com “Reduzir movimento” ativado.</string>
+    <string name="theme_motion_none">Vale para a capa desfocada, que é um dos fundos acima</string>
+    <string name="theme_motion_old">A capa desfocada precisa do Android 13 ou mais recente para se mover.</string>
+    <string name="grp_covers">Capas</string>
+    <string name="dim_bright">Atenuar capas claras</string>
+    <string name="dim_bright_detail">Escurece o fundo quando a capa é clara, para as letras e títulos sobre ela continuarem legíveis. Capas escuras ficam como estão.</string>
+    <string name="dim_bright_light">No modo claro, já dá para ler bem sobre capas claras.</string>
+    <string name="hide_covers">Ocultar capas</string>
+    <string name="hide_covers_detail">Mostra um bloco neutro no lugar de cada capa. As cores então vêm do visual, e não da música.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The media notification's buttons, read aloud by a screen reader: what a press does. -->
+    <string name="ctl_like">Curtir</string>
+    <string name="ctl_unlike">Remover curtida</string>
+    <string name="ctl_shuffle_on">Ativar aleatório</string>
+    <string name="ctl_shuffle_off">Desativar aleatório</string>
+    <string name="ctl_repeat_all">Repetir tudo</string>
+    <string name="ctl_repeat_one">Repetir esta faixa</string>
+    <string name="ctl_repeat_off">Desativar repetição</string>
+    <string name="ctl_radio">Iniciar rádio</string>
+    <string name="ctl_close">Fechar</string>
+</resources>

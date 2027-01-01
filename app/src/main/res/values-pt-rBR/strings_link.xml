@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aeri on the computers this phone is paired with. -->
+<resources>
+    <!-- In the "Play on" sheet: the paired computers, and what each plays. -->
+    <string name="link_computers">Computadores</string>
+    <string name="link_connecting">Conectando</string>
+    <string name="link_off">Não conectado</string>
+    <!-- A song and who it is by, or who it is by and the computer it plays on. -->
+    <string name="link_song">%1$s · %2$s</string>
+    <string name="link_paused">Pausado: %1$s</string>
+    <string name="play_here">Tocar aqui</string>
+    <string name="link_leave">Deixar tocando lá</string>
+    <!-- Plays the song that is paused on the phone on the computer. -->
+    <string name="link_send">Tocar “%1$s” lá</string>
+    <string name="link_volume_label">Volume em %1$s</string>
+    <!-- After a volume key: the computer, and how loud it is now. -->
+    <string name="link_volume">%1$s: volume %2$d%%</string>
+
+    <!-- In Now Playing, the mini player and Up next while a computer's player is shown. -->
+    <string name="playing_on">Tocando em</string>
+    <string name="playing_on_name">Tocando em %1$s</string>
+    <string name="link_nothing_on">Nada tocando em %1$s</string>
+    <string name="link_reconnecting">Reconectando a %1$s…</string>
+    <string name="link_coming_up">Em seguida</string>
+
+    <string name="link_unreachable">Não foi possível alcançar %1$s. Pode estar desligado, em outra rede ou bloqueado pelo firewall.</string>
+    <!-- After link_unreachable: a VPN is on, and the addresses that were tried. -->
+    <string name="link_vpn">A VPN deste celular pode estar no caminho.</string>
+    <string name="link_tried">Endereços tentados: %1$s.</string>
+    <string name="link_unpaired">%1$s não reconhece mais este celular. Parear novamente?</string>
+    <string name="link_not_there">Não foi possível tocar em %1$s. A música continua tocando aqui.</string>
+    <string name="link_not_here">Não foi possível tocar aqui. A música continua tocando em %1$s.</string>
+    <string name="link_not_played">Não foi possível tocar isso em %1$s.</string>
+    <string name="link_in_jam">%1$s está em uma jam.</string>
+    <string name="link_lost">Conexão com %1$s perdida. A música voltou para este celular.</string>
+    <!-- Audio sources that came from a computer: how many, and its name. -->
+    <plurals name="link_sources_added">
+        <item quantity="one">%1$d fonte adicionada de %2$s. Ela está ativa, mas não é usada para downloads.</item>
+        <item quantity="many">%1$d fontes adicionadas de %2$s. Elas estão ativas, mas não são usadas para downloads.</item>
+        <item quantity="other">%1$d fontes adicionadas de %2$s. Elas estão ativas, mas não são usadas para downloads.</item>
+    </plurals>
+
+    <!-- Settings › Computer: the row and its page. -->
+    <string name="link_page">Computador</string>
+    <!-- What the search in Settings calls the switch "Share my sources with (computer)". -->
+    <string name="find_share_sources">Compartilhar minhas fontes com um computador</string>
+    <!-- What the search in Settings calls the switch "Share my listening history with (computer)". -->
+    <string name="find_share_plays">Compartilhar meu histórico de reprodução com um computador</string>
+    <string name="link_row">Controle o Aeri no computador e mantenha os dois sincronizados</string>
+    <string name="link_page_note">Controle o Aeri no computador, passe a música de um para o outro e mantenha os dois sincronizados. Os dois precisam estar na mesma rede.</string>
+    <string name="link_connected">Conectado</string>
+    <string name="link_try_again">Tentar novamente</string>
+    <string name="link_in_sync">Em sincronia</string>
+    <!-- What is in sync, in one line with commas between: lowercase. -->
+    <string name="link_kind_sound">equalizador e normalização</string>
+    <string name="link_kind_hidden">músicas e artistas ocultos</string>
+    <string name="link_kind_sources">fontes</string>
+    <string name="link_kind_plays">histórico de reprodução</string>
+    <string name="link_sync_now">Sincronizar agora</string>
+    <string name="link_synced">Tudo o que sincroniza com %1$s foi verificado</string>
+    <string name="link_syncs_note">O equalizador, a normalização e as músicas e artistas ocultos são mantidos iguais enquanto os dois estão conectados: vale a alteração mais recente. O histórico de reprodução também, depois que o compartilhamento for ativado aqui e no computador.</string>
+    <string name="link_share_sources">Compartilhar minhas fontes com %1$s</string>
+    <string name="link_share_sources_detail">Envia os endereços das suas fontes, com qualquer chave contida neles, para %1$s pela conexão criptografada.</string>
+    <string name="link_share_sources_off">Fica desativado até você ativá-lo, aqui e em %1$s, porque qualquer pessoa que tenha um endereço pode usar essa fonte.</string>
+    <string name="link_share_sources_there">Ative também no Aeri em %1$s.</string>
+    <string name="link_share_plays">Compartilhar meu histórico de reprodução com %1$s</string>
+    <string name="link_share_plays_detail">Envia as reproduções do seu histórico para %1$s e recebe as dele, pela conexão criptografada.</string>
+    <string name="link_share_plays_off">Fica desativado até você ativá-lo, aqui e em %1$s, porque é difícil desfazer a união de um histórico com outro.</string>
+    <string name="link_share_plays_there">Ative também no Aeri em %1$s.</string>
+    <string name="link_share_plays_keep_off">A opção Manter histórico de reprodução está desativada, então nada é registrado aqui e nada é recebido.</string>
+    <plurals name="link_share_sources_left_out">
+        <item quantity="one">%1$d fonte neste próprio celular foi deixada de fora.</item>
+        <item quantity="many">%1$d fontes neste próprio celular foram deixadas de fora.</item>
+        <item quantity="other">%1$d fontes neste próprio celular foram deixadas de fora.</item>
+    </plurals>
+    <string name="link_forget">Esquecer</string>
+    <string name="link_not_forgotten">Não foi possível esquecer %1$s definitivamente, então ele voltará na próxima vez que o Aeri iniciar.</string>
+    <string name="link_forget_ask">Esquecer %1$s?</string>
+    <string name="link_forget_body">Este celular não vai se conectar a %1$s até você parear os dois de novo. O que estava sincronizado permanece nos dois. Para tirar o celular da lista do computador, escolha Esquecer lá também.</string>
+
+    <!-- Pairing with a computer. -->
+    <string name="link_pair">Parear um computador</string>
+    <string name="link_pair_do">Parear</string>
+    <string name="link_pairing">Pareando</string>
+    <string name="link_allow_detail">O Aeri procura seu computador na sua rede. O Android pede que você permita isso.</string>
+    <string name="link_looking">Procurando computadores</string>
+    <string name="link_none_found">Nenhum computador encontrado. No Aeri do seu computador, ative Configurações › Conexões › Aeri no seu celular. Redes de convidados costumam manter os dispositivos separados.</string>
+    <string name="link_no_other_found">Nenhum outro computador encontrado.</string>
+    <string name="link_address">Ou digite o endereço dele</string>
+    <string name="link_address_wrong">Isso não é um endereço. Deve ser algo como 192.168.1.20.</string>
+    <string name="link_pair_with">Parear com %1$s</string>
+    <string name="link_type_code">Digite o código que %1$s mostra. Para conseguir um, escolha Mostrar código lá, em Configurações › Conexões.</string>
+    <string name="link_type_code_there">Digite o código que o computador mostra. Para conseguir um, escolha Mostrar código lá, em Configurações › Conexões.</string>
+    <string name="link_code">Código</string>
+    <string name="link_paired">Pareado com %1$s.</string>
+    <string name="link_wrong_code">Esse não é o código.</string>
+    <string name="link_no_code">%1$s não mostra nenhum código, ou ele expirou. Escolha Mostrar código lá.</string>
+    <string name="link_tries">Tentativas demais. Gere um novo código em %1$s.</string>
+    <string name="link_busy">%1$s está com conexões demais agora. Tente novamente em instantes.</string>
+    <string name="link_not_saved">Não foi possível salvar neste celular. Tente novamente.</string>
+    <string name="link_not_paired">Não foi possível parear com %1$s. Tente novamente.</string>
+    <string name="link_no_jam">O Ouvir juntos precisa da música neste celular. Saia do Ouvir juntos para tocar em um computador.</string>
+</resources>

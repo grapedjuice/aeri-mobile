@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Playback: songs kept because they were played -->
+    <string name="grp_played_songs">Músicas tocadas</string>
+    <string name="played_songs">Manter músicas tocadas</string>
+    <string name="played_songs_detail">As músicas que você toca ficam guardadas no celular; por isso, tocar uma de novo não a baixa outra vez. Os downloads continuam tendo prioridade. Guardado agora: %1$s</string>
+    <string name="played_songs_space">Espaço para músicas tocadas</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="size_gb">%1$d GB</string>
+
+    <!-- Settings > Playback: how one song runs into the next -->
+    <string name="grp_between_songs">Entre músicas</string>
+    <string name="between_songs">Fade entre músicas</string>
+    <string name="between_off_detail">As músicas tocam como foram feitas.</string>
+    <string name="between_fade">Fade</string>
+    <string name="between_fade_detail">O volume cai no final de cada música e sobe no início da próxima. Álbuns tocados em ordem seguem sem alteração.</string>
+    <string name="between_crossfade">Crossfade</string>
+    <string name="between_crossfade_detail">O final de cada música se mistura ao início da próxima. Álbuns tocados em ordem seguem sem alteração. Desativado durante o Ouvir juntos.</string>
+    <string name="fade_length">Duração</string>
+    <string name="fade_secs">%1$d s</string>
+    <string name="fade_style">Estilo</string>
+    <string name="fade_style_detail">Suave começa e termina de forma mais gradual.</string>
+    <string name="fade_linear">Linear</string>
+    <string name="fade_smooth">Suave</string>
+    <string name="crossfade_skips">Crossfade ao pular</string>
+    <string name="crossfade_skips_detail">Também faz fade para a próxima música ao pular. Voltar ou escolher uma música ainda troca na hora.</string>
+    <string name="gapless">Reprodução sem intervalos</string>
+    <string name="gapless_detail">Toca músicas seguidas sem pausa entre elas, para álbuns e apresentações ao vivo que fluem sem interrupção.</string>
+
+    <!-- Settings > Playback: parts of music videos that are not music -->
+    <string name="grp_music_videos">Videoclipes</string>
+    <string name="skip_parts">Pular trechos sem música</string>
+    <string name="skip_parts_detail">Pula falas, esquetes e trechos de patrocínio em videoclipes, conforme marcado pela comunidade do SponsorBlock. Músicas de álbum não têm esses trechos.</string>
+    <string name="toast_part_skipped">Trecho sem música pulado</string>
+
+    <!-- Settings > Playback: headphones coming and going -->
+    <string name="grp_unplug">Fones de ouvido e alto-falantes</string>
+    <string name="pause_unplugged">Pausar ao desconectar</string>
+    <string name="pause_unplugged_detail">A música para quando os fones de ouvido são removidos ou um dispositivo Bluetooth se desconecta, em vez de continuar tocando no alto-falante.</string>
+    <string name="resume_plugged">Retomar ao conectar</string>
+    <string name="resume_plugged_detail">A música que parou dessa forma volta a tocar quando os fones de ouvido, um alto-falante ou o carro são reconectados em até meia hora. A música que você pausou continua pausada.</string>
+
+    <!-- Song menu > Repeat a part -->
+    <string name="repeat_part">Repetir um trecho</string>
+    <string name="repeat_part_note">Toque em Iniciar aqui onde o trecho começa e em Terminar aqui onde ele termina. Ele toca repetidamente até você interrompê-lo ou outra música tocar.</string>
+    <string name="repeat_part_from">A partir de %1$s. Toque em Terminar aqui onde o trecho termina.</string>
+    <string name="repeat_part_from_to">Repetindo de %1$s a %2$s</string>
+    <string name="repeat_part_start">Iniciar aqui</string>
+    <string name="repeat_part_end">Terminar aqui</string>
+    <string name="repeat_part_stop">Parar</string>
+
+    <!-- A queue with songs the person added was replaced by something else -->
+    <string name="toast_queue_replaced">Sua fila foi substituída</string>
+</resources>

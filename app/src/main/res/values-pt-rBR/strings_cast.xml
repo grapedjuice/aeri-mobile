@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing on speakers and TVs, and the sheet that says where the music plays. -->
+<resources>
+    <string name="play_on">Tocar em</string>
+    <string name="play_on_bluetooth">Fones de ouvido e Bluetooth</string>
+    <string name="cast_devices">Alto-falantes e TVs</string>
+    <string name="cast_looking">Procurando alto-falantes e TVs no seu Wi-Fi.</string>
+    <string name="cast_none">Nenhum alto-falante ou TV encontrado. Eles precisam estar ligados e no mesmo Wi-Fi que este celular.</string>
+    <string name="cast_allow">Permitir acesso à rede local</string>
+    <string name="cast_allow_detail">O Android pede essa permissão antes que alto-falantes e TVs no seu Wi-Fi possam ser encontrados.</string>
+    <string name="cast_connecting">Conectando</string>
+    <string name="cast_volume">Volume do alto-falante</string>
+    <string name="cast_volume_percent">%1$d%%</string>
+    <string name="cast_no_wifi">Conecte-se ao Wi-Fi para tocar em um alto-falante ou TV.</string>
+    <string name="cast_in_jam">O Ouvir juntos está ativado, então a música fica neste celular. Saia do Ouvir juntos para tocar em um alto-falante ou TV.</string>
+    <string name="cast_unreachable">%1$s não respondeu. Verifique se está ligado e no mesmo Wi-Fi que este celular.</string>
+    <string name="cast_not_a_receiver">%1$s não consegue tocar música deste celular.</string>
+    <string name="cast_failed">Não foi possível conectar a %1$s.</string>
+    <string name="cast_lost">%1$s se desconectou. A música está pausada neste celular.</string>
+    <string name="cast_idle">Como nada tocou em %1$s por um tempo, a música voltou para este celular.</string>
+    <string name="cast_no_jam">O Ouvir juntos precisa da música neste celular. Pare de tocar no alto-falante ou na TV primeiro.</string>
+</resources>

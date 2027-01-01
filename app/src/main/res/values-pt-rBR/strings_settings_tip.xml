@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tip at the top of Settings. There is only one at a time, and only when it fits. -->
+<resources>
+    <string name="tip_close">Fechar esta dica</string>
+
+    <string name="tip_battery">A música para sozinha?</string>
+    <!-- "Unrestricted" is what Android calls it on the page the button opens. -->
+    <string name="tip_battery_words">Seu celular limita o Aeri em segundo plano. Em Informações do app, defina o uso da bateria como Sem restrições.</string>
+    <string name="tip_battery_button">Abrir Informações do app</string>
+
+    <string name="tip_data">Usar menos dados móveis?</string>
+    <string name="tip_data_words">Você está usando dados móveis. A Economia de dados escolhe streams menores.</string>
+    <string name="tip_data_button">Ativar Economia de dados</string>
+    <string name="tip_data_done">Economia de dados ativada para dados móveis</string>
+</resources>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bringing playlists in from other services: Settings > Import playlists -->
+    <string name="import_playlists">Importar playlists</string>
+    <!-- On the Library's button for it -->
+    <string name="import_short">Importar</string>
+    <string name="import_detail">Da sua conta do Spotify, de um link do Spotify ou de um arquivo</string>
+    <!-- A service's name, over what can be done with it -->
+    <string name="import_spotify">Spotify</string>
+    <!-- Also the title of the page it opens -->
+    <string name="import_spotify_sign_in">Entrar no Spotify</string>
+    <string name="import_spotify_sign_in_detail">Suas próprias playlists e as Músicas curtidas</string>
+    <string name="import_spotify_yours">Suas playlists do Spotify</string>
+    <string name="import_spotify_yours_detail">As privadas e as Músicas curtidas também</string>
+    <string name="import_spotify_sign_out">Sair do Spotify</string>
+    <!-- Over Spotify's sign-in page, once one of the three was tapped there -->
+    <string name="import_spotify_use_email">Entrar com Google, Facebook ou Apple não funciona aqui. Digite o e-mail da sua conta do Spotify, e o Spotify envia um código.</string>
+    <string name="import_files">Arquivos</string>
+    <string name="import_from_file">Escolher um arquivo</string>
+    <string name="import_from_file_detail">CSV, M3U, um zip deles ou a biblioteca do Apple Music em XML</string>
+    <string name="import_from_spotify">Colar um link do Spotify</string>
+    <string name="import_from_spotify_detail">Qualquer playlist pública, sem precisar entrar na conta</string>
+    <string name="import_files_note">O Exportify, o TuneMyMusic e o Soundiiz salvam suas playlists de outros serviços como arquivos CSV. Arquivos exportados deste aplicativo e do YouTube também funcionam.</string>
+    <string name="import_link_title">Playlist do Spotify</string>
+    <string name="import_link_hint">Link da playlist</string>
+    <string name="import_link_read">Continuar</string>
+
+    <string name="import_reading">Lendo as playlists…</string>
+    <string name="import_reading_spotify">Lendo suas playlists do Spotify</string>
+
+    <!-- Which of the playlists on Spotify to read -->
+    <string name="import_pick">Escolha suas playlists</string>
+    <!-- %1$s is a name -->
+    <string name="import_spotify_as">Sessão iniciada no Spotify como %1$s</string>
+    <string name="import_pick_all">Selecionar todas</string>
+    <string name="import_pick_none">Desmarcar todas</string>
+    <string name="import_pick_empty">Não há playlists nesta conta do Spotify.</string>
+    <string name="import_spotify_sign_in_again">Entrar de novo</string>
+
+    <!-- What to import, and where to -->
+    <string name="import_choose">Playlists para importar</string>
+    <string name="import_whole">Todas as músicas da biblioteca · %1$s</string>
+    <string name="import_to">Salvar em</string>
+    <string name="import_to_account">YouTube Music</string>
+    <string name="import_to_account_detail">Playlists privadas na sua conta</string>
+    <string name="import_to_phone_detail">Só neste aplicativo</string>
+    <string name="import_signed_out">Você não entrou no YouTube Music, então as playlists são salvas neste celular.</string>
+    <string name="import_find">Encontrar as músicas</string>
+    <!-- %1$s is "120 songs", %2$d is minutes -->
+    <string name="import_time">%1$s para procurar. Pode levar cerca de %2$d min. Continua enquanto o aplicativo estiver aberto ou houver música tocando.</string>
+    <string name="import_unread_some">O Spotify não forneceu %1$s, por isso há músicas faltando aqui.</string>
+    <string name="import_unread">O Spotify só forneceu as primeiras 100 músicas desta playlist. Para ter a playlist inteira, salve-a como um arquivo CSV e importe esse arquivo.</string>
+    <plurals name="import_missed">
+        <item quantity="one">O Spotify não forneceu %1$s das playlists.</item>
+        <item quantity="many">O Spotify não forneceu %1$s das playlists.</item>
+        <item quantity="other">O Spotify não forneceu %1$s das playlists.</item>
+    </plurals>
+    <plurals name="import_others">
+        <item quantity="one">%1$s episódio de podcast ou arquivo seu ficou de fora.</item>
+        <item quantity="many">%1$s episódios de podcast ou arquivos seus ficaram de fora.</item>
+        <item quantity="other">%1$s episódios de podcast ou arquivos seus ficaram de fora.</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">%1$s linha não tinha nenhuma música.</item>
+        <item quantity="many">%1$s linhas não tinham nenhuma música.</item>
+        <item quantity="other">%1$s linhas não tinham nenhuma música.</item>
+    </plurals>
+
+    <!-- At work -->
+    <string name="import_searching">Procurando as músicas no YouTube Music</string>
+    <string name="import_checking">Conferindo as que estão em dúvida</string>
+    <string name="import_saving">Salvando suas playlists</string>
+    <string name="import_done_of">%1$s de %2$s</string>
+    <string name="import_stop">Parar</string>
+    <string name="import_go_on">Continuar</string>
+    <string name="import_stopped">Parou. O que foi encontrado até agora é mantido.</string>
+    <string name="import_drop_title">Descartar esta importação?</string>
+    <string name="import_drop_body">O que foi encontrado até agora será perdido. As playlists que já foram salvas continuam.</string>
+    <string name="import_drop">Descartar</string>
+
+    <!-- The songs that aren't certain -->
+    <plurals name="import_to_check">
+        <item quantity="one">%1$s música para conferir</item>
+        <item quantity="many">%1$s músicas para conferir</item>
+        <item quantity="other">%1$s músicas para conferir</item>
+    </plurals>
+    <string name="import_check_detail">Estas podem não ser as mesmas músicas. Toque em uma para escolher outra. As que você não decidir ficam de fora.</string>
+    <string name="import_use_all">Usar todas as sugestões</string>
+    <string name="import_maybe">Talvez: %1$s</string>
+    <string name="import_left_out">Deixada de fora</string>
+    <string name="import_nothing_close">Nada parecido foi encontrado</string>
+    <string name="import_leave_out">Deixar de fora</string>
+    <string name="import_video">Vídeo</string>
+    <plurals name="import_save_songs">
+        <item quantity="one">Salvar %1$s música</item>
+        <item quantity="many">Salvar %1$s músicas</item>
+        <item quantity="other">Salvar %1$s músicas</item>
+    </plurals>
+
+    <!-- Done -->
+    <string name="import_done">Importação concluída</string>
+    <!-- %1$s and %2$s are numbers -->
+    <plurals name="import_found_of">
+        <item quantity="one">%1$s de %2$s música</item>
+        <item quantity="many">%1$s de %2$s músicas</item>
+        <item quantity="other">%1$s de %2$s músicas</item>
+    </plurals>
+    <string name="import_none_found">Nenhuma das músicas dela foi encontrada</string>
+    <string name="import_not_in">Não importadas</string>
+    <string name="import_another">Importar outra</string>
+    <string name="import_unnamed">Playlist importada</string>
+
+    <!-- What went wrong -->
+    <string name="import_error_empty">Esse arquivo está vazio.</string>
+    <string name="import_error_not_text">Este aplicativo não consegue ler esse tipo de arquivo. Escolha um arquivo CSV, M3U ou XML, ou um zip deles.</string>
+    <string name="import_error_no_titles">Não há títulos de músicas nesse arquivo.</string>
+    <string name="import_error_not_songs">Esse arquivo é uma lista de álbuns ou artistas. Escolha um com músicas.</string>
+    <string name="import_error_no_songs">Não há músicas nessa lista.</string>
+    <string name="import_error_backup">Esse é um backup. Use “Restaurar um backup” em Configurações › Backup.</string>
+    <string name="import_error_too_big">Esse arquivo é grande demais.</string>
+    <string name="import_error_unreadable">Não foi possível abrir esse arquivo.</string>
+    <string name="import_error_not_a_link">Esse não é um link de playlist do Spotify.</string>
+    <string name="import_error_not_public">O Spotify não mostra essa playlist para outras pessoas. Se ela for sua, entre no Spotify e escolha-a entre suas playlists. Ou deixe-a pública e tente novamente.</string>
+    <string name="import_error_offline">Não houve resposta. Verifique sua conexão e tente novamente.</string>
+    <string name="import_error_refused">O YouTube Music está recusando as buscas por enquanto. Tente novamente daqui a pouco.</string>
+    <string name="import_error_spotify_signed_out">O Spotify encerrou sua sessão. Entre de novo para continuar.</string>
+    <string name="import_error_spotify_refused">O Spotify não está respondendo como deveria por enquanto. Tente novamente daqui a pouco.</string>
+    <string name="import_error_account">Você não entrou no YouTube Music, ou entrou em uma conta diferente da que iniciou esta importação.</string>
+    <string name="import_error_not_saved">O YouTube Music não salvou a playlist. Verifique na sua biblioteca antes de continuar: ela já pode estar lá.</string>
+    <!-- One of the messages above, and a short code to pass on to whoever makes this app, like "library 403": words of its own that stay as they are -->
+    <string name="import_error_code">%1$s (%2$s)</string>
+
+    <!-- Toasts while another page is open -->
+    <plurals name="toast_import_done">
+        <item quantity="one">Importação concluída: %1$s de %2$s música</item>
+        <item quantity="many">Importação concluída: %1$s de %2$s músicas</item>
+        <item quantity="other">Importação concluída: %1$s de %2$s músicas</item>
+    </plurals>
+    <string name="toast_import_stopped">A importação parou. %1$s</string>
+    <plurals name="toast_import_check">
+        <item quantity="one">Sua importação tem %1$s música para conferir, em Configurações › Importar playlists</item>
+        <item quantity="many">Sua importação tem %1$s músicas para conferir, em Configurações › Importar playlists</item>
+        <item quantity="other">Sua importação tem %1$s músicas para conferir, em Configurações › Importar playlists</item>
+    </plurals>
+
+    <!-- In the Library of someone who is signed in: a playlist that is not on the account. %1$s is "12 songs" -->
+    <string name="phone_playlist_count">Este celular · %1$s</string>
+</resources>

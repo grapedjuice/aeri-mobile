@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hide song and Hide artist, and Settings › Hidden songs and artists. -->
+    <string name="hide_song">Ocultar música</string>
+    <string name="unhide_song">Mostrar música</string>
+    <string name="hide_artist">Ocultar artista</string>
+    <string name="unhide_artist">Mostrar artista</string>
+    <string name="unhide">Mostrar</string>
+    <string name="unhide_name">Mostrar %1$s</string>
+    <string name="toast_hidden">Você ocultou %1$s</string>
+    <string name="toast_unhidden">%1$s voltou a aparecer</string>
+    <string name="set_hidden">Músicas e artistas ocultos</string>
+    <string name="set_hidden_detail">Nada está oculto</string>
+    <string name="hidden_artists">Artistas ocultos</string>
+    <string name="hidden_artists_none">Nenhum artista oculto. Para ocultar um, use Ocultar artista na página dele ou no menu de uma música.</string>
+    <string name="hidden_songs">Músicas ocultas</string>
+    <string name="hidden_songs_none">Nenhuma música oculta. Para ocultar uma, use Ocultar música no menu dela.</string>
+    <string name="hidden_note">A reprodução pula músicas ocultas, e a rádio e a reprodução automática as deixam de fora. As músicas de um artista oculto também ficam de fora das listas e da busca, mas não na página do próprio artista. Uma música oculta ainda toca se você tocar nela.</string>
+</resources>

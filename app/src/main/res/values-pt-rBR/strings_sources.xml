@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Sources: audio sources of the user's own. Only a source's name and host are ever shown, never its address. -->
+    <string name="sources">Fontes</string>
+    <string name="sources_none">Adicione uma fonte de áudio sua, e as músicas tocam dela quando ela as tiver. O Aeri não oferece nenhuma fonte.</string>
+    <string name="sources_row_none">Toque músicas das suas fontes de áudio</string>
+    <string name="sources_row_off">Todas desligadas</string>
+    <!-- Sources a backup brought back without their address. In the first, %1$s is their names. -->
+    <string name="sources_row_waiting">Endereço necessário: %1$s</string>
+    <string name="sources_waiting">Endereço necessário</string>
+    <string name="sources_waiting_note">Seu backup deixou esses endereços de fora, pois eles podem conter uma chave privada. Digite um novamente e essa fonte volta com as configurações dela.</string>
+    <string name="sources_address_of">Endereço de %1$s</string>
+    <string name="sources_remove_name">Remover %1$s</string>
+    <string name="sources_order">Consultadas nesta ordem, antes do YouTube Music. As mudanças valem a partir da próxima música.</string>
+    <string name="sources_use">Downloads e dados móveis</string>
+    <string name="sources_download">Baixar das fontes</string>
+    <string name="sources_download_detail">As músicas que você baixa vêm das suas fontes quando elas as têm. O arquivo original é mantido. Arquivos sem perda podem ter dez vezes o tamanho ou mais.</string>
+    <string name="sources_mobile">Usar fontes nos dados móveis</string>
+    <string name="sources_mobile_detail">Quando desativado, as músicas vêm do YouTube Music em qualquer conexão que consuma dados.</string>
+    <string name="sources_add">Adicionar uma fonte</string>
+    <string name="sources_address">Endereço da fonte</string>
+    <string name="sources_add_button">Adicionar</string>
+    <string name="sources_add_note">O endereço fica guardado criptografado neste celular, com uma chave do Android Keystore.</string>
+    <string name="sources_checking">Verificando…</string>
+    <string name="sources_confirm">Adicionar esta fonte?</string>
+    <string name="sources_confirm_body">%1$s (%2$s) vai receber o título e o artista das músicas que você toca e das próximas, e das que você baixar se ativar Baixar das fontes, e pode ver seu endereço IP. O Aeri não oferece nem verifica fontes. Adicione só as que você confia e tem o direito de usar.</string>
+    <string name="sources_confirm_do">Adicionar fonte</string>
+    <string name="sources_added">%1$s (%2$s) adicionada.</string>
+    <string name="sources_removed">%1$s removida</string>
+    <string name="sources_not_saved">Não foi possível salvar suas fontes. Tente novamente.</string>
+    <string name="sources_bad_address">Esse não é um endereço que uma fonte possa ter.</string>
+    <string name="sources_insecure">Use um endereço https://. http:// simples só funciona neste celular ou na rede de casa.</string>
+    <string name="sources_unreachable">Não foi possível conectar a esse endereço. Ele pode estar fora do ar, ou bloqueado pela sua rede ou provedor de internet.</string>
+    <string name="sources_not_one">Esse endereço não respondeu como uma fonte responde.</string>
+    <string name="sources_no_search">Essa fonte não consegue buscar músicas, então não pode ser usada.</string>
+    <string name="sources_declined">Esta fonte não aceita pedidos do Aeri.</string>
+    <string name="sources_already">Essa fonte já está na sua lista.</string>
+    <string name="sources_needs_network">Esta fonte está na sua rede de casa. Permita o acesso à sua rede local para usá-la.</string>
+    <string name="sources_allow_network">Permitir acesso à rede local</string>
+    <string name="sources_allow_network_detail">O Android pede essa permissão antes que uma fonte na sua rede de casa possa ser usada.</string>
+    <string name="sources_up">Mover para cima</string>
+    <string name="sources_down">Mover para baixo</string>
+    <string name="sources_options">Opções de %1$s</string>
+    <string name="sources_allow_downloads">Permitir downloads</string>
+    <string name="sources_allow_downloads_detail">As músicas que você baixa podem vir dela, se a fonte permitir e se Baixar das fontes estiver ativado.</string>
+    <string name="sources_test">Testar</string>
+    <string name="sources_test_detail">Pede uma música à fonte, como quando você toca uma.</string>
+    <string name="sources_answered">Esta fonte respondeu.</string>
+
+    <!-- A song's info while it plays: what its audio is and where it comes from. -->
+    <string name="sound_label">Áudio</string>
+    <string name="sound_bits">%1$d bits</string>
+    <string name="sound_kbps">%1$d kbps</string>
+    <string name="sound_khz">%1$s kHz</string>
+    <string name="sound_from">De %1$s</string>
+    <string name="sound_stream">Stream do YouTube Music</string>
+    <string name="sound_premium">Stream Premium</string>
+    <string name="sound_downloaded">Baixado</string>
+</resources>

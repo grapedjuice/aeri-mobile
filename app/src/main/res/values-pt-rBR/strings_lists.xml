@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Filters and language › Lists. -->
+    <string name="grp_lists">Listas</string>
+    <string name="play_songs">Tocar músicas, não videoclipes</string>
+    <string name="play_songs_detail">Um videoclipe toca como a gravação do álbum, quando existe, sem introduções e esquetes.</string>
+    <string name="hide_videos">Ocultar videoclipes</string>
+    <string name="hide_videos_detail">Listas, busca e rádio só têm músicas. Sua biblioteca e suas próprias playlists mantêm os seus.</string>
+    <string name="hide_shorts">Ocultar “Ouvidas no Shorts”</string>
+    <string name="hide_shorts_detail">Deixa essa seção de fora do Início.</string>
+    <string name="dim_disliked">Atenuar músicas não curtidas</string>
+    <string name="dim_disliked_detail">Mostra as músicas não curtidas em cores suaves.</string>
+    <!-- An album or playlist whose every song is left out by those switches. -->
+    <string name="all_left_out">Configurações › Filtros e idioma deixa de fora todas as músicas daqui.</string>
+</resources>

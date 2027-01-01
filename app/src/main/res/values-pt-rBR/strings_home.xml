@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The big cards at the top of Home. -->
+    <string name="quick_pick">Escolha rápida</string>
+    <string name="picked_for_you">Escolhido para você</string>
+    <!-- Beside "Quick pick": the part of the day it is. -->
+    <string name="for_morning">Para esta manhã</string>
+    <string name="for_afternoon">Para esta tarde</string>
+    <string name="for_evening">Para esta noite</string>
+    <string name="for_night">Para hoje à noite</string>
+    <string name="artists_you_follow">Artistas que você segue</string>
+    <!-- Rows the app makes from the listening history. -->
+    <string name="forgotten_favorites">Favoritas esquecidas</string>
+    <string name="forgotten_favorites_detail">Músicas que você tocou muito, mas não no último mês.</string>
+    <string name="forgotten_favorites_none">Músicas que você tocava muito aparecem aqui quando você passa um mês sem tocá-las.</string>
+    <string name="from_your_artists">Mais dos artistas que você ouve</string>
+    <!-- The first three songs of the charts. -->
+    <string name="top_songs_week">Mais tocadas da semana</string>
+    <!-- Pinning to the speed dial. -->
+    <string name="pin_dial">Fixar em Ouvir novamente</string>
+    <string name="unpin_dial">Desafixar de Ouvir novamente</string>
+    <string name="toast_pinned">%s está em Ouvir novamente</string>
+    <string name="toast_unpinned">%s saiu de Ouvir novamente</string>
+    <string name="toast_dial_full">Sua lista Ouvir novamente está cheia. Desafixe algo primeiro.</string>
+    <!-- What pulling Home down does, as an action for a screen reader. -->
+    <string name="home_refresh">Atualizar o Início</string>
+
+    <!-- Hiding and moving Home's sections. -->
+    <string name="home_sections">Seções do Início</string>
+    <string name="home_sections_detail">Ocultar seções ou alterar a ordem delas</string>
+    <string name="arrange_home">Organizar o Início</string>
+    <string name="arrange_hint">Arraste para mover. Toque no sinal de menos para ocultar.</string>
+    <!-- The round buttons and the grip, as a screen reader says them: "Hide Speed dial", "Speed dial, 2 of 9". -->
+    <string name="arrange_hide">Ocultar %s</string>
+    <string name="arrange_show">Mostrar %s</string>
+    <string name="arrange_place">%1$s, %2$d de %3$d</string>
+    <string name="move_up">Mover para cima</string>
+    <string name="move_down">Mover para baixo</string>
+    <string name="sections_hidden">Ocultas</string>
+    <string name="sections_none">O Início ainda não carregou.</string>
+    <string name="sections_all_hidden">Tudo no Início está oculto.</string>
+    <string name="sections_note">Você também pode tocar e segurar um título no Início. O YouTube Music muda suas seções de um dia para o outro: uma seção oculta continua oculta quando reaparece.</string>
+    <string name="sections_reset">Redefinir o Início</string>
+    <string name="sections_reset_detail">Mostra todas as seções, na ordem habitual. O que você fixou continua.</string>
+    <string name="toast_sections_reset">O Início voltou a ser como era</string>
+</resources>

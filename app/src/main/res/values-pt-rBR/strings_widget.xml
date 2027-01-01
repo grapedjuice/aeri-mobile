@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_strip">Player</string>
+    <string name="widget_strip_detail">A música com a capa, Tocar e Próxima</string>
+    <string name="widget_card">Player, grande</string>
+    <string name="widget_card_detail">Uma capa maior, com Curtir, Anterior, Tocar e Próxima</string>
+    <string name="widget_nothing">Nada tocando ainda</string>
+    <string name="widget_nothing_detail">Toque para abrir o Aeri</string>
+    <!-- What the widget picker shows in a song's place. -->
+    <string name="widget_sample_title">Título da música</string>
+    <string name="widget_sample_artist">Artista</string>
+    <string name="widget_sample_album">Álbum</string>
+    <!-- The Quick Settings tile, as screen readers say it. -->
+    <string name="tile_playing">Tocando</string>
+    <string name="tile_paused">Pausado</string>
+</resources>

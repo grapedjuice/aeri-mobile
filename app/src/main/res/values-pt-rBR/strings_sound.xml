@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ImpliedQuantity: these words stand under a number that is drawn on its own. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Settings > Equalizer, and Settings > Speed and effects -->
+    <string name="set_sound">Som</string>
+    <string name="set_speed_detail">Velocidade, transposição, reverb</string>
+    <string name="reverb">Reverb</string>
+    <string name="reverb_detail">As músicas soam como se fossem tocadas em um cômodo ou um salão. Só você ouve: os downloads não recebem isso.</string>
+    <string name="less_reverb">Menos reverb</string>
+    <string name="more_reverb">Mais reverb</string>
+    <string name="room_room">Cômodo</string>
+    <string name="room_hall">Salão</string>
+    <string name="room_big_hall">Salão grande</string>
+    <string name="percent">%1$d%%</string>
+    <string name="grp_headphones">Fones de ouvido</string>
+    <string name="crossfeed">Crossfeed de fones</string>
+    <string name="crossfeed_detail">Deixa cada ouvido ouvir um pouco do grave do outro lado, como em caixas à frente, para músicas panadas forte de um lado serem mais confortáveis nos fones.</string>
+    <string name="crossfeed_light">Leve</string>
+    <string name="crossfeed_medium">Médio</string>
+    <string name="crossfeed_strong">Forte</string>
+    <string name="mono_audio">Áudio mono</string>
+    <string name="mono_audio_detail">Toca os dois canais em cada ouvido: para um fone só, ou audição em um ouvido.</string>
+    <string name="balance">Balanço</string>
+    <string name="balance_detail">Move o som para o ouvido esquerdo ou direito. O volume geral continua o mesmo.</string>
+    <string name="balance_center">Centro</string>
+    <string name="balance_left">Esquerda %1$d%%</string>
+    <string name="balance_right">Direita %1$d%%</string>
+    <string name="more_left">Mais para a esquerda</string>
+    <string name="more_right">Mais para a direita</string>
+
+    <!-- Settings > Equalizer > Headphone presets -->
+    <string name="headphone_presets">Predefinições de fones de ouvido</string>
+    <string name="headphone_presets_detail">Ajusta as bandas para deixar o som do seu modelo mais equilibrado</string>
+    <string name="search_headphones">Buscar fones de ouvido</string>
+    <string name="headphones_unreachable">Não foi possível obter a lista</string>
+    <string name="headphones_unreachable_line">Verifique sua conexão e tente novamente.</string>
+    <string name="headphones_count">%1$s fones de ouvido. Busque o seu.</string>
+    <string name="headphones_none">Nenhum fone de ouvido com esse nome.</string>
+    <string name="connected_now">Conectados agora</string>
+    <string name="measured_by">Medido por %1$s</string>
+    <string name="headphones_fetching">Obtendo a curva…</string>
+    <string name="headphones_no_curve">Não foi possível obter a curva desse modelo</string>
+    <string name="headphones_set">Equalizador ajustado para %1$s</string>
+    <string name="headphones_note">As curvas vêm do AutoEq, que as calcula a partir de medições publicadas. Um modelo pode aparecer mais de uma vez: cada entrada é uma medição diferente.</string>
+
+    <!-- Settings > Equalizer > Your presets -->
+    <string name="grp_own_presets">Suas predefinições</string>
+    <string name="save_preset">Salvar como predefinição</string>
+    <string name="save_preset_detail">Guarde as bandas como estão agora com um nome</string>
+    <string name="preset_name">Nome da predefinição</string>
+    <string name="preset_saved">Predefinição %1$s salva</string>
+    <string name="rename_preset">Renomear predefinição</string>
+    <string name="preset_name_taken">Outra predefinição já tem esse nome</string>
+    <string name="preset_more">Opções de %1$s</string>
+    <string name="copy_as_text">Copiar como texto</string>
+    <string name="delete_preset">Excluir</string>
+    <string name="preset_copied">Predefinição copiada</string>
+    <string name="preset_deleted">Predefinição %1$s excluída</string>
+    <string name="paste_preset">Adicionar da área de transferência</string>
+    <string name="paste_preset_detail">Uma predefinição copiada como texto, ou linhas de GraphicEQ e de filtros de outro equalizador</string>
+    <string name="paste_preset_none">Não há nenhuma predefinição no que você copiou</string>
+
+    <!-- A song's info: what normalization does to it. %1$s is a number of decibels. -->
+    <string name="turned_up">Aumentado em %1$s dB</string>
+    <string name="turned_down">Reduzido em %1$s dB</string>
+    <string name="loudness_level">Já está no nível</string>
+    <string name="loudness_unknown">Sem informação de volume do YouTube, então toca como está</string>
+
+    <!-- Songs remembered with a sound of their own -->
+    <string name="grp_song_sounds">Músicas</string>
+    <string name="own_sound">Tem som próprio</string>
+    <string name="remember_song">Lembrar para esta música</string>
+    <string name="remember_song_detail">“%1$s” mantém esta velocidade, este tom, este reverb e este equalizador</string>
+    <string name="remembered_songs">Músicas lembradas</string>
+    <string name="remembered_songs_detail">Músicas com velocidade, reverb ou equalizador próprios</string>
+    <string name="remembered_songs_none">Ative “Lembrar para esta música” enquanto uma toca, no painel de velocidade e efeitos ou na página do equalizador.</string>
+    <plurals name="songs_remembered">
+        <item quantity="one">%1$d música</item>
+        <item quantity="many">%1$d músicas</item>
+        <item quantity="other">%1$d músicas</item>
+    </plurals>
+    <plurals name="song_sounds_forgotten" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Som de %1$d música esquecido</item>
+        <item quantity="many">Som de %1$d músicas esquecido</item>
+        <item quantity="other">Som de %1$d músicas esquecido</item>
+    </plurals>
+    <string name="forget_song">Esquecer %1$s</string>
+    <string name="forget_all">Esquecer tudo</string>
+    <string name="forget_all_ask">Todas as músicas lembradas voltam ao seu som de sempre.</string>
+    <string name="reverb_amount">Reverb %1$d%%</string>
+    <string name="sound_plain">Sem efeitos</string>
+
+    <!-- One-tap sounds, on the speed sheet -->
+    <string name="slowed_reverb">Slowed + reverb</string>
+    <string name="sped_up">Sped up</string>
+    <string name="night">Noite</string>
+    <string name="night_detail">As partes mais altas são reduzidas e há menos graves, para ouvir sem acordar ninguém</string>
+
+    <!-- The equalizer kept for an output: the phone's speaker, wired headphones, a Bluetooth device. %1$s is its name. -->
+    <string name="grp_outputs">Alto-falante e fones de ouvido</string>
+    <string name="output_speaker">Alto-falante do celular</string>
+    <string name="output_wired">Fones com fio</string>
+    <string name="keep_for_output">Manter para esta saída</string>
+    <string name="keep_for_output_detail">%1$s: a música sempre toca com este equalizador nessa saída</string>
+    <string name="keep_for_output_song">%1$s: todas as músicas, exceto esta, que tem um equalizador próprio</string>
+    <string name="equalizer_off">Equalizador desativado</string>
+    <string name="output_forgotten">Equalizador de %1$s esquecido</string>
+
+    <!-- The sleep timer's sheet: how it ends -->
+    <string name="sleep_finish">Terminar a música</string>
+    <string name="sleep_finish_detail">Quando os minutos acabam, a música continua até o fim</string>
+    <string name="sleep_fade">Fade de saída</string>
+    <string name="sleep_fade_detail">A música vai ficando mais baixa nos últimos 20 segundos</string>
+</resources>

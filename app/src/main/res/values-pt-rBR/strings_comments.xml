@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A song's comments, from Now Playing. -->
+    <string name="comments">Comentários</string>
+    <string name="comments_top">Principais</string>
+    <string name="comments_newest">Mais recentes</string>
+    <string name="comments_failed">Não foi possível carregar os comentários.</string>
+    <string name="comments_off">O YouTube não permite comentários aqui</string>
+    <string name="comments_none">Ainda não há comentários</string>
+    <string name="comments_of_video">Do videoclipe da música</string>
+    <string name="comments_read_more">Ler mais</string>
+    <string name="comments_more_replies">Mostrar mais respostas</string>
+    <string name="comments_replies">Respostas</string>
+    <string name="comments_reply">Responder</string>
+    <!-- Writing one. -->
+    <string name="comments_add">Adicione um comentário…</string>
+    <string name="comments_add_reply">Adicione uma resposta…</string>
+    <string name="comments_replying_to">Respondendo a %s</string>
+    <string name="comments_reply_cancel">Cancelar resposta</string>
+    <string name="comments_send">Enviar comentário</string>
+    <string name="comments_send_reply">Enviar resposta</string>
+    <string name="comments_sign_in">Entre para comentar</string>
+    <string name="comments_cant">Você não pode comentar aqui</string>
+    <string name="comments_again">O YouTube não carregou os comentários com a sua conta. Tente novamente</string>
+    <string name="comments_posted">Comentário publicado</string>
+    <string name="comments_reply_posted">Resposta publicada</string>
+    <string name="comments_held">O YouTube recebeu seu comentário, mas ainda não o está exibindo.</string>
+    <string name="comments_post_failed">Não foi possível publicar seu comentário. Seu texto ainda está aqui.</string>
+    <string name="comments_reply_failed">Não foi possível publicar sua resposta. Seu texto ainda está aqui.</string>
+    <string name="comments_unsure">O YouTube não respondeu. Verifique se foi publicado antes de enviar de novo.</string>
+    <string name="comments_like">Curtir</string>
+    <string name="comments_like_failed">Não foi possível alterar essa curtida.</string>
+    <string name="comments_sign_in_like">Entre para curtir comentários</string>
+    <plurals name="n_replies">
+        <item quantity="one">%s resposta</item>
+        <item quantity="many">%s respostas</item>
+        <item quantity="other">%s respostas</item>
+    </plurals>
+    <plurals name="comments_likes">
+        <item quantity="one">%s curtida</item>
+        <item quantity="many">%s curtidas</item>
+        <item quantity="other">%s curtidas</item>
+    </plurals>
+    <string name="comments_hearted">Curtido pelo canal</string>
+    <string name="comments_by_channel">o canal</string>
+</resources>

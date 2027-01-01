@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Over the songs of a playlist, album or Liked songs: finding, sorting, picking several. -->
+    <string name="find_in_playlist">Buscar nesta playlist</string>
+    <string name="find_in_album">Buscar neste álbum</string>
+    <string name="find_in_podcast">Buscar neste podcast</string>
+    <!-- What was typed there matches none of its songs or episodes. -->
+    <string name="no_match_playlist">Nada nesta playlist corresponde à busca.</string>
+    <string name="no_match_album">Nada neste álbum corresponde à busca.</string>
+    <string name="no_match_podcast">Nada neste podcast corresponde à busca.</string>
+    <string name="sort_added">Data de adição</string>
+    <string name="sort_album_order">Ordem do álbum</string>
+    <string name="sort_list_order">Ordem da lista</string>
+    <string name="sort_reversed">Ordem invertida</string>
+    <string name="sort_title">Título</string>
+    <string name="sort_artist">Artista</string>
+    <string name="sort_album">Álbum</string>
+    <string name="sort_length">Duração</string>
+    <string name="go_to_playing">Ir para a música que está tocando</string>
+    <string name="select_songs">Selecionar itens</string>
+    <string name="select">Selecionar</string>
+    <string name="select_all">Tudo</string>
+    <string name="select_none">Nada</string>
+    <string name="pick_queue">Fila</string>
+    <string name="stop_selecting">Concluir seleção</string>
+    <plurals name="n_selected">
+        <item quantity="one">%1$d selecionado</item>
+        <item quantity="many">%1$d selecionados</item>
+        <item quantity="other">%1$d selecionados</item>
+    </plurals>
+    <plurals name="toast_n_removed">
+        <item quantity="one">%1$d música removida de %2$s</item>
+        <item quantity="many">%1$d músicas removidas de %2$s</item>
+        <item quantity="other">%1$d músicas removidas de %2$s</item>
+    </plurals>
+    <plurals name="remove_n_downloads_body">
+        <item quantity="one">%1$d música será removida deste celular. Ela ainda toca online.</item>
+        <item quantity="many">%1$d músicas serão removidas deste celular. Elas ainda tocam online.</item>
+        <item quantity="other">%1$d músicas serão removidas deste celular. Elas ainda tocam online.</item>
+    </plurals>
+
+    <!-- Adding songs to playlists. -->
+    <plurals name="add_n_songs_title">
+        <item quantity="one">Adicionar %1$d música à playlist</item>
+        <item quantity="many">Adicionar %1$d músicas à playlist</item>
+        <item quantity="other">Adicionar %1$d músicas à playlist</item>
+    </plurals>
+    <plurals name="add_to_n_playlists">
+        <item quantity="one">Adicionar a %1$d playlist</item>
+        <item quantity="many">Adicionar a %1$d playlists</item>
+        <item quantity="other">Adicionar a %1$d playlists</item>
+    </plurals>
+    <string name="pick_playlist">Escolher %1$s também</string>
+    <plurals name="toast_n_added">
+        <item quantity="one">%1$d música adicionada a %2$s</item>
+        <item quantity="many">%1$d músicas adicionadas a %2$s</item>
+        <item quantity="other">%1$d músicas adicionadas a %2$s</item>
+    </plurals>
+    <plurals name="toast_added_to_playlists">
+        <item quantity="one">Adicionado a %1$d playlist</item>
+        <item quantity="many">Adicionado a %1$d playlists</item>
+        <item quantity="other">Adicionado a %1$d playlists</item>
+    </plurals>
+    <string name="toast_all_in_playlists">Já estão nessas playlists</string>
+    <string name="save_queue">Salvar como playlist</string>
+    <string name="save_queue_title">Salvar a fila como playlist</string>
+</resources>

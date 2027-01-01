@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Backup -->
+    <string name="grp_backup">Backup</string>
+    <string name="set_backup_detail">Salvar, restaurar ou fazer backup toda semana</string>
+    <string name="backup_save">Salvar um backup</string>
+    <string name="backup_save_detail">Um arquivo com suas configurações, playlists, músicas curtidas, histórico e fontes</string>
+    <string name="backup_restore">Restaurar um backup</string>
+    <string name="backup_restore_detail">Você vê o que há no arquivo antes que qualquer coisa mude</string>
+    <string name="backup_undo">Desfazer a última restauração</string>
+    <string name="backup_undo_detail">Volta ao estado em que este celular estava em %1$s. Tudo o que você mudou desde então se perde.</string>
+    <string name="backup_undo_title">Desfazer a restauração?</string>
+    <string name="backup_undo_body">Configurações, playlists, músicas curtidas e histórico voltam a ficar como estavam em %1$s. O que você mudou ou tocou desde então se perde. O aplicativo inicia de novo.</string>
+    <string name="backup_auto">Backup automático</string>
+    <string name="backup_auto_detail">Uma vez por semana, em uma pasta que você escolher. Os cinco mais recentes são mantidos. Os logins nunca são incluídos.</string>
+    <string name="backup_folder">Pasta de backup</string>
+    <string name="backup_change_folder">Alterar pasta</string>
+    <string name="backup_now">Fazer backup agora</string>
+    <string name="backup_last">Último backup: %1$s</string>
+    <string name="backup_none_yet">Nenhum backup ainda</string>
+    <string name="backup_auto_failed">O último backup não funcionou. %1$s</string>
+
+    <!-- The sheet before a backup is saved -->
+    <string name="backup_what">Inclui suas configurações, predefinições do equalizador, playlists e músicas curtidas guardadas neste celular, músicas e artistas ocultos, histórico de reprodução e suas fontes. Downloads e sua biblioteca do YouTube Music ficam de fora.</string>
+    <string name="backup_sign_ins">Incluir logins e endereços privados</string>
+    <string name="backup_sign_ins_detail">Seus logins do Google, do Last.fm e do ListenBrainz, e os endereços completos das suas fontes</string>
+    <string name="backup_sign_ins_warning">Qualquer pessoa que obtiver este arquivo pode usar suas contas. O arquivo não é protegido, então guarde-o em um lugar que só você possa abrir.</string>
+    <string name="backup_choose_place">Escolher onde salvar</string>
+
+    <!-- The sheet before a backup is restored -->
+    <string name="restore_title">Restaurar este backup?</string>
+    <string name="restore_made">Feito em %1$s com o Aeri %2$s</string>
+    <string name="restore_body">Suas configurações, músicas curtidas e playlists deste celular são substituídas pelas do backup. O histórico de reprodução é somado ao que já existe. O aplicativo inicia de novo, e você pode desfazer isso por uma semana.</string>
+    <string name="restore_signs_in">O backup tem logins: este celular vai usar as contas que estão nele.</string>
+    <string name="restore_adds_sources">Ele adiciona fontes de áudio que poderão ser usadas para tocar músicas: %1$s.</string>
+    <string name="restore_sources">Estas fontes precisam do endereço novamente, pois ele ficou de fora do backup: %1$s. Você pode digitá-lo em Configurações › Fontes.</string>
+    <string name="restore_do">Restaurar</string>
+    <plurals name="backup_liked">
+        <item quantity="one">%1$s música curtida</item>
+        <item quantity="many">%1$s músicas curtidas</item>
+        <item quantity="other">%1$s músicas curtidas</item>
+    </plurals>
+    <plurals name="backup_playlists">
+        <item quantity="one">%1$s playlist</item>
+        <item quantity="many">%1$s playlists</item>
+        <item quantity="other">%1$s playlists</item>
+    </plurals>
+
+    <!-- How it went -->
+    <string name="toast_backup_saved">Backup salvo</string>
+    <string name="toast_restored">Backup restaurado</string>
+    <string name="toast_restored_no_sign_ins">Backup restaurado, mas sem os logins. Entre de novo em Configurações.</string>
+    <string name="toast_restore_undone">A restauração foi desfeita</string>
+    <string name="toast_restore_not_undone">Não é possível desfazer a restauração agora, então nada foi alterado. Libere um pouco de espaço e tente novamente.</string>
+    <string name="toast_restore_half_back">Ainda não está tudo de volta como era. Libere um pouco de espaço e desfaça a restauração de novo.</string>
+    <string name="toast_restore_failed">Não foi possível restaurar o backup. Tudo continua como estava.</string>
+    <string name="backup_not_one">Esse arquivo não é um backup do Aeri.</string>
+    <string name="backup_newer">Esse backup é de uma versão mais recente do Aeri. Atualize o aplicativo e tente novamente.</string>
+    <string name="backup_damaged">Esse backup está danificado, então nada foi alterado.</string>
+    <string name="backup_too_big">Esse arquivo é grande demais para ser um backup.</string>
+    <string name="backup_unreachable">Não foi possível acessar o arquivo ou a pasta. Verifique se ainda está lá e se há espaço.</string>
+    <string name="backup_no_sign_ins">Não foi possível ler seus logins agora. Tente novamente ou deixe-os de fora.</string>
+    <string name="backup_no_picker">Este celular não tem um aplicativo para escolher arquivos.</string>
+</resources>

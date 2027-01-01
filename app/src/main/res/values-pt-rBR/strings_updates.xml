@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Updates (more of its text is in strings.xml). -->
+    <string name="update_wifi_only">Baixar somente no Wi-Fi</string>
+    <string name="update_wifi_only_detail">Os downloads automáticos aguardam o Wi-Fi. Atualizar agora usa qualquer conexão.</string>
+    <string name="update_channel">Canal de atualização</string>
+    <string name="update_channel_detail">O Nightly recebe todas as novas versões alfa. O canal Estável ainda não está disponível.</string>
+    <string name="update_channel_stable">Estável</string>
+    <string name="update_channel_nightly">Nightly</string>
+    <!-- A newer version as a row's title, with one of the lines below under it. -->
+    <string name="update_name">Aeri %1$s</string>
+    <string name="update_out">Uma nova versão está disponível.</string>
+    <string name="update_to_download">Uma nova versão está disponível (%1$s).</string>
+    <!-- How much is here, of how much. -->
+    <string name="update_downloading">Baixando, %1$s de %2$s</string>
+    <string name="update_downloading_unknown">Baixando, %1$s até agora</string>
+    <string name="update_progress">Download da atualização</string>
+    <string name="update_ready">Tudo pronto para instalar. O app fecha durante a instalação.</string>
+    <string name="update_ready_named">A versão %1$s está pronta para instalar.</string>
+    <string name="update_installing">Instalando…</string>
+    <string name="update_confirm">Confirme na janela do Android para continuar.</string>
+    <string name="update_now">Atualizar agora</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_install_title">Instalar agora?</string>
+    <string name="update_install_body">A música para e o app fecha enquanto a atualização é instalada.</string>
+    <string name="whats_new">Novidades</string>
+    <string name="whats_new_in">Novidades em %1$s</string>
+    <string name="skip_version">Pular esta versão</string>
+    <string name="toast_version_skipped">A versão %1$s foi pulada</string>
+
+    <!-- Why an update did not go through. -->
+    <string name="update_problem_offline">O download parou. Verifique sua conexão e tente novamente.</string>
+    <string name="update_problem_download">O download não terminou. Tente novamente.</string>
+    <string name="update_problem_gone">Esta versão não está mais no GitHub.</string>
+    <string name="update_problem_elsewhere">O download foi direcionado para fora do GitHub, então foi interrompido.</string>
+    <string name="update_problem_space">Não há espaço livre suficiente para esta atualização.</string>
+    <string name="update_problem_no_checksum">Esta versão não tem checksum, então o app não pode verificá-la e não vai instalá-la.</string>
+    <string name="update_problem_checksum">O download não corresponde ao checksum da versão, então não será instalado. Tente novamente.</string>
+    <string name="update_problem_damaged">O Android não consegue ler o pacote desta atualização.</string>
+    <string name="update_problem_other_app">Esta atualização é para outro app, então não será instalada.</string>
+    <string name="update_problem_other_key">Esta atualização está assinada com uma chave diferente, então o Android não consegue instalá-la por cima deste app.</string>
+    <string name="update_problem_not_newer">Esta atualização não é mais nova que a versão que você tem.</string>
+    <string name="update_problem_incompatible">Esta atualização não funciona neste celular.</string>
+    <string name="update_problem_blocked">Este celular não permite instalar a atualização.</string>
+    <string name="update_problem_install">O Android não conseguiu instalar a atualização. Tente novamente.</string>
+</resources>

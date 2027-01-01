@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Android Auto lists: the four tabs, then the lists in the Library. -->
+    <string name="car_home">Início</string>
+    <string name="car_library">Biblioteca</string>
+    <string name="car_liked">Músicas curtidas</string>
+    <string name="car_downloads">Downloads</string>
+    <string name="car_recent">Tocadas recentemente</string>
+    <string name="car_playlists">Playlists</string>
+    <string name="car_albums">Álbuns</string>
+    <string name="car_artists">Artistas</string>
+
+    <!-- Above the songs of an artist or a search. -->
+    <string name="car_songs">Músicas</string>
+
+    <!-- The first row of a list of songs: plays them mixed. -->
+    <string name="car_shuffle">Tocar tudo no aleatório</string>
+</resources>

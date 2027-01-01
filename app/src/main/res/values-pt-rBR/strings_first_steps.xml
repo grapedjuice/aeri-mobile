@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first steps: five hints for someone who has just installed the app, each pointing at the real thing. -->
+<resources>
+    <!-- Which hint it is, "2 of 5". -->
+    <string name="step_of">%1$d de %2$d</string>
+    <string name="steps_skip">Pular</string>
+    <!-- For screen readers: the next hint, without doing this one. -->
+    <string name="step_next">Próximo</string>
+    <string name="steps_skipped">Você pode iniciar os primeiros passos de novo em Configurações</string>
+
+    <string name="step_play">Toque alguma coisa</string>
+    <string name="step_play_words">Toque aqui e a música começa.</string>
+    <string name="step_swipe_player">Deslize o mini player</string>
+    <string name="step_swipe_player_words">Para a esquerda, vai para a próxima música; para a direita, volta para a anterior.</string>
+    <string name="step_swipe_song">Deslize uma música para a direita</string>
+    <string name="step_swipe_song_words">Ela toca a seguir.</string>
+    <string name="step_hold">Segure uma música</string>
+    <string name="step_hold_words">O menu dela tem playlists, downloads, compartilhamento e muito mais.</string>
+    <string name="step_lyrics">Abra as letras</string>
+    <string name="step_lyrics_words">Toque no mini player e depois em Letras.</string>
+    <!-- The same hint once Now Playing is open. -->
+    <string name="step_lyrics_words_open">Toque em Letras para cantar junto.</string>
+
+    <!-- Settings › About. -->
+    <string name="steps_again">Primeiros passos</string>
+    <string name="steps_again_detail">Cinco dicas curtas: tocar, deslizar, segurar uma música e ver as letras</string>
+</resources>
