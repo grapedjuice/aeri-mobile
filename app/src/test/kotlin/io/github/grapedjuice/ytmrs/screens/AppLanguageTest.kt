@@ -165,7 +165,7 @@ class AppLanguageTest {
         assertTrue(top(R.string.content_language) < top(R.string.content_country))
     }
 
-    /** The system resources' languages, which are the phone's in these tests unless [PhoneInEnglish] says otherwise. */
+    /** The system resources' languages, which are the phone's in these tests unless [PhoneLanguages.given] says otherwise. */
     private fun systemIn(languages: String) {
         val system = Resources.getSystem()
         val own = Configuration(system.configuration).apply { setLocales(LocaleList.forLanguageTags(languages)) }
@@ -215,29 +215,29 @@ class AppLanguageTest {
         assertNull(pickedLanguage(appLanguages("zh-CN=5"), Locale.forLanguageTag("zh-HK")))
     }
 
-    /** Runs [test] as under an app language of German on a phone in US English (with [PhoneInEnglish]). */
+    /** Runs [test] as under an app language of German on a phone in US English. */
     private fun inGerman(test: () -> Unit) {
         // What an app language does to the process: its default locale and its system resources are that one.
         val before = Locale.getDefault()
         try {
+            PhoneLanguages.given = LocaleList.forLanguageTags("en-US")
             Locale.setDefault(Locale.GERMANY)
             android.applicationLocales = LocaleList.forLanguageTags("de-DE")
             systemIn("de-DE")
             test()
         } finally {
             Locale.setDefault(before)
+            PhoneLanguages.given = null
         }
     }
 
     @Test
-    @Config(shadows = [PhoneInEnglish::class])
     fun whatYouTubeMusicIsAskedForStaysThePhones() = inGerman {
         assertEquals("en", phoneLocale(context).language)
         assertEquals("en", AppModel.get(context).contentPrefs.system().hl)
     }
 
     @Test
-    @Config(shadows = [PhoneInEnglish::class])
     fun theChartsAreThePhonesCountrys() = inGerman {
         val asked = CopyOnWriteArrayList<String>()
         val client = OkHttpClient.Builder().addInterceptor { chain ->
@@ -279,11 +279,16 @@ class AppLanguageTest {
 }
 
 /**
- * A phone in US English whatever the system resources say, as LocaleManager's answer is on a real one;
- * Robolectric's own gives the system resources' languages back.
+ * LocaleManager with the phone's languages a test gives it, apart from the system resources' as on a
+ * real phone; until one is given, Robolectric's own answer, which is theirs. robolectric.properties
+ * puts it in for every test: a shadow only some tests have can stay bound in the ones after them.
  */
 @Implements(value = LocaleManager::class, minSdk = 33)
-class PhoneInEnglish : ShadowLocaleManager() {
+class PhoneLanguages : ShadowLocaleManager() {
     @Implementation
-    override fun getSystemLocales(): LocaleList = LocaleList.forLanguageTags("en-US")
+    override fun getSystemLocales(): LocaleList = given ?: super.getSystemLocales()
+
+    companion object {
+        var given: LocaleList? = null
+    }
 }
