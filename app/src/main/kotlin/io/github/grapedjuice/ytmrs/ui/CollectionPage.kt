@@ -891,7 +891,7 @@ fun durationWords(seconds: Int): String {
 
 @Composable
 fun pluralString(id: Int, count: Int, vararg args: Any): String =
-    androidx.compose.ui.res.pluralStringResource(id, count, *args)
+    if (args.isEmpty()) androidx.compose.ui.res.pluralStringResource(id, count) else androidx.compose.ui.res.pluralStringResource(id, count, *args)
 
 /** Which song is being dragged by its grip, and how far. */
 @androidx.compose.runtime.Stable

@@ -495,9 +495,11 @@ class Ui(
     var cardBusy by mutableStateOf<Target?>(null)
         internal set
 
-    fun string(id: Int, vararg args: Any): String = context.getString(id, *args)
+    // With nothing to fill in, the text is not run as a format: a translation's lone % would throw.
+    fun string(id: Int, vararg args: Any): String = if (args.isEmpty()) context.getString(id) else context.getString(id, *args)
 
-    fun plural(id: Int, count: Int, vararg args: Any): String = context.resources.getQuantityString(id, count, *args)
+    fun plural(id: Int, count: Int, vararg args: Any): String =
+        if (args.isEmpty()) context.resources.getQuantityString(id, count) else context.resources.getQuantityString(id, count, *args)
 }
 
 val LocalUi = staticCompositionLocalOf<Ui> { error("no Ui") }

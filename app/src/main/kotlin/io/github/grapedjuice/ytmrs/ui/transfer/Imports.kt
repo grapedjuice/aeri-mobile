@@ -110,7 +110,7 @@ internal inline fun problemWords(p: ImportProblem, code: String?, string: (Int, 
 }
 
 @Composable
-internal fun problemWords(p: ImportProblem, code: String?): String = problemWords(p, code) { id, args -> stringResource(id, *args) }
+internal fun problemWords(p: ImportProblem, code: String?): String = problemWords(p, code) { id, args -> if (args.isEmpty()) stringResource(id) else stringResource(id, *args) }
 
 internal fun problemText(p: ImportProblem): Int = when (p) {
     ImportProblem.Empty -> R.string.import_error_empty
