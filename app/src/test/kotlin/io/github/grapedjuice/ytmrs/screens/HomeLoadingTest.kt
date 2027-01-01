@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.media3.session.MediaController
 import androidx.test.core.app.ApplicationProvider
 import coil3.ColorImage
 import coil3.ImageLoader
@@ -28,8 +29,11 @@ import io.github.grapedjuice.ytmrs.innertube.ShelfKind
 import io.github.grapedjuice.ytmrs.innertube.Target
 import io.github.grapedjuice.ytmrs.innertube.Thumb
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.player.OwnList
+import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.PlayerController
 import io.github.grapedjuice.ytmrs.player.PlayerState
+import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.Likes
@@ -41,9 +45,11 @@ import io.github.grapedjuice.ytmrs.ui.home.HomeParts
 import io.github.grapedjuice.ytmrs.ui.home.HomePrefs
 import io.github.grapedjuice.ytmrs.ui.home.HomeScreen
 import io.github.grapedjuice.ytmrs.ui.home.SlowDisk
+import io.github.grapedjuice.ytmrs.ui.home.TopSongs
 import io.github.grapedjuice.ytmrs.ui.rememberUi
 import io.github.grapedjuice.ytmrs.ui.uiFont
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -52,6 +58,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadow.api.Shadow
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -77,6 +84,7 @@ class HomeLoadingTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val direct = ProxySelector.getDefault()
     private lateinit var model: AppModel
+    private lateinit var player: PlayerController
 
     /** What Home, and a mood, is answered with, once it is. */
     private var home = CompletableDeferred<HomePage>()
@@ -146,7 +154,7 @@ class HomeLoadingTest {
         // The app asks for Home by itself once it knows who is signed in: not in the middle of a test.
         until("The app did not ask for Home") { field(feed, "job").get(feed) != null }
         model.loadHome()
-        val player = PlayerController(context)
+        player = PlayerController(context)
         screen.mainClock.autoAdvance = false
         screen.show(style) {
             CompositionLocalProvider(LocalUi provides rememberUi(model, player)) { HomeScreen(model, player, PlayerState(), rememberLazyListState()) }
@@ -217,6 +225,29 @@ class HomeLoadingTest {
         val after = screen.drawn()
         same(before, after, tile, tile, tile, 284f)
         picture("home_dial_first_${style.id}", before, after)
+    }
+
+    @Test
+    @Config(shadows = [OfflinePagesTest.RecordingController::class])
+    fun theWeeksTopSongsSayWhichListTheyAre() {
+        // Ahead of the big cards: a row further down is not drawn on a screen this high.
+        open(LookStyle.Aeri, HomeParts.TOP_SONGS, HomeParts.HERO)
+        field(player, "controller").set(player, Shadow.newInstanceOf(MediaController::class.java))
+        val top = field(model.topSongs, "_top").get(model.topSongs)
+        @Suppress("UNCHECKED_CAST")
+        val shown = top as MutableStateFlow<TopSongs>
+        val chart = listOf("Tin Kettle", "Blue Awning", "Late Tram").map { Track(it, it, thumbs = art(it)) }.withIndex().toList()
+        shown.value = TopSongs(chart)
+        come(home, page("Quick picks"))
+        screen.onNodeWithText("Blue Awning").performClick()
+        val source = model.services.queueSettings.source
+        assertEquals(PlaySource(SourceKind.Songs, "Top songs this week", own = OwnList.TopSongsWeek), source.value)
+
+        // A chart goes by its own name.
+        shown.value = TopSongs(chart, Card("Trending 20", "", art("trending"), Target.Playlist("OLAK5uy_made_up"), round = false))
+        settle()
+        screen.onNodeWithText("Blue Awning").performClick()
+        assertEquals(PlaySource(SourceKind.Songs, "Trending 20"), source.value)
     }
 
     @Test

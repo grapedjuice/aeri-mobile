@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Why a song could not be played on a speaker or TV. The car and the phone's media controls show these.
+     %1$s is the speaker's name, unless the note above a text says otherwise. -->
+<resources>
+    <string name="cast_song_could_not_play">%1$s could not play it</string>
+    <!-- %2$s is the speaker's own code for why, such as MEDIA_UNKNOWN. -->
+    <string name="cast_song_could_not_play_code">%1$s could not play it (%2$s)</string>
+    <string name="cast_song_stopped">%1$s stopped without playing it</string>
+    <string name="cast_song_not_played">The song could not be played</string>
+    <string name="cast_song_not_sent">the song could not be sent</string>
+    <!-- The connection to the speaker broke. -->
+    <string name="cast_song_lost">Lost %1$s</string>
+    <!-- The speaker closed the connection. -->
+    <string name="cast_song_hung_up">%1$s hung up</string>
+    <string name="cast_song_stopped_answering">%1$s stopped answering</string>
+    <string name="cast_song_not_connected">Not connected to %1$s</string>
+    <string name="cast_song_no_player">%1$s did not open its media player</string>
+    <!-- %2$s is the speaker's own code for why. -->
+    <string name="cast_song_player_refused">%1$s would not open its media player (%2$s)</string>
+    <!-- %1$s is the name of a request to a TV or speaker, such as SetAVTransportURI. -->
+    <string name="cast_song_refused">%1$s was refused</string>
+    <!-- As above; %2$s is the speaker's error number and its own words for it. -->
+    <string name="cast_song_refused_detail">%1$s was refused (%2$s)</string>
+    <!-- "It" is the speaker; %1$s is a file type, such as audio/webm. -->
+    <string name="cast_song_type">It does not play %1$s</string>
+    <!-- As above; %2$s is the list of file types the speaker says it plays. -->
+    <string name="cast_song_type_listed">It does not play %1$s (it lists %2$s)</string>
+    <string name="cast_song_pieces">this network only lets the song through in pieces</string>
+    <!-- AAC is the name of an audio format. -->
+    <string name="cast_song_no_aac">the song has no AAC file</string>
+    <!-- %1$s is the technical name of the error, such as IOException. -->
+    <string name="cast_song_not_found">the song could not be found (%1$s)</string>
+    <!-- As above. -->
+    <string name="cast_song_not_read">the song could not be read (%1$s)</string>
+</resources>

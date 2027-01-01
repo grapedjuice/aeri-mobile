@@ -113,7 +113,8 @@ enum class ReceiverState {
  * link's own clock; [positionAt] carries it on while the song plays. [volume] is from 0 to 1, or
  * null until the receiver says. ENDED and FAILED are kept until the next load, so whoever watches
  * the status sees them even when it looks late. Once [link] is LOST, [error] says why in English
- * and [problem] says it for the app to put in words.
+ * and [problem] says it for the app to put in words. A FAILED song's [songProblem] does the same;
+ * it is null where [error] is the receiver's or the system's own words.
  */
 data class ReceiverStatus(
     val link: LinkState = LinkState.NEW,
@@ -127,6 +128,7 @@ data class ReceiverStatus(
     val volume: Float? = null,
     val error: String? = null,
     val problem: LinkProblem? = null,
+    val songProblem: SongProblem? = null,
 ) {
     /** The position at [now], moved on from the last report at the playing speed. */
     fun positionAt(now: Long): Long {
@@ -192,4 +194,5 @@ open class CastLinkException(
     message: String,
     cause: Throwable? = null,
     val problem: LinkProblem = LinkProblem.LOST,
-) : IOException(message, cause)
+    override val songProblem: SongProblem? = null,
+) : IOException(message, cause), Explained

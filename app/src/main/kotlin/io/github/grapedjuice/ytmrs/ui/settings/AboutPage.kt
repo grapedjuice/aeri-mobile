@@ -24,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -49,6 +48,7 @@ import io.github.grapedjuice.ytmrs.ui.ShareFiles
 import io.github.grapedjuice.ytmrs.ui.Tab
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.openInBrowser
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -64,7 +64,7 @@ internal val aboutSection = SettingsSection(
     icon = Icons.Info,
     title = R.string.set_about,
     detail = { stringResource(R.string.set_about_detail, BuildConfig.VERSION_NAME) },
-    words = "version license source github first steps",
+    words = R.string.search_words_page_set_about,
 ) { AboutPage(it) }
 
 @Composable
@@ -256,7 +256,7 @@ internal fun logHeader(
 /** The last thing on the page: the app icon, its name and its download count, null while it is counted. */
 @Composable
 internal fun DownloadCounter(downloads: Long?) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberNumberLocale()
     val text = if (downloads == null) {
         stringResource(R.string.counting_downloads)
     } else {

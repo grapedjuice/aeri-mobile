@@ -24,6 +24,14 @@ class LinkStoreTest {
     }
 
     @Test
+    fun `a computer saved without a name is kept as it was before`() {
+        val c = Computer("0123456789abcdef", "Nameless", listOf(LinkAddress("192.168.1.20")))
+        val written = LinkStore.write(listOf(Kept(c, key))).replace("Nameless", "")
+        assertEquals("Computer", read(written).single().computer.name)
+        assertEquals("Computer", read(LinkStore.write(listOf(Kept(c.copy(name = "Computer"), key)))).single().computer.name)
+    }
+
+    @Test
     fun `sharing sources, plays and settings is off unless they were switched on`() {
         val c = Computer("0123456789abcdef", "PC", listOf(LinkAddress("192.168.1.20")))
         val written = LinkStore.write(listOf(Kept(c, key)))

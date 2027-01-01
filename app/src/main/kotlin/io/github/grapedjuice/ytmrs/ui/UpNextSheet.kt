@@ -114,7 +114,7 @@ internal fun ColumnScope.UpNext(ui: Ui, state: PlayerState, queue: QueueView, mo
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.up_next), color = Ytm.text, style = sheetHeading(24, letterSpacing = -0.03f))
-                val from = computer?.let { stringResource(R.string.playing_on_name, it.name) } ?: source?.let { stringResource(R.string.playing_from_name, it.name) }
+                val from = computer?.let { stringResource(R.string.playing_on_name, computerName(it.name)) } ?: source?.let { stringResource(R.string.playing_from_name, sourceName(it)) }
                 val toCome = remember(state.repeatMode, state.computer?.id, state.queueSize, queue, autoplay, jam.guest) { lengthsToCome(state, queue, autoplay, jam.guest) }
                 QueueFrom(ui, state, from, toCome)
             }

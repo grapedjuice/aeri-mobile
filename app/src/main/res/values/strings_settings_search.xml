@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        What people may type in Settings' search to find a setting, besides its name. These words are never
+        shown. Write the words people would type in your language, in lowercase, separated by spaces. Keep
+        product names, and the English words people also type. The number of words doesn't need to match
+        English. These can be done last.
+    -->
+
+    <!-- Account -->
+    <string name="search_words_sign_in">log in login google account youtube</string>
+    <string name="search_words_sign_in_phone_account">log in login google account email address device pick choose</string>
+    <string name="search_words_sign_out">log out logout google account</string>
+    <string name="search_words_grp_channels">channel brand account switch</string>
+
+    <!-- Audio quality -->
+    <string name="search_words_audio_quality">sound bitrate kbps 256 128 high standard premium data saver streaming</string>
+    <string name="search_words_music_premium">youtube account subscription 256 high not detected</string>
+    <string name="search_words_audio_quality_mobile">wifi sound bitrate cellular lte 5g data saver streaming</string>
+    <string name="search_words_normalization">volume loudness even level normal quiet</string>
+
+    <!-- Playback -->
+    <string name="search_words_skip_silence">quiet gaps silent parts trim</string>
+    <string name="search_words_fade_when_pausing">pause resume soft volume</string>
+    <string name="search_words_between_songs">crossfade transition mix blend</string>
+    <string name="search_words_fade_length">seconds duration crossfade fade</string>
+    <string name="search_words_fade_style">linear smooth curve crossfade fade</string>
+    <string name="search_words_crossfade_skips">next previous fade</string>
+    <string name="search_words_gapless">gap pause silence between songs albums</string>
+    <string name="search_words_skip_parts">sponsorblock talking intro outro music videos</string>
+    <string name="search_words_pause_unplugged">headphones bluetooth disconnect earbuds car</string>
+    <string name="search_words_resume_plugged">headphones bluetooth connect earbuds car play</string>
+    <string name="search_words_autoplay">endless radio similar songs queue ends keep playing</string>
+    <string name="search_words_pick_up_queue">sync continue other devices handoff</string>
+    <string name="search_words_resume_on_open">start launch autostart continue</string>
+    <string name="search_words_stop_when_closed">swipe away recent apps quit exit kill background</string>
+    <string name="search_words_skip_on_dislike">thumbs down next track</string>
+    <string name="search_words_shuffle_unplayed_albums">random heard</string>
+    <string name="search_words_smart_shuffle">random spread artists</string>
+    <string name="search_words_notification_buttons">lock screen like repeat radio close media controls</string>
+    <string name="search_words_played_songs">cache data clear delete again</string>
+    <string name="search_words_played_songs_space">cache size limit storage mb gb</string>
+
+    <!-- Sources -->
+    <string name="search_words_sources">audio source add-on address server own files lossless flac alac hi-res order</string>
+    <string name="search_words_sources_add">add-on address url server own files</string>
+    <string name="search_words_sources_download">downloads own files lossless flac</string>
+    <string name="search_words_sources_mobile">cellular data saver</string>
+
+    <!-- Equalizer -->
+    <string name="search_words_equalizer">eq bands bass mids treble frequency tone sound</string>
+    <string name="search_words_eq_preset">equalizer eq bass boost treble vocal rock pop electronic acoustic classical flat</string>
+    <string name="search_words_prevent_clipping">distortion crackle loud limiter equalizer</string>
+    <string name="search_words_save_preset">own equalizer eq bands</string>
+    <string name="search_words_paste_preset">import own preset equalizer eq autoeq text</string>
+    <string name="search_words_keep_for_output">speaker bluetooth wired car headphones equalizer device</string>
+    <string name="search_words_headphone_presets">headphone earbuds model autoeq correction equalizer eq</string>
+    <string name="search_words_night">sound quiet compressor late sleeping loud volume bass</string>
+    <string name="search_words_crossfeed">headphones sound stereo speakers light medium strong</string>
+    <string name="search_words_mono_audio">headphones sound one ear earbud stereo hearing</string>
+    <string name="search_words_balance">headphones sound left right ear hearing</string>
+
+    <!-- Speed and effects -->
+    <string name="search_words_speed_and_effects">sound nightcore slowed tempo pitch reverb</string>
+    <string name="search_words_speed">tempo faster slower playback rate</string>
+    <string name="search_words_transpose">pitch semitones key higher lower</string>
+    <string name="search_words_keep_pitch">speed tempo voice chipmunk</string>
+    <string name="search_words_reverb">room hall echo slowed</string>
+    <string name="search_words_remembered_songs">own speed pitch equalizer per song</string>
+
+    <!-- Lyrics -->
+    <string name="search_words_lyrics_text_size">font bigger smaller lyrics</string>
+    <string name="search_words_lyrics_weight">bold font thickness lyrics</string>
+    <string name="search_words_alignment_label">left center right lyrics</string>
+    <string name="search_words_lyrics_spacing">gap height lyrics</string>
+    <string name="search_words_lyrics_motion">animation spring scroll lyrics</string>
+    <string name="search_words_lyrics_dim_far">fade blur other lines lyrics</string>
+    <string name="search_words_lyrics_hide_controls">buttons full screen lyrics</string>
+    <string name="search_words_word_sync">karaoke syllable word by word lyrics</string>
+    <string name="search_words_global_timing_offset">delay early late sync lyrics</string>
+    <string name="search_words_keep_screen_on">awake sleep display lyrics</string>
+    <string name="search_words_lyrics_np_line">player current lyric karaoke</string>
+    <string name="search_words_translation">translate language lyrics</string>
+    <string name="search_words_translate_into">translation language lyrics</string>
+    <string name="search_words_lyrics_fallback_lang">translation second language lyrics</string>
+    <string name="search_words_lyrics_leave_langs">translation skip keep original language lyrics</string>
+    <string name="search_words_romanization">romaji pinyin latin letters pronunciation japanese korean chinese lyrics</string>
+    <string name="search_words_lyrics_romanized_only">romanization romaji hide original lyrics</string>
+    <string name="search_words_lyrics_sources">provider order lrclib netease unison better lyrics</string>
+
+    <!-- Home sections, and what is hidden -->
+    <string name="search_words_home_sections">arrange order move hide shelves rows layout</string>
+    <string name="search_words_sections_reset">default order shelves home</string>
+    <string name="search_words_set_hidden">block blocked unhide banned songs artists</string>
+
+    <!-- Filters and language -->
+    <string name="search_words_hide_explicit">clean swearing curse kids parental filter</string>
+    <string name="search_words_restricted_mode">mature safe kids parental filter</string>
+    <string name="search_words_play_songs">official audio video version</string>
+    <string name="search_words_hide_videos">filter clips lists</string>
+    <string name="search_words_hide_shorts">filter clips lists tiktok</string>
+    <string name="search_words_dim_disliked">gray thumbs down</string>
+    <string name="search_words_show_podcasts">episodes shows hide</string>
+    <string name="search_words_tell_releases">notification alert follow followed subscribed artists album single</string>
+    <string name="search_words_found_lately">new releases followed artists albums</string>
+    <string name="search_words_app_language">translation translated locale menus buttons words</string>
+    <string name="search_words_content_language">region locale youtube music</string>
+    <string name="search_words_content_country">region location charts youtube music</string>
+    <string name="search_words_youtube_links">share url link music.youtube.com</string>
+
+    <!-- Theme -->
+    <string name="search_words_set_theme">appearance</string>
+    <string name="search_words_look_mode">dark light system black amoled night day</string>
+    <string name="search_words_color_source">accent album art cover wallpaper material you dynamic colors</string>
+    <string name="search_words_color_wallpaper">material you monet dynamic colors accent source</string>
+    <string name="search_words_color_cover">default aeri accent cover dynamic colors source</string>
+    <string name="search_words_color_fixed">pick own red accent colors source</string>
+    <string name="search_words_community_themes">browse gallery store more</string>
+    <string name="search_words_corner_size">appearance rounded square round shape</string>
+    <string name="search_words_text_size">font bigger smaller scale</string>
+    <string name="search_words_grp_background">appearance backdrop soft fade gradient lights blur cover plain wallpaper color</string>
+    <string name="search_words_theme_motion">moving background blurred cover flowing animation</string>
+    <string name="search_words_dim_bright">cover art darker white pictures</string>
+    <string name="search_words_hide_covers">cover art pictures images text only</string>
+    <string name="search_words_player_cover">cover full screen now playing square art big large</string>
+    <string name="search_words_animated_covers">cover moving motion video clips album art</string>
+    <string name="search_words_clips_on_wifi">animated covers clips video wifi mobile data cellular</string>
+
+    <!-- Motion -->
+    <string name="search_words_animation_speed">animations faster slower off</string>
+    <string name="search_words_reduce_motion">animations accessibility less movement</string>
+    <string name="search_words_effects">lite full battery performance lag</string>
+
+    <!-- The computer, and scrobbling -->
+    <string name="search_words_lastfm">scrobble scrobbling lastfm</string>
+    <string name="search_words_listenbrainz">scrobble scrobbling token</string>
+    <string name="search_words_discord_rich_presence">discord rich presence rpc</string>
+    <string name="search_words_discord_show_when_paused">discord rich presence rpc pause</string>
+    <string name="search_words_discord_hide_details">discord rich presence rpc privacy</string>
+    <string name="search_words_discord_reset">discord rich presence rpc restore default</string>
+    <string name="search_words_discord_status_text">discord rich presence rpc status</string>
+    <string name="search_words_discord_app_name">discord rich presence rpc name listening to</string>
+    <string name="search_words_discord_card">discord rich presence rpc card</string>
+    <string name="search_words_discord_show_artwork">discord rich presence rpc cover album art</string>
+    <string name="search_words_discord_badge">discord rich presence rpc icon</string>
+    <string name="search_words_discord_show_timestamps">discord rich presence rpc time progress bar</string>
+    <string name="search_words_discord_link">discord rich presence rpc link url</string>
+    <string name="search_words_discord_show_buttons">discord rich presence rpc buttons links</string>
+    <string name="search_words_discord_button">discord rich presence rpc button</string>
+    <string name="search_words_link_page">aeri link desktop pc mac pair remote control sync forget unpair</string>
+    <string name="search_words_link_pair">aeri link desktop pc mac connect code address</string>
+    <string name="search_words_find_share_settings">aeri link desktop pc sync settings preferences crossfade gapless autoplay</string>
+    <string name="search_words_find_share_sources">aeri link desktop pc sync sources</string>
+    <string name="search_words_find_share_plays">aeri link desktop pc sync listening history plays</string>
+
+    <!-- Storage -->
+    <string name="search_words_downloads_storage">remove delete all downloads space offline</string>
+    <string name="search_words_download_wifi_only">wifi mobile data cellular offline downloads</string>
+    <string name="search_words_download_format">aac opus codec offline downloads</string>
+    <string name="search_words_download_quality">bitrate kbps high standard offline downloads</string>
+    <string name="search_words_download_liked">automatic offline likes downloads</string>
+    <string name="search_words_smart_downloads">automatic offline most played history downloads</string>
+    <string name="search_words_smart_downloads_count">smart downloads number how many</string>
+    <string name="search_words_download_files">export save m4a mp3 folder sd card other player copy downloads</string>
+    <string name="search_words_image_cache">cache clear covers pictures space</string>
+    <string name="search_words_lyrics_cache">cache clear space</string>
+
+    <!-- History and stats, and backups -->
+    <string name="search_words_keep_history">listening private incognito plays track recent searches</string>
+    <string name="search_words_stats">statistics minutes top songs artists recap</string>
+    <string name="search_words_history_data">clear delete listening history</string>
+    <string name="search_words_backup_save">export file settings zip</string>
+    <string name="search_words_backup_sign_ins">accounts tokens passwords export file</string>
+    <string name="search_words_backup_restore">import file settings zip</string>
+    <string name="search_words_backup_undo">back previous settings</string>
+    <string name="search_words_backup_auto">weekly schedule folder</string>
+    <string name="search_words_backup_now">weekly automatic folder</string>
+    <string name="search_words_backup_change_folder">automatic weekly location place</string>
+
+    <!-- Updates -->
+    <string name="search_words_check_for_updates">new version upgrade download install what\'s new skip</string>
+    <string name="search_words_automatic_updates">new version upgrade download</string>
+    <string name="search_words_update_wifi_only">wifi updates mobile data cellular</string>
+    <string name="search_words_update_channel">beta nightly preview test builds channel stable alpha updates</string>
+
+    <!-- About -->
+    <string name="search_words_version">app number build</string>
+    <string name="search_words_license">gpl open source legal</string>
+    <string name="search_words_licenses">third party notices credits copyright gpl apache mit</string>
+    <string name="search_words_source_code">github repository open source</string>
+    <string name="search_words_steps_again">tutorial hints tour help guide learn gestures start show again introduction</string>
+    <string name="search_words_logs_share">log logs bug report crash debug error send</string>
+    <string name="search_words_logs_save">log logs bug report crash debug error file export github</string>
+
+    <!-- Whole pages of Settings: words for everything on the page. -->
+    <string name="search_words_page_set_about">version license source github first steps</string>
+    <string name="search_words_page_set_account">account sign in out google channel</string>
+    <string name="search_words_page_audio_quality">sound playback audio quality high premium 256 data saver mobile data normalization volume</string>
+    <string name="search_words_page_grp_backup">your data backup restore export import file folder weekly</string>
+    <string name="search_words_page_link_page">connections connect aeri link computer desktop pc pair sync remote control</string>
+    <string name="search_words_page_set_connections">connections last.fm lastfm listenbrainz scrobble scrobbling token server connect</string>
+    <string name="search_words_page_set_content">content region explicit restricted hide music videos shorts disliked dim new releases notification follow followed subscribed artists language country region share links youtube copy podcasts podcast episodes shows</string>
+    <string name="search_words_page_discord">discord rich presence rpc status card buttons artwork time</string>
+    <string name="search_words_page_equalizer">sound equalizer bands bass mids treble frequency preset headphone model autoeq clipping headphones crossfeed mono one ear earbud balance left right night quiet compressor output speaker bluetooth wired</string>
+    <string name="search_words_page_set_hidden">hidden songs artists hide unhide block content</string>
+    <string name="search_words_page_set_history">your data listening history plays keep clear private stats statistics recap</string>
+    <string name="search_words_page_home_sections">home sections order move speed dial content</string>
+    <string name="search_words_page_set_lyrics">karaoke romanization translation translate language fallback timing offset word sync sources order better lyrics unison lrclib netease look size weight bold align center right spacing movement animation dim hide controls</string>
+    <string name="search_words_page_set_motion">animation speed reduce motion effects battery</string>
+    <string name="search_words_page_set_playback">sound skip silence fade pause autoplay queue pick up other devices resume open stop music closed swipe away recent apps shuffle unplayed album smart notification lock screen buttons like repeat radio close played songs cache space data clear non-music parts sponsorblock talking intro headphones bluetooth car unplugged plugged in between songs gapless pause crossfade when skipping fade length style linear smooth</string>
+    <string name="search_words_page_nav_listen_together">jam listen together friends room code host guest</string>
+    <string name="search_words_page_import_playlists">your data import playlists spotify apple music csv m3u transfer move file</string>
+    <string name="search_words_page_sources">audio sources source own add-on address server lossless flac alac hi-res download from sources playback</string>
+    <string name="search_words_page_speed_and_effects">sound speed pitch transpose semitones reverb room hall echo remember songs own</string>
+    <string name="search_words_page_set_storage">cache images lyrics clear downloads offline wifi aac opus download quality liked songs smart automatic</string>
+    <string name="search_words_page_set_theme">themes look aeri classic material you monet dynamic color wallpaper liquid glass transparent colors color source mode system light dark black amoled accent album art appearance corner size rounded square text size font background effect lights blur moving motion flowing plain dim bright covers hide covers cover art pictures player cover full screen now playing</string>
+    <string name="search_words_page_grp_updates">version about update updates check automatic download wifi test builds nightly beta preview channel stable alpha skip what\'s new install</string>
+</resources>

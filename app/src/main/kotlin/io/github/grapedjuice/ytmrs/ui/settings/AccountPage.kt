@@ -58,7 +58,7 @@ internal val accountSection = SettingsSection(
     icon = Icons.User,
     title = R.string.set_account,
     detail = { stringResource(R.string.set_account_detail) },
-    words = "account sign in out google channel",
+    words = R.string.search_words_page_set_account,
 ) { AccountPage(it) }
 
 @Composable

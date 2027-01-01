@@ -48,7 +48,7 @@ class Notice private constructor(
     constructor(@StringRes id: Int, vararg args: Any, topic: String? = null, undo: (() -> Unit)? = null) : this(null, id, args, topic, undo)
 
     /** The toast's words. */
-    internal fun words(context: Context): String = text ?: context.getString(id, *args)
+    internal fun words(context: Context): String = text ?: if (args.isEmpty()) context.getString(id) else context.getString(id, *args)
 }
 
 /** What the listener is told when playback stopped by itself. Offline, it starts again by itself. */

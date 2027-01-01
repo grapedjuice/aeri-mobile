@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Thumb
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.Recap
 import io.github.grapedjuice.ytmrs.player.Recaps
@@ -134,7 +135,7 @@ fun RecapPage(year: Int, model: AppModel) {
                     val songs = s.topSongs.map { it.item }
                     val name = stringResource(R.string.recap_playlist, year)
                     Row(Modifier.arrive(arrival, 2).padding(start = 16.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PlayPill(enabled = songs.isNotEmpty()) { ui.player.playAll(songs, PlaySource(SourceKind.Songs, name)) }
+                        PlayPill(enabled = songs.isNotEmpty()) { ui.player.playAll(songs, PlaySource(SourceKind.Songs, name, own = OwnList.Recap, year = year)) }
                         SheetButton(stringResource(R.string.recap_save), filled = false, enabled = songs.isNotEmpty()) { ui.library.createWith(name, songs) { ui.toast(it) } }
                     }
                 }

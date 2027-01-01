@@ -309,6 +309,9 @@ class UpnpTest {
         // Without a UPnP code, what the renderer said instead.
         assertEquals("Play was refused (HTTP 500)", UpnpFault("Play", null, "HTTP 500").message)
         assertEquals("Play was refused", UpnpFault("Play", null, null).message)
+        assertEquals(SongProblem.ActionRefused("Seek", "710, Seek mode not supported"), UpnpFault("Seek", 710, "Seek mode not supported").songProblem)
+        assertEquals(SongProblem.ActionRefused("Play", "HTTP 500"), UpnpFault("Play", null, "HTTP 500").songProblem)
+        assertEquals(SongProblem.ActionRefused("Play", null), UpnpFault("Play", null, null).songProblem)
         assertEquals(
             "SetAVTransportURI was refused (HTTP 400)",
             UpnpFault("SetAVTransportURI", null, (Soap.parse(400, "Bad Request", "SetAVTransportURI") as Soap.Answer.Fault).description).message,

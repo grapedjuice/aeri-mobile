@@ -39,14 +39,18 @@ class SongForm(val offer: CastOffer, val mimeType: String, val choice: FormatCho
                 FormatChoice.AsIs -> plain()
                 FormatChoice.Aac -> aac()?.let { SongForm(it.offer, asIs.mimeType, FormatChoice.Aac) }
                     ?: if (support == FormatSupport.Unknown) plain() else throw why!!
-                is FormatChoice.Unplayable -> throw CastUnavailableException(unplayable(support, choice), why)
+                is FormatChoice.Unplayable -> throw unplayable(support, choice, why)
             }
         }
 
         /** What it listed goes in the message, so a report says what this receiver does play. */
-        private fun unplayable(support: FormatSupport, choice: FormatChoice.Unplayable): String {
+        private fun unplayable(support: FormatSupport, choice: FormatChoice.Unplayable, cause: Throwable?): CastUnavailableException {
             val listed = (support as? FormatSupport.Listed)?.mimeTypes?.sorted()?.take(8)?.joinToString()
-            return "It does not play ${choice.mimeType}" + (listed?.let { " (it lists $it)" } ?: "")
+            return CastUnavailableException(
+                "It does not play ${choice.mimeType}" + (listed?.let { " (it lists $it)" } ?: ""),
+                cause,
+                SongProblem.TypeNotPlayed(choice.mimeType, listed),
+            )
         }
     }
 }

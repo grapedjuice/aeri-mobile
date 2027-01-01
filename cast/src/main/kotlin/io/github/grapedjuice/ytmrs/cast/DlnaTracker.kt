@@ -38,7 +38,13 @@ class DlnaTracker(
     private val startGraceMs: Long = 8_000,
     private val endSlackMs: Long = 5_000,
 ) {
-    data class View(val state: ReceiverState, val positionMs: Long, val durationMs: Long, val error: String? = null)
+    data class View(
+        val state: ReceiverState,
+        val positionMs: Long,
+        val durationMs: Long,
+        val error: String? = null,
+        val songProblem: SongProblem? = null,
+    )
 
     /** Where to seek once the renderer allows it, or -1. */
     var pendingSeekMs: Long = if (startMs > 0) startMs else -1
@@ -103,7 +109,7 @@ class DlnaTracker(
         val waiting = pendingSeekMs.takeIf { it >= 0 }
 
         if (failedStatus && state != "PLAYING") {
-            view = View(ReceiverState.FAILED, view.positionMs, durationMs, "$deviceName could not play it")
+            view = View(ReceiverState.FAILED, view.positionMs, durationMs, "$deviceName could not play it", SongProblem.CouldNotPlay(deviceName))
             return view
         }
         view = when (state) {
@@ -156,7 +162,13 @@ class DlnaTracker(
             }
         }
         playAskedAt < 0 -> View(ReceiverState.PAUSED, view.positionMs, durationMs)
-        at - playAskedAt >= startGraceMs -> View(ReceiverState.FAILED, view.positionMs, durationMs, "$deviceName stopped without playing it")
+        at - playAskedAt >= startGraceMs -> View(
+            ReceiverState.FAILED,
+            view.positionMs,
+            durationMs,
+            "$deviceName stopped without playing it",
+            SongProblem.StoppedWithoutPlaying(deviceName),
+        )
         else -> View(ReceiverState.LOADING, view.positionMs, durationMs)
     }
 

@@ -412,6 +412,8 @@ class FCastLinkTest {
         receiver.send(FCast.PLAYBACK_ERROR, """{"message":"Source error: 503"}""")
         val failed = link.await { it.state == ReceiverState.FAILED }
         assertEquals("Source error: 503", failed.error)
+        // The receiver's own words are shown as they are.
+        assertNull(failed.songProblem)
         receiver.update(FCast.STATE_PLAYING, 1.0, 200.0)
         receiver.send(FCast.PING)
         receiver.next(FCast.PONG)
@@ -509,6 +511,7 @@ class FCastLinkTest {
             fail("Sent to a receiver that hung up")
         } catch (e: CastLinkException) {
             assertEquals("Not connected to Test TV", e.message)
+            assertEquals(SongProblem.NotConnected("Test TV"), e.songProblem)
         }
     }
 

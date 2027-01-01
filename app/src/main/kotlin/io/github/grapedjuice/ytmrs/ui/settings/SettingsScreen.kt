@@ -18,6 +18,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -98,7 +99,8 @@ private fun Pages(model: AppModel) {
 private fun Hits(model: AppModel, q: String) {
     val ui = LocalUi.current
     val details = sections.filter { it.shown(model) }.associateWith { it.detail(model) }
-    val finder = remember(details) { SettingsFinder(details.keys.toList(), settingEntries.filter { it.shown(model) }, { ui.string(it) }) { details[it].orEmpty() } }
+    // Made anew in another language: it keeps the texts it read.
+    val finder = remember(details, LocalConfiguration.current) { SettingsFinder(details.keys.toList(), settingEntries.filter { it.shown(model) }, { ui.string(it) }) { details[it].orEmpty() } }
     val hits = remember(finder, q) { finder.find(q) }
     if (hits.isEmpty()) {
         Text(stringResource(R.string.no_settings_match), color = Ytm.dim, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(30.dp))

@@ -38,6 +38,7 @@ import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.icon
 import io.github.grapedjuice.ytmrs.ui.playsElsewhere
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import io.github.grapedjuice.ytmrs.ui.rememberOutputName
 import io.github.grapedjuice.ytmrs.ui.sheetBottom
 import java.text.NumberFormat
@@ -46,7 +47,7 @@ import kotlin.math.roundToInt
 
 internal object SoundIcons {
     val Format = icon("sound_format", "M9 18V5l12-2v13", "M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", "M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")
-    val Quality = icon("sound_quality", "M2 20h.01", "M7 20v-4", "M12 20v-8", "M17 20V8", "M22 4v16")
+    val Quality = icon("sound_quality", "M2 20h.01", "M7 20v-4", "M12 20v-8", "M17 20V8", "M22 4v16", autoMirror = true)
 }
 
 /** Opens the sheet about the sound of the song that plays. */
@@ -91,7 +92,7 @@ private fun soundQuality(sound: SoundInfo): String? {
     if (kbps != null) return kbps
     return listOfNotNull(
         sound.bitDepth?.let { stringResource(R.string.sound_bits, it) },
-        sound.khz?.let { stringResource(R.string.sound_khz, it) },
+        sound.khz(rememberNumberLocale())?.let { stringResource(R.string.sound_khz, it) },
     ).joinToString(" · ").ifEmpty { null }
 }
 
@@ -108,7 +109,7 @@ private fun soundOrigin(origin: SoundOrigin): String? = when (origin) {
 private fun loudnessWords(norm: Normalization, loudness: Float?): String {
     if (norm == Normalization.Off) return stringResource(R.string.loudness_off)
     val tenths = (norm.db(loudness) * 10f).roundToInt()
-    val db = NumberFormat.getNumberInstance().format(abs(tenths) / 10.0)
+    val db = NumberFormat.getNumberInstance(rememberNumberLocale()).format(abs(tenths) / 10.0)
     return when {
         tenths > 0 -> stringResource(R.string.turned_up, db)
         tenths < 0 -> stringResource(R.string.turned_down, db)

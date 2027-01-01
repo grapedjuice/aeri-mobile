@@ -13,8 +13,11 @@ import kotlin.math.abs
 /** What the player says it is doing while it casts: the four states a player has. */
 enum class RemotePhase { IDLE, BUFFERING, READY, ENDED }
 
-/** One failure, as an object, so the player can tell a new failure from the same one read twice. */
-class RemoteError(val message: String)
+/**
+ * One failure, as an object, so the player can tell a new failure from the same one read twice.
+ * [problem] is for the app to put in words; without one, [message] is shown as it is.
+ */
+class RemoteError(val message: String, val problem: SongProblem? = null)
 
 /** What the remote player asks the receiver to do, in order. */
 sealed interface RemoteCommand<out T> {
@@ -226,8 +229,8 @@ class RemotePlayback<T : Any>(private val now: () -> Long) {
     }
 
     /** The song under [ticket] could not be sent at all: the phone could not get it, or the receiver cannot play it. */
-    fun onLoadFailed(ticket: Int, message: String) {
-        if (ticket == this.ticket && held) fail(message)
+    fun onLoadFailed(ticket: Int, message: String, problem: SongProblem? = null) {
+        if (ticket == this.ticket && held) fail(message, problem)
     }
 
     /**
@@ -279,7 +282,11 @@ class RemotePlayback<T : Any>(private val now: () -> Long) {
                 phase = RemotePhase.ENDED
                 return true
             }
-            ReceiverState.FAILED -> fail(status.error ?: "The song could not be played")
+            ReceiverState.FAILED -> if (status.error != null) {
+                fail(status.error, status.songProblem)
+            } else {
+                fail("The song could not be played", SongProblem.NotPlayed)
+            }
             ReceiverState.IDLE -> {
                 // Stopped on the receiver, or another sender took it over. Held paused here, so
                 // play loads the song again where it was, which is what an idle player does.
@@ -307,9 +314,9 @@ class RemotePlayback<T : Any>(private val now: () -> Long) {
         return listOf(RemoteCommand.Load(ticket, song, startMs, playWhenReady))
     }
 
-    private fun fail(message: String) {
+    private fun fail(message: String, problem: SongProblem?) {
         anchor(positionMs(), moving = false)
-        error = RemoteError(message)
+        error = RemoteError(message, problem)
         phase = RemotePhase.IDLE
         held = false
     }

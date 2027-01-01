@@ -8,6 +8,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import io.github.grapedjuice.ytmrs.innertube.Resolved
+import java.text.NumberFormat
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 
 /** Where the audio of a song comes from. */
@@ -63,8 +65,13 @@ data class SoundInfo(
     /** Hz. */
     val sampleRate: Int?,
 ) {
-    /** 48000 as "48", 44100 as "44.1". */
-    val khz: String? get() = sampleRate?.let { r -> if (r % 1000 == 0) "${r / 1000}" else (r / 1000.0).toString() }
+    /** 48000 as "48", 44100 as "44.1", its decimals written as [locale] writes them. */
+    fun khz(locale: Locale): String? = sampleRate?.let { r ->
+        NumberFormat.getNumberInstance(locale).apply {
+            maximumFractionDigits = 3
+            isGroupingUsed = false
+        }.format(r / 1000.0)
+    }
 
     companion object {
         private val NAMES = mapOf(

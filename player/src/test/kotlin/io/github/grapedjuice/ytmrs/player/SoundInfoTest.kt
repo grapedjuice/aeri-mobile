@@ -4,6 +4,7 @@ import io.github.grapedjuice.ytmrs.innertube.AudioStream
 import io.github.grapedjuice.ytmrs.innertube.Resolved
 import io.github.grapedjuice.ytmrs.innertube.Source
 import io.github.grapedjuice.ytmrs.innertube.Track
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -28,9 +29,12 @@ class SoundInfoTest {
         assertEquals(SoundOrigin.Source("Mine"), start.origin)
         val flac = SoundInfo.of("a1", start, "audio/flac", 16, 44_100)
         // By the file, and not by what its source said of it.
-        assertEquals(listOf("FLAC", 16, null, "44.1"), listOf(flac.codec, flac.bitDepth, flac.kbps, flac.khz))
+        assertEquals(listOf("FLAC", 16, null, "44.1"), listOf(flac.codec, flac.bitDepth, flac.kbps, flac.khz(Locale.US)))
+        assertEquals("44,1", flac.khz(Locale.GERMANY))
+        // No mark between the thousands.
+        assertEquals("2822.4", SoundInfo.of("a1", start, "audio/flac", 1, 2_822_400).khz(Locale.US))
         val opus = SoundInfo.of("a1", file(251), "audio/opus", 16, 48_000)
-        assertEquals(listOf("Opus", null, 128, "48"), listOf(opus.codec, opus.bitDepth, opus.kbps, opus.khz))
+        assertEquals(listOf("Opus", null, 128, "48"), listOf(opus.codec, opus.bitDepth, opus.kbps, opus.khz(Locale.US)))
     }
 
     @Test
@@ -39,7 +43,7 @@ class SoundInfoTest {
         assertNull(some.codec)
         assertNull(some.kbps)
         assertNull(some.sampleRate)
-        assertNull(some.khz)
+        assertNull(some.khz(Locale.US))
     }
 
     @Test

@@ -65,6 +65,8 @@ class SongFormTest {
     fun `a receiver that plays neither is told apart, with what it does play`() {
         val e = assertFailsWith<CastUnavailableException> { form(FormatSupport.Listed(setOf("audio/L16", "audio/mpeg"))) }
         assertTrue("audio/webm" in e.message!! && "audio/mpeg" in e.message!!, e.message)
+        assertEquals("It does not play audio/webm (it lists audio/L16, audio/mpeg)", e.message)
+        assertEquals(SongProblem.TypeNotPlayed("audio/webm", "audio/L16, audio/mpeg"), e.songProblem)
         assertFailsWith<CastUnavailableException> { form(FormatSupport.Listed(setOf("audio/mp4")), aac = false) }
     }
 

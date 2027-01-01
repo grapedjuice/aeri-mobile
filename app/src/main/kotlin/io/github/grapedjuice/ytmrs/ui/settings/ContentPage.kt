@@ -25,7 +25,7 @@ internal val contentSection = SettingsSection(
     icon = Icons.Languages,
     title = R.string.set_content,
     detail = { stringResource(R.string.set_content_detail) },
-    words = "content region explicit restricted hide music videos shorts disliked dim new releases notification follow followed subscribed artists language country region share links youtube copy podcasts podcast episodes shows",
+    words = R.string.search_words_page_set_content,
 ) { ContentPage(it) }
 
 @Composable

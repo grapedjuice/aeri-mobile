@@ -37,7 +37,7 @@ internal val storageSection = SettingsSection(
     icon = Icons.Download,
     title = R.string.set_storage,
     detail = { stringResource(R.string.set_storage_detail) },
-    words = "cache images lyrics clear downloads offline wifi aac opus download quality liked songs smart automatic",
+    words = R.string.search_words_page_set_storage,
 ) { StoragePage(it) }
 
 @Composable

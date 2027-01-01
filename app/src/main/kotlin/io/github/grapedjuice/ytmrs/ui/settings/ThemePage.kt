@@ -107,7 +107,7 @@ internal val themeSection = SettingsSection(
     icon = PaletteIcon,
     title = R.string.set_theme,
     detail = { model -> model.look.look.collectAsState().value?.let { stringResource(it.style.title) }.orEmpty() },
-    words = "themes look aeri classic material you monet dynamic color wallpaper liquid glass transparent colors color source mode system light dark black amoled accent album art appearance corner size rounded square text size font background effect lights blur moving motion flowing plain dim bright covers hide covers cover art pictures player cover full screen now playing",
+    words = R.string.search_words_page_set_theme,
 ) { ThemePage(it) }
 
 /** The three looks, each drawn small, then light or dark, where the accent comes from, the way to the community themes, and what goes on top of any look. */

@@ -42,6 +42,7 @@ class DlnaTrackerTest {
         val failed = song.poll("STOPPED", 8_000)
         assertEquals(ReceiverState.FAILED, failed.state)
         assertEquals("TV stopped without playing it", failed.error)
+        assertEquals(SongProblem.StoppedWithoutPlaying("TV"), failed.songProblem)
         // Failed is final for this song.
         assertEquals(ReceiverState.FAILED, song.poll("PLAYING", 9_000, rel = 1_000).state)
     }
@@ -53,6 +54,7 @@ class DlnaTrackerTest {
         val failed = broken.poll("STOPPED", 500, status = "ERROR_OCCURRED")
         assertEquals(ReceiverState.FAILED, failed.state)
         assertEquals("TV could not play it", failed.error)
+        assertEquals(SongProblem.CouldNotPlay("TV"), failed.songProblem)
 
         val shrugging = tracker()
         shrugging.playAsked(0)

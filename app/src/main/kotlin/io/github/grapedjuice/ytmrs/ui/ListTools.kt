@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.ui
 
+import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,6 +86,11 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private val SelectIcon = icon("select", "M11 6h10", "M11 12h10", "M11 18h10", "M3 6l1.5 1.5L7.5 4.5", "M3 12l1.5 1.5 3-3", "M3 18l1.5 1.5 3-3")
+
+/** [SelectIcon] read from the right. Its own drawing: a mirror would turn the ticks around too. */
+private val SelectIconFromRight = icon("select_rtl", "M3 6h10", "M3 12h10", "M3 18h10", "M16.5 6l1.5 1.5L21 4.5", "M16.5 12l1.5 1.5 3-3", "M16.5 18l1.5 1.5 3-3")
+
+private fun selectIcon(rtl: Boolean): ImageVector = if (rtl) SelectIconFromRight else SelectIcon
 
 /** A row while songs are being picked: whether it is picked, and what a tap does. */
 class Pick(val on: Boolean, val toggle: () -> Unit)
@@ -214,16 +220,19 @@ internal fun BoxScope.PinnedTools(list: LazyListState, bar: Float, onHeight: (In
 
 /** Starts picking several songs. */
 @Composable
-internal fun SelectButton(onClick: () -> Unit) = IconButton(SelectIcon, stringResource(R.string.select_songs), onClick, iconSize = 20.dp)
+internal fun SelectButton(onClick: () -> Unit) = IconButton(selectIcon(rightToLeft()), stringResource(R.string.select_songs), onClick, iconSize = 20.dp)
 
 /** The "Select" row of a song's menu, on a row of a list whose songs can be picked: picking starts with that song. */
 internal val selectSongItem = SongMenuItem(95, show = { ui, _, _ -> ui.menuSelect != null }) { ui, _, _ ->
     val start = ui.menuSelect
-    MenuItem(SelectIcon, stringResource(R.string.select)) { ui.closeSheet(); start?.invoke() }
+    MenuItem(selectIcon(rightToLeft()), stringResource(R.string.select)) { ui.closeSheet(); start?.invoke() }
 }
 
 /** The "Select songs" row of a list's menu. */
-internal fun selectAction(ui: Ui, enabled: Boolean, run: () -> Unit) = Action(SelectIcon, ui.string(R.string.select_songs), enabled, run)
+internal fun selectAction(ui: Ui, enabled: Boolean, run: () -> Unit): Action {
+    val rtl = ui.context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+    return Action(selectIcon(rtl), ui.string(R.string.select_songs), enabled, run)
+}
 
 /** A list longer than this is sorted and searched off the main thread from the start. */
 private const val LONG_LIST = 500

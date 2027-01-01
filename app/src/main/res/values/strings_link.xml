@@ -5,6 +5,8 @@
     <string name="link_computers">Computers</string>
     <string name="link_connecting">Connecting</string>
     <string name="link_off">Not connected</string>
+    <!-- The name shown for a paired computer that gave none. It stands where a computer's name does: "Paired with Computer." -->
+    <string name="link_unnamed">Computer</string>
     <!-- A song and who it is by, or who it is by and the computer it plays on. -->
     <string name="link_song">%1$s · %2$s</string>
     <string name="link_paused">Paused: %1$s</string>

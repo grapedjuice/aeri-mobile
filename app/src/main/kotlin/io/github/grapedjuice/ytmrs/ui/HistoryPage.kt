@@ -46,6 +46,7 @@ import io.github.grapedjuice.ytmrs.player.DayName
 import io.github.grapedjuice.ytmrs.player.HistoryDay
 import io.github.grapedjuice.ytmrs.player.HistoryDays
 import io.github.grapedjuice.ytmrs.player.HistoryRow
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.player.toTrack
@@ -115,7 +116,7 @@ fun HistoryPage(model: AppModel) {
     val clock = remember(context) { DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone("UTC") } }
 
     val title = stringResource(R.string.history)
-    val source = PlaySource(SourceKind.Songs, title)
+    val source = PlaySource(SourceKind.Songs, title, own = OwnList.History)
     val play = { from: Int -> ui.player.play(HistoryDays.playFrom(rows, from), 0, source) }
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.headerScroll() > 6f } }
