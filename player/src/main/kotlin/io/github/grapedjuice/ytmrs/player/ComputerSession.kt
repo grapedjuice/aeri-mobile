@@ -411,7 +411,7 @@ internal class ComputerSession(
 
     /** Who may control it is as for the phone's session ([SessionButtons.onConnect]). */
     private inner class Callback : MediaSession.Callback {
-        private val access = SessionButtons(emptyList(), main) { isSystemApp(service, it) }
+        private val access = SessionButtons(emptyList(), main, { controlsMedia(service, it) }) { isSystemApp(service, it) }
 
         override fun onConnectAsync(session: MediaSession, controller: MediaSession.ControllerInfo): ListenableFuture<MediaSession.ConnectionResult> =
             Futures.immediateFuture(access.onConnect(session, controller))

@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.player
 
+import android.Manifest
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -19,6 +20,15 @@ internal val CAR_AND_VOICE = setOf(
  */
 internal fun hasFullAccess(trusted: Boolean, packageName: String, nameVerified: Boolean, isSystemApp: () -> Boolean): Boolean =
     trusted || (packageName in CAR_AND_VOICE && nameVerified && isSystemApp())
+
+/**
+ * Whether the system lets the app with this [uid] control media. Media3 looks the app up by name first and
+ * trusts none that Android hides from this one. Asked by uid, the system answers for those too from Android 15
+ * on. On 11 to 14 it says no for them, so an app that is to control media there has to be in the manifest's
+ * queries, as the one that Samsung's watches press Pause and Next through is.
+ */
+internal fun controlsMedia(context: Context, uid: Int): Boolean =
+    context.checkPermission(Manifest.permission.MEDIA_CONTENT_CONTROL, -1, uid) == PackageManager.PERMISSION_GRANTED
 
 /** Whether [packageName] came with the phone's system. */
 internal fun isSystemApp(context: Context, packageName: String): Boolean = try {

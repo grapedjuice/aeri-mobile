@@ -52,6 +52,7 @@ internal fun sessionButtons(context: Context, services: YtmServices, controls: S
 internal class SessionButtons(
     private val buttons: List<SessionButton>,
     private val main: Handler,
+    private val controlsMedia: (Int) -> Boolean,
     private val isSystemApp: (String) -> Boolean,
 ) {
     private var session: MediaSession? = null
@@ -92,7 +93,7 @@ internal class SessionButtons(
     /** What [controller] may do: everything, with the buttons' commands, or only look ([hasFullAccess]). */
     fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
         val full = hasFullAccess(
-            controller.isTrusted, controller.packageName, controller.isPackageNameVerified,
+            controller.isTrusted || controlsMedia(controller.uid), controller.packageName, controller.isPackageNameVerified,
             isSystemApp = { isSystemApp(controller.packageName) },
         )
         val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)

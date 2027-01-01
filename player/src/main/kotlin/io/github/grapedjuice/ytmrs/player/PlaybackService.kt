@@ -257,7 +257,7 @@ class PlaybackService : MediaLibraryService() {
         val callback = Callback(car)
         val spoken = car.command { found, index -> callback.newQueue(found, index, 0) }
         controls = Controls(player)
-        buttons = SessionButtons(sessionButtons(this, services, controls) + spoken, main) { isSystemApp(this, it) }
+        buttons = SessionButtons(sessionButtons(this, services, controls) + spoken, main, { controlsMedia(this, it) }) { isSystemApp(this, it) }
         val forSession = sessionPlayer(player)
         // Tapping the notification opens the app's launcher activity.
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let { intent ->
