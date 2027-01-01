@@ -389,15 +389,16 @@ fun CollectionScreen(
         val inLibrary = c?.inLibrary ?: InLibrary.No
         val sort = SongSort.of(ListSorts.of(sorts, c?.sortId), kind, inLibrary.offered)
         val query = find.text.toString()
-        // The counted plays are read only while the list is in Most played order.
+        // The counted plays are kept by Listening: a list opens on the last ones at once, and only the first time waits for them.
         val counted = rememberPlayCounts(ui.library.listening, sort == SongSort.MostPlayed)
-        val shown = rememberListShown(c?.tracks.orEmpty(), sort, query, counted.songs)
+        val counting = sort == SongSort.MostPlayed && counted == null
+        val shown = rememberListShown(c?.tracks.orEmpty(), sort, query, counted?.songs.orEmpty())
         // A playlist taken out of the library no longer offers Most played: a remembered order it no longer has goes back to its own.
         LaunchedEffect(c?.sortId, inLibrary, sorts) {
             if (c?.sortId != null && inLibrary == InLibrary.No && ListSorts.of(sorts, c.sortId) != null && sort == SongSort.Default) ui.library.sorts.set(c.sortId, null)
         }
-        // Sorting can still be showing the last batch when the final page arrives.
-        val partial = preview || (c?.sortId == "LM" && shown.tracks != c.tracks)
+        // Sorting can still be showing the last batch when the final page arrives. Waiting for the counts: nothing to play yet.
+        val partial = preview || counting || (c?.sortId == "LM" && shown.tracks != c.tracks)
         val playable = !partial && c != null && c.tracks.isNotEmpty()
         val rowKeys = remember(shown.tracks) { SongPicks.rowKeys(shown.tracks) }
         // Sorting and finding need the whole list: the rest of it loads without being scrolled to.
@@ -469,7 +470,7 @@ fun CollectionScreen(
             } else {
                 // Shuffled, sorted or searched: any song of the list could come first.
                 wholePlay?.whenAll(pageScope) { all ->
-                    val tracks = SongList.shown(listed(all), sort, query, counted.songs).songs
+                    val tracks = SongList.shown(listed(all), sort, query, counted?.songs.orEmpty()).songs
                     if (tracks.isNotEmpty()) ui.player.playAll(if (shuffle) tracks.shuffled() else tracks, source)
                 }
             }
@@ -512,7 +513,7 @@ fun CollectionScreen(
                             } else {
                                 val tapped = PlaylistPaging.key(shown.tracks[i])
                                 wholePlay?.whenAll(pageScope) { all ->
-                                    val tracks = SongList.shown(listed(all), sort, query, counted.songs).songs
+                                    val tracks = SongList.shown(listed(all), sort, query, counted?.songs.orEmpty()).songs
                                     val at = tracks.indexOfFirst { PlaylistPaging.key(it) == tapped }
                                     if (at >= 0) ui.player.play(tracks, at, c.source)
                                 }
@@ -520,6 +521,9 @@ fun CollectionScreen(
                         }
                         if (ed != null) {
                             editableRows(shown, ed, state.mediaId, reorder, filter, arrival, pick, glow, playRow) { i -> picks.start(rowKeys[i]) }
+                        } else if (counting) {
+                            // The counts are being read the first time: the rows wait for their order rather than showing the list's own first.
+                            skeletonItem("counting") { SongsSkeleton(c.numbered) }
                         } else {
                             items(shown.rows.size, key = { "t${shown.rows[it]}" }, contentType = { "song" }) { at ->
                                 val i = shown.rows[at]
@@ -540,7 +544,7 @@ fun CollectionScreen(
                                 }
                             }
                         }
-                        if (shown.rows.isEmpty() && c.tracks.isNotEmpty() && !hasMore) {
+                        if (shown.rows.isEmpty() && c.tracks.isNotEmpty() && !hasMore && !counting) {
                             item(key = "none") { NothingFound(stringResource(kind.none)) { find.clearText() } }
                         }
                         // Not while more is on its way: a page can start with songs that are hidden.

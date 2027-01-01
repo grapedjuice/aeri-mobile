@@ -58,7 +58,16 @@ class ListFindTest {
         val sorted = SongList.shown(list, SongSort.Title, "abba")
         assertEquals(listOf(1, 3), sorted.rows)
         assertEquals(listOf("2", "1", "3", "0"), sorted.songs.map { it.id })
-        assertTrue(SongList.shown(emptyList(), SongSort.Title, "x").plain)
+        // Nothing to sort and nothing found is still not the list's own order: its rows can't be moved.
+        assertFalse(SongList.shown(emptyList(), SongSort.Title, "x").plain)
+        // Most played with nothing played yet keeps the list's own order, but is not the list's own order: no moving.
+        val most = SongList.shown(list, SongSort.MostPlayed, "")
+        assertEquals(listOf(0, 1, 2, 3), most.order)
+        assertFalse(most.plain)
+        // Turned around is another order too, as on the desktop: no moving.
+        val reversed = SongList.shown(list, SongSort.Reversed, "")
+        assertEquals(listOf(3, 2, 1, 0), reversed.order)
+        assertFalse(reversed.plain)
     }
 
     @Test

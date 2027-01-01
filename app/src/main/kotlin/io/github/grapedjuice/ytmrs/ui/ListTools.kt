@@ -229,27 +229,33 @@ internal fun selectAction(ui: Ui, enabled: Boolean, run: () -> Unit) = Action(Se
 private const val LONG_LIST = 500
 
 /**
- * Each song's counted plays from the phone's listening history, for Most played. Read only while
- * a list is in that order ([active]), and again whenever the history changes.
+ * Each song's counted plays from the phone's listening history, for Most played. Null until the
+ * first counts are known: a list in that order waits for them instead of showing its own order
+ * first. Counts are read only while a list is in that order ([active]), or when those kept by
+ * [Listening] are behind the history; once read they are kept there, so the next list starts
+ * from them at once.
  */
 @Composable
-internal fun rememberPlayCounts(listening: Listening, active: Boolean): PlayCounts {
+internal fun rememberPlayCounts(listening: Listening, active: Boolean): PlayCounts? {
     val changes by listening.changes.collectAsState()
-    var counts by remember { mutableStateOf(PlayCounts.NONE) }
-    LaunchedEffect(active, changes) { if (active) counts = listening.playCounts() }
-    return counts
+    val kept by listening.playCounts.collectAsState()
+    val at by listening.playCountsAt.collectAsState()
+    LaunchedEffect(active, changes, at) { if (active && at != changes) listening.readCounts() }
+    return kept
 }
 
 /**
  * [tracks] in [sort]'s order and what [query] finds of them. A change is worked out off the main
  * thread, and until it is ready the last one stands. The first time a list has its rows at once
  * (all of them, for a long one), so that its scroll position holds. [plays] is each song's
- * counted plays, for Most played.
+ * counted plays, for Most played: counting plays is quick enough on the main thread even for a
+ * long list, and it is what a list opens in, so it doesn't wait for its rows first.
  */
 @Composable
 internal fun rememberListShown(tracks: List<Track>, sort: SongSort, query: String, plays: Map<String, Int> = emptyMap()): ListShown {
     if (sort == SongSort.Default && query.isBlank()) return remember(tracks) { SongList.shown(tracks, SongSort.Default, "") }
-    var shown by remember { mutableStateOf(if (tracks.size <= LONG_LIST) SongList.shown(tracks, sort, query, plays) else SongList.shown(tracks, SongSort.Default, "")) }
+    if (tracks.size <= LONG_LIST || sort == SongSort.MostPlayed) return remember(tracks, sort, query, plays) { SongList.shown(tracks, sort, query, plays) }
+    var shown by remember { mutableStateOf(SongList.shown(tracks, SongSort.Default, "")) }
     LaunchedEffect(tracks, sort, query, plays) { shown = withContext(Dispatchers.Default) { SongList.shown(tracks, sort, query, plays) } }
     return shown
 }

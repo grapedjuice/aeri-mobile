@@ -265,10 +265,11 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     // Offline with none of them: say so, with the way to try again.
     val nothingKept: @Composable () -> Unit = { NothingKept(retry.takeIf { signedIn }) }
     val likedCount = (likedLoad as? Load.Ready)?.value?.size
-    // The detailed history's counted plays, read only while the Library is ordered by them.
+    // The detailed history's counted plays: kept by Listening, so the Library opens on the last ones and only the first time waits for them.
     val counted = rememberPlayCounts(lib.listening, sort == LibSort.MostPlayed)
+    val counting = sort == LibSort.MostPlayed && counted == null
     // Plays are this phone's own, signed in or not.
-    val plays = remember(history, counted) { Plays(history, counted) }
+    val plays = remember(history, counted) { Plays(history, counted ?: PlayCounts.NONE) }
 
     fun matches(vararg s: String?) = q.isEmpty() || s.any { it?.contains(q, ignoreCase = true) == true }
 
@@ -291,7 +292,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val pick = { t: Track -> if (picks.on) Pick(t.id in picks.keys) { picks.toggle(t.id) } else null }
 
     // Picking a chip cascades its rows in, once they are there.
-    val ready = when (chip) {
+    val ready = !counting && when (chip) {
         LibChip.Playlists, LibChip.Downloaded -> true
         LibChip.Songs -> likedLoad is Load.Ready
         LibChip.Albums -> albumsLoad is Load.Ready
@@ -403,7 +404,10 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                 FindBox(find, R.string.find_in_library, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth())
             }
         }
-        when (chip) {
+        // Most played, before the first counts are worked out: the rows wait for their order rather than showing the Library's own first.
+        if (counting) {
+            skeletonItem("counting") { LibrarySkeleton(chip.songs, grid, chip == LibChip.Artists) }
+        } else when (chip) {
             LibChip.Playlists -> {
                 val items = buildList {
                     // In the grid, New playlist is the first tile.

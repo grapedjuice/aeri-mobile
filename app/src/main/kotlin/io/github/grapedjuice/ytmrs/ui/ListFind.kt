@@ -111,9 +111,13 @@ enum class InLibrary {
 }
 
 /** A list as a page shows it: every one of [tracks] in the chosen order ([order], places in it), and those of them found ([rows]). */
-class ListShown(val tracks: List<Track>, val order: List<Int>, val rows: List<Int>) {
-    /** The list's own order with nothing left out: its rows can be moved. */
-    val plain: Boolean = order.size == rows.size && order.indices.all { order[it] == it }
+class ListShown(val tracks: List<Track>, val order: List<Int>, val rows: List<Int>, val own: Boolean = true) {
+    /**
+     * The list's own order, nothing left out and no other sort on top: its rows can be moved.
+     * A sort that happens to come out as the list's own (Most played with nothing played yet,
+     * say) is still not the list's own order, so the rows cannot be moved in it.
+     */
+    val plain: Boolean = own && order.size == rows.size && order.indices.all { order[it] == it }
 
     /** The songs in the order they play. */
     val songs: List<Track> by lazy { if (plain) tracks else order.map { tracks[it] } }
@@ -147,7 +151,8 @@ object SongList {
     /** [tracks] in [sort]'s order, and what [query] finds of them. */
     fun shown(tracks: List<Track>, sort: SongSort, query: String, plays: Map<String, Int> = emptyMap()): ListShown {
         val order = order(tracks, sort, plays)
-        return ListShown(tracks, order, if (query.isBlank()) order else find(order, tracks.map(::text), query))
+        // Only the list's own order (not its reverse, nor a sort that happens to match it) lets its rows be moved.
+        return ListShown(tracks, order, if (query.isBlank()) order else find(order, tracks.map(::text), query), own = sort == SongSort.Default)
     }
 
     /** What a song is found by: its title, artists and album, folded. */
