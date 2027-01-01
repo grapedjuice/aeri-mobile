@@ -18,6 +18,7 @@ import io.github.grapedjuice.ytmrs.player.StatsPeriod
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.Ui
+import io.github.grapedjuice.ytmrs.ui.numberLocale
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -30,7 +31,7 @@ import java.util.Locale
 /** An [Insight] in words, with what a tap on it leads to. */
 class InsightWords(val icon: ImageVector, val title: String, val text: String, val song: Track? = null, val artist: Link? = null)
 
-/** The statistics' times, dates and findings in the phone's own way of writing them. */
+/** The statistics' times, dates and findings: dates in the phone's own way of writing them, numbers as the words are. */
 class StatsWords(private val ui: Ui, private val context: Context, private val locale: Locale, private val today: Long) {
     private val hour24 = DateFormat.is24HourFormat(context)
     private val clock = pattern(if (hour24) "Hm" else "hma")
@@ -43,7 +44,7 @@ class StatsWords(private val ui: Ui, private val context: Context, private val l
 
     private fun string(id: Int, vararg args: Any): String = ui.string(id, *args)
 
-    fun number(n: Int): String = NumberFormat.getIntegerInstance(locale).format(n)
+    fun number(n: Int): String = NumberFormat.getIntegerInstance(numberLocale(context)).format(n)
 
     /** "3 hr 12 min": to the nearest minute, and without the zero ones. */
     fun time(ms: Long): String {
@@ -130,7 +131,7 @@ class StatsWords(private val ui: Ui, private val context: Context, private val l
 
     private fun percent(share: Double): Int = Math.round(share * 100).toInt()
 
-    private fun times(ratio: Double): String = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(ratio)
+    private fun times(ratio: Double): String = NumberFormat.getNumberInstance(numberLocale(context)).apply { maximumFractionDigits = 1 }.format(ratio)
 
     fun of(i: Insight): InsightWords = when (i) {
         is Insight.SongOfTheDay -> InsightWords(

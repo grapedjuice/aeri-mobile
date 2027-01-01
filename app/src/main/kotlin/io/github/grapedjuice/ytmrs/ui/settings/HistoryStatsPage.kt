@@ -19,6 +19,7 @@ import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.SheetButton
 import io.github.grapedjuice.ytmrs.ui.askToClearHistory
 import io.github.grapedjuice.ytmrs.ui.pluralString
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import java.text.NumberFormat
 
 /** Settings › History and stats. */
@@ -48,7 +49,7 @@ private fun HistoryGroup(model: AppModel) {
         Divider()
         val k = kept
         val detail = if (k == null) "…" else {
-            pluralString(R.plurals.plays_count, k.first, NumberFormat.getIntegerInstance().format(k.first)) + " · " + Formatter.formatShortFileSize(context, k.second)
+            pluralString(R.plurals.plays_count, k.first, NumberFormat.getIntegerInstance(rememberNumberLocale()).format(k.first)) + " · " + Formatter.formatShortFileSize(context, k.second)
         }
         Opt(stringResource(R.string.history_data), detail) {
             val recent by model.services.history.tracks.collectAsState()

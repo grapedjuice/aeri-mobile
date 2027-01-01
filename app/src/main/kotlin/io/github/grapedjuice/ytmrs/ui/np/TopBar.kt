@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,6 +60,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
 import io.github.grapedjuice.ytmrs.ui.openPlayOn
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import io.github.grapedjuice.ytmrs.ui.tight
 
 @Composable
@@ -83,7 +83,7 @@ internal fun TopBar(state: PlayerState, ui: Ui, queue: QueueView, overCover: Boo
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                stringResource(R.string.playing_on).uppercase(LocalConfiguration.current.locales[0]), color = small,
+                stringResource(R.string.playing_on).uppercase(rememberNumberLocale()), color = small,
                 letterSpacing = 0.09.em, maxLines = 1, style = overline,
             )
             Text(
@@ -96,7 +96,7 @@ internal fun TopBar(state: PlayerState, ui: Ui, queue: QueueView, overCover: Boo
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                stringResource(R.string.jam_in_a_jam).uppercase(LocalConfiguration.current.locales[0]), color = small,
+                stringResource(R.string.jam_in_a_jam).uppercase(rememberNumberLocale()), color = small,
                 letterSpacing = 0.09.em, maxLines = 1, style = overline,
             )
             Text(
@@ -114,7 +114,7 @@ internal fun TopBar(state: PlayerState, ui: Ui, queue: QueueView, overCover: Boo
                 null -> R.string.now_playing
             }
             Text(
-                stringResource(label).uppercase(LocalConfiguration.current.locales[0]), color = small, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold,
+                stringResource(label).uppercase(rememberNumberLocale()), color = small, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.09.em, maxLines = 1, style = overline,
             )
             if (s != null && state.mediaId != null) {

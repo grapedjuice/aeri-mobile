@@ -48,6 +48,7 @@ import io.github.grapedjuice.ytmrs.ui.SheetButton
 import io.github.grapedjuice.ytmrs.ui.SheetTitle
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.numberLocale
 import io.github.grapedjuice.ytmrs.ui.sheetBottom
 import io.github.grapedjuice.ytmrs.ui.tight
 import kotlinx.coroutines.launch
@@ -242,7 +243,7 @@ private fun RestoreSheet(ui: Ui, backup: CheckedBackup) {
 }
 
 private fun contents(ui: Ui, info: BackupInfo): String {
-    val n = NumberFormat.getIntegerInstance()
+    val n = NumberFormat.getIntegerInstance(numberLocale(ui.context))
     return listOf(
         ui.plural(R.plurals.plays_count, info.plays, n.format(info.plays)),
         ui.plural(R.plurals.backup_liked, info.liked, n.format(info.liked)),

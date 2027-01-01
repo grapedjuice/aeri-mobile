@@ -1,5 +1,7 @@
 package io.github.grapedjuice.ytmrs.player
 
+import java.text.NumberFormat
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.log2
@@ -60,15 +62,10 @@ object Tempo {
     /** Speed or transpose moved off normal. */
     fun changed(speed: Float, transpose: Int): Boolean = abs(speed - 1f) > 0.001f || transpose != 0
 
-    /** A speed as it is shown: 1×, 1.5×, 1.25×. */
-    fun times(v: Float): String {
-        val r = (v * 100f).roundToInt()
-        val text = when {
-            r % 100 == 0 -> (r / 100).toString()
-            r % 10 == 0 -> "${r / 100}.${r % 100 / 10}"
-            else -> "${r / 100}.${(r % 100).toString().padStart(2, '0')}"
-        }
-        return "$text×"
+    /** A speed as it is shown: 1×, 1.5×, 1.25×, its decimals written as [locale] writes them. */
+    fun times(v: Float, locale: Locale): String {
+        val format = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }
+        return "${format.format((v * 100f).roundToInt() / 100.0)}×"
     }
 
     /** A transpose as it is shown: 0, +2, −3. */

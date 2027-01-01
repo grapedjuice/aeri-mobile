@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -166,7 +165,7 @@ internal fun TopResult(c: Card, onLongClick: () -> Unit, onClick: () -> Unit) {
         }
         Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, top = 18.dp, end = 80.dp, bottom = 18.dp)) {
             Box(Modifier.clip(Ytm.corners.button(12)).background(Color.Black.copy(alpha = 0.46f)).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                Text(label.uppercase(LocalConfiguration.current.locales[0]), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
+                Text(label.uppercase(rememberNumberLocale()), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
             }
             Spacer(Modifier.height(8.dp))
             Text(c.title, color = Color.White, fontSize = 26.sp, lineHeight = 1.05.em, letterSpacing = (-0.035).em, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)

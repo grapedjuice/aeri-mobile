@@ -169,7 +169,7 @@ internal fun SheetGroupTitle(text: String, modifier: Modifier = Modifier) {
     if (LocalSpec.current.style == LookStyle.Material) {
         Text(text, color = Ytm.accentText, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = modifier)
     } else {
-        Text(text.uppercase(), color = Ytm.accentText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.08.em, modifier = modifier)
+        Text(text.uppercase(rememberNumberLocale()), color = Ytm.accentText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.08.em, modifier = modifier)
     }
 }
 

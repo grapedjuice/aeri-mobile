@@ -44,7 +44,7 @@ internal fun ComputerSpeedMenuItem(ui: Ui) {
     val speed = computerSpeed(ui) ?: return
     MenuItem(
         Icons.Gauge, stringResource(R.string.speed_and_effects),
-        trailing = { Text(Tempo.times(speed), color = Ytm.dim, style = tight(14.sp, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")) },
+        trailing = { Text(Tempo.times(speed, rememberNumberLocale()), color = Ytm.dim, style = tight(14.sp, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")) },
     ) {
         ui.closeAll()
         ui.openSheet { ComputerSpeedSheet(ui) }

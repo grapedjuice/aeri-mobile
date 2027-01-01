@@ -71,7 +71,10 @@ import io.github.grapedjuice.ytmrs.ui.material.drawSlider
 import io.github.grapedjuice.ytmrs.ui.material.handleThin
 import io.github.grapedjuice.ytmrs.ui.material.holdsHandle
 import io.github.grapedjuice.ytmrs.ui.material.sliderTrack
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import io.github.grapedjuice.ytmrs.ui.tight
+import java.text.NumberFormat
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -119,11 +122,12 @@ internal fun eqPresetName(gains: List<Float>): String {
     return pick?.takeIf { it.gains == gains }?.name ?: stringResource(R.string.eq_custom)
 }
 
-/** A band's gain as a short number: 0, +6, −2.5. */
-private fun dbShort(db: Float): String {
+/** A band's gain as a short number: 0, +6, −2.5, its decimals written as [locale] writes them. */
+internal fun dbShort(db: Float, locale: Locale): String {
     if (db == 0f) return "0"
     val a = abs(db)
-    val n = if (a % 1f == 0f) a.toInt().toString() else ((a * 10f).roundToInt() / 10f).toString()
+    val format = NumberFormat.getNumberInstance(locale).apply { if (a % 1f != 0f) minimumFractionDigits = 1 }
+    val n = format.format((a * 10f).roundToInt() / 10.0)
     return (if (db > 0f) "+" else "−") + n
 }
 
@@ -247,7 +251,8 @@ private fun EqBands(gains: List<Float>, enabled: Boolean, onChange: (List<Float>
 private fun RowScope.Band(i: Int, db: Float, enabled: Boolean, set: (Float, Boolean) -> Unit) {
     val hz = EqMath.BANDS[i]
     val name = if (hz >= 1000f) stringResource(R.string.eq_band_khz, (hz / 1000f).roundToInt().toString()) else stringResource(R.string.eq_band_hz, BAND_LABELS[i])
-    val value = if (db == 0f) stringResource(R.string.eq_zero_db) else stringResource(R.string.eq_db, dbShort(db))
+    val gain = dbShort(db, rememberNumberLocale())
+    val value = if (db == 0f) stringResource(R.string.eq_zero_db) else stringResource(R.string.eq_db, gain)
     val put by rememberUpdatedState(set)
     val accent = Ytm.accent
     val line = Ytm.ov2
@@ -274,7 +279,7 @@ private fun RowScope.Band(i: Int, db: Float, enabled: Boolean, set: (Float, Bool
     }
     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.height(VALUE_H), contentAlignment = Alignment.Center) {
-            Text(dbShort(db), color = if (db != 0f) Ytm.text else Ytm.faint, style = tight(10.5.sp, FontWeight.Bold).copy(fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
+            Text(gain, color = if (db != 0f) Ytm.text else Ytm.faint, style = tight(10.5.sp, FontWeight.Bold).copy(fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
         }
         Box(
             Modifier.weight(1f).fillMaxWidth()

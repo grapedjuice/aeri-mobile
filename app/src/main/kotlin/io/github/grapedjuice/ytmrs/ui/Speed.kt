@@ -164,7 +164,7 @@ internal fun SpeedLines(
     Column(Modifier.padding(horizontal = 14.dp)) {
         Stepped(
             speed, Tempo.MIN_SPEED, Tempo.MAX_SPEED, Tempo.STEP, 1f, enabled,
-            stringResource(R.string.speed), Tempo.times(speed), stringResource(R.string.slower), stringResource(R.string.faster), ring,
+            stringResource(R.string.speed), Tempo.times(speed, rememberNumberLocale()), stringResource(R.string.slower), stringResource(R.string.faster), ring,
         ) { setSpeed(Tempo.snap(it)) }
         Spacer(Modifier.height(6.dp))
         // Fast with the pitch kept, the transpose only goes so low.
@@ -189,7 +189,7 @@ internal fun SpeedMenuItem(ui: Ui, track: Track) {
     val jam by ui.player.jam.state.collectAsState()
     MenuItem(
         Icons.Gauge, stringResource(R.string.speed_and_effects),
-        trailing = { Text(Tempo.times(if (jam.active) 1f else speed), color = Ytm.dim, style = tight(14.sp, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")) },
+        trailing = { Text(Tempo.times(if (jam.active) 1f else speed, rememberNumberLocale()), color = Ytm.dim, style = tight(14.sp, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")) },
     ) {
         ui.closeAll()
         ui.openSheet { SpeedSheet(ui) }

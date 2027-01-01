@@ -60,6 +60,7 @@ import io.github.grapedjuice.ytmrs.ui.material.MaterialGap
 import io.github.grapedjuice.ytmrs.ui.material.MaterialPanel
 import io.github.grapedjuice.ytmrs.ui.material.MaterialRadioMark
 import io.github.grapedjuice.ytmrs.ui.material.MaterialSegmented
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import io.github.grapedjuice.ytmrs.ui.sheetField
 import io.github.grapedjuice.ytmrs.ui.tight
 import io.github.grapedjuice.ytmrs.ui.uiFont
@@ -117,7 +118,7 @@ internal fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
             Text(title, color = Ytm.accentText, style = tight(14.sp, FontWeight.SemiBold), modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
         } else {
             Text(
-                title.uppercase(), color = Ytm.accentText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.08.em,
+                title.uppercase(rememberNumberLocale()), color = Ytm.accentText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.08.em,
                 modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
             )
         }

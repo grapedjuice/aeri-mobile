@@ -22,6 +22,8 @@
     <string name="lyrics_file_empty">There are no lyrics in that file</string>
     <string name="lyrics_no_file_picker">This phone has no app to pick a file with</string>
     <string name="lyrics_offset_reset">Reset timing</string>
+    <!-- How far the lyrics are moved. %1$s is a signed number of seconds, such as "+0.3"; "s" is the unit. -->
+    <string name="lyrics_offset_seconds">%1$s s</string>
     <plurals name="lyrics_lines">
         <item quantity="one">%1$d line</item>
         <item quantity="other">%1$d lines</item>

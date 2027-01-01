@@ -98,6 +98,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
 import io.github.grapedjuice.ytmrs.ui.glass.rememberKnobMotion
 import io.github.grapedjuice.ytmrs.ui.leftToRight
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import io.github.grapedjuice.ytmrs.ui.playsElsewhere
 import io.github.grapedjuice.ytmrs.ui.uiFont
 
@@ -407,7 +408,7 @@ fun CompactSeek(state: PlayerState, ui: Ui) {
 internal fun qualityWords(sound: SoundInfo): String? {
     val much = sound.bitDepth?.let { stringResource(R.string.sound_bits, it) }
         ?: sound.kbps?.let { stringResource(R.string.sound_kbps, it) }
-        ?: sound.khz?.let { stringResource(R.string.sound_khz, it) }
+        ?: sound.khz(rememberNumberLocale())?.let { stringResource(R.string.sound_khz, it) }
     return listOfNotNull(sound.codec, much).joinToString(" ").ifEmpty { null }
 }
 

@@ -75,6 +75,7 @@ import io.github.grapedjuice.ytmrs.ui.computerTrouble
 import io.github.grapedjuice.ytmrs.ui.openPlayOn
 import io.github.grapedjuice.ytmrs.ui.pluralString
 import io.github.grapedjuice.ytmrs.ui.rememberLocalNetwork
+import io.github.grapedjuice.ytmrs.ui.rememberNumberLocale
 import io.github.grapedjuice.ytmrs.ui.sheetBottom
 import io.github.grapedjuice.ytmrs.ui.tight
 import io.github.grapedjuice.ytmrs.ui.uiFont
@@ -140,7 +141,8 @@ private fun ComputerGroup(model: AppModel, c: ComputerState) {
         val kinds = KINDS.filter { (cap, _) -> cap in c.caps }.map { (_, text) -> stringResource(text) }
         if (kinds.isNotEmpty()) {
             Divider()
-            Service(stringResource(R.string.link_in_sync), kinds.joinToString(", ").replaceFirstChar { it.uppercase() }) {
+            val locale = rememberNumberLocale()
+            Service(stringResource(R.string.link_in_sync), kinds.joinToString(", ").replaceFirstChar { it.uppercase(locale) }) {
                 if (c.on) SheetButton(stringResource(R.string.link_sync_now), filled = false, enabled = true) { link.syncNow() }
             }
         }

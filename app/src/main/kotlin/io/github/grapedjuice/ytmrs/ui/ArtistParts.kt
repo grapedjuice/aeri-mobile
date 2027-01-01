@@ -145,7 +145,9 @@ internal fun TopSongs(p: ArtistPage, playing: String?, filter: ContentFilter) {
     }
 }
 
-private val plays by lazy { CompactDecimalFormat.getInstance(Locale.US, CompactDecimalFormat.CompactStyle.SHORT).apply { maximumFractionDigits = 1 } }
+/** A play count written short: 73K, 1.2M, as [locale] writes it. */
+internal fun compact(count: Long, locale: Locale): String =
+    CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT).apply { maximumFractionDigits = 1 }.format(count)
 
 /** One of the [TopSongs]: with no swipes of its own, as the columns are swiped sideways. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -155,7 +157,8 @@ private fun TopSong(t: Track, playing: Boolean, dimmed: Boolean, divided: Boolea
     val lit = playing || (t.musicVideo && t.id == LocalListedId.current)
     val dim = rowDimmed(t.id, lit, dimmed)
     val rule = Ytm.line
-    val line = t.plays?.let { pluralString(R.plurals.plays_count, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), plays.format(it)) } ?: t.album?.name ?: t.artistLine
+    val locale = rememberNumberLocale()
+    val line = t.plays?.let { pluralString(R.plurals.plays_count, quantity(it), remember(it, locale) { compact(it, locale) }) } ?: t.album?.name ?: t.artistLine
     Row(
         Modifier.fillMaxWidth().heightIn(min = 58.dp)
             .drawBehind {

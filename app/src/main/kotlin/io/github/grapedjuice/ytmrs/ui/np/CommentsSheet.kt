@@ -93,6 +93,7 @@ import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.icon
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
+import io.github.grapedjuice.ytmrs.ui.quantity
 import io.github.grapedjuice.ytmrs.ui.settings.Segmented
 import io.github.grapedjuice.ytmrs.ui.tight
 import kotlinx.coroutines.withTimeoutOrNull
@@ -382,7 +383,7 @@ private fun timed(text: String, length: Int?, seek: ((Int) -> Unit)?): Annotated
 
 /** [count] ("1.2K", as YouTube writes it) with its word. */
 @Composable
-private fun counted(plural: Int, count: String): String = pluralStringResource(plural, count.toIntOrNull() ?: 2, count)
+private fun counted(plural: Int, count: String): String = pluralStringResource(plural, quantity(count), count)
 
 /** What a screen reader says for it, in place of its texts. */
 private fun said(words: String): Modifier = Modifier.clearAndSetSemantics { contentDescription = words }
