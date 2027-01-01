@@ -46,7 +46,7 @@ internal val discordSection = SettingsSection(
     icon = Icons.Discord,
     title = R.string.discord,
     detail = { stringResource(R.string.discord_detail) },
-    words = "discord rich presence rpc status card buttons artwork time",
+    words = R.string.search_words_page_discord,
     shown = ::hasDiscord,
 ) { DiscordPage(it) }
 

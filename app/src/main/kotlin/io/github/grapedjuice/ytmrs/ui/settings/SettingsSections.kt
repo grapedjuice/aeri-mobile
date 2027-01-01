@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,8 +27,8 @@ internal class SettingsSection(
     val title: Int,
     /** The line under the title when a search in Settings finds the page; the list shows the title alone. */
     val detail: @Composable (AppModel) -> String = { "" },
-    /** What a search in Settings finds the row by, besides its title and detail: lowercase words for everything on the page. */
-    val words: String = "",
+    /** What a search in Settings finds the row by, besides its title and detail: lowercase words for everything on the page, in strings_settings_search.xml. */
+    @StringRes val words: Int? = null,
     /** What waits on the page to be seen to: a dot on its row, which TalkBack says in these words. Null while there is nothing. */
     val hint: @Composable (AppModel) -> String? = { null },
     /** False while the phone can't do what is on the page. */
@@ -48,7 +49,7 @@ private val jamSection = SettingsSection(
         val jam by LocalUi.current.player.jam.state.collectAsState()
         if (jam.active) stringResource(R.string.jam_listening_count, jam.members.size) else stringResource(R.string.set_jam_detail)
     },
-    words = "jam listen together friends room code host guest",
+    words = R.string.search_words_page_nav_listen_together,
     open = { it.openJam() },
 )
 
@@ -59,7 +60,7 @@ private val importSection = SettingsSection(
     icon = Icons.PlaylistAdd,
     title = R.string.import_playlists,
     detail = { stringResource(R.string.import_detail) },
-    words = "your data import playlists spotify apple music csv m3u transfer move file",
+    words = R.string.search_words_page_import_playlists,
     open = { it.go(Route.Import) },
 )
 

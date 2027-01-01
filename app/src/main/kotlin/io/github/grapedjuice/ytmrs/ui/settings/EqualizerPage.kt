@@ -86,7 +86,7 @@ internal val equalizerSection = SettingsSection(
     icon = Icons.Sliders,
     title = R.string.equalizer,
     detail = { equalizerDetail(it) },
-    words = "sound equalizer bands bass mids treble frequency preset headphone model autoeq clipping headphones crossfeed mono one ear earbud balance left right night quiet compressor output speaker bluetooth wired",
+    words = R.string.search_words_page_equalizer,
 ) { EqualizerPage(it) }
 
 /** The preset in use, or that it is off. */

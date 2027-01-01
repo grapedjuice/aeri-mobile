@@ -80,6 +80,7 @@ Lines starting with `-` are the old text, and lines starting with `+` the new.
 ## Tips
 
 - Keep it short. Buttons and row titles have limited room.
+- `strings_settings_search.xml` holds words for Settings' search. They are never shown, and can be done last.
 - Use the words other apps on your phone use for things like "queue", "playlist" and "shuffle".
 - If [Aeri for desktop](https://github.com/grapedjuice/aeri) already has your language in its `locales/` folder, use the same wording.
 - A machine translation needs a native speaker to read it before you send it.

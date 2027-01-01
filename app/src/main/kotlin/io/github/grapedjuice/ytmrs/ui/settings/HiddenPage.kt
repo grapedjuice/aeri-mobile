@@ -40,7 +40,7 @@ internal val hiddenSection = SettingsSection(
     icon = HideIcons.EyeOff,
     title = R.string.set_hidden,
     detail = { hiddenCount(it) },
-    words = "hidden songs artists hide unhide block content",
+    words = R.string.search_words_page_set_hidden,
 ) { HiddenPage(it) }
 
 /** How many songs and artists are hidden, for the second line in a search. */

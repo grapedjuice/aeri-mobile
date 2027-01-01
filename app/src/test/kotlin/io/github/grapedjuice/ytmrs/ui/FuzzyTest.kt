@@ -41,6 +41,27 @@ class FuzzyTest {
         assertNull(score("xy", "Oxygen"))
     }
 
+    /** Without looking past slips: as typed, it has to match. */
+    @Test
+    fun otherLanguagesAreFoundAsTyped() {
+        fun found(query: String, words: String) = assertNotNull(
+            "$query in $words", Fuzzy.score(query, listOf(Fuzzy.Field(Fuzzy.plain(words))), loose = false),
+        )
+        found("isi", "ısı")
+        found("ISI", "ısı")
+        found("ışık", "Işık")
+        found("IŞIK", "ışık")
+        found("İndir", "indir")
+        found("indir", "İndir")
+        found("uber", "Über")
+        found("über", "uber")
+        found("gross", "groß")
+        found("groß", "GROSS")
+        found("coeur", "cœur")
+        found("egaliseur", "l’Égaliseur")
+        found("Égaliseur", "egaliseur")
+    }
+
     @Test
     fun distanceCountsSwappedNeighborsOnce() {
         assertEquals(0, Fuzzy.distance("tide", "tide", 2))

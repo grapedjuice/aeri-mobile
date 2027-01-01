@@ -64,7 +64,7 @@ internal val updatesSection = SettingsSection(
     title = R.string.grp_updates,
     detail = { newUpdate(it) ?: stringResource(R.string.version_is, it.services.updates.version) },
     hint = { newUpdate(it) },
-    words = "version about update updates check automatic download wifi test builds nightly beta preview channel stable alpha skip what's new install",
+    words = R.string.search_words_page_grp_updates,
 ) { UpdatesGroup(it) }
 
 /** The newer version, if there is one. */

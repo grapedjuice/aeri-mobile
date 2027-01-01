@@ -53,7 +53,7 @@ internal val lyricsSection = SettingsSection(
     icon = Icons.Mic,
     title = R.string.set_lyrics,
     detail = { stringResource(R.string.set_lyrics_detail) },
-    words = "karaoke romanization translation translate language fallback timing offset word sync sources order better lyrics unison lrclib netease look size weight bold align center right spacing movement animation dim hide controls",
+    words = R.string.search_words_page_set_lyrics,
 ) { LyricsPage(it) }
 
 /** The languages to leave alone: a check beside each that is. */

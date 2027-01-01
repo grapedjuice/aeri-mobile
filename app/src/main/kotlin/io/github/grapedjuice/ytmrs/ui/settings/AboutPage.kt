@@ -64,7 +64,7 @@ internal val aboutSection = SettingsSection(
     icon = Icons.Info,
     title = R.string.set_about,
     detail = { stringResource(R.string.set_about_detail, BuildConfig.VERSION_NAME) },
-    words = "version license source github first steps",
+    words = R.string.search_words_page_set_about,
 ) { AboutPage(it) }
 
 @Composable

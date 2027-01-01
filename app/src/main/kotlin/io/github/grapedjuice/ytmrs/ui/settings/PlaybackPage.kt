@@ -18,7 +18,7 @@ internal val playbackSection = SettingsSection(
     icon = Icons.CirclePlay,
     title = R.string.set_playback,
     detail = { stringResource(R.string.set_playback_detail) },
-    words = "sound skip silence fade pause autoplay queue pick up other devices resume open stop music closed swipe away recent apps shuffle unplayed album smart notification lock screen buttons like repeat radio close played songs cache space data clear non-music parts sponsorblock talking intro headphones bluetooth car unplugged plugged in between songs gapless pause crossfade when skipping fade length style linear smooth",
+    words = R.string.search_words_page_set_playback,
 ) { PlaybackPage(it) }
 
 @Composable

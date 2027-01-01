@@ -64,7 +64,7 @@ internal val backupSection = SettingsSection(
     icon = Icons.Drive,
     title = R.string.grp_backup,
     detail = { stringResource(R.string.set_backup_detail) },
-    words = "your data backup restore export import file folder weekly",
+    words = R.string.search_words_page_grp_backup,
 ) { BackupGroup() }
 
 /** Settings › Backup: saving one, restoring one and undoing that, and the weekly one. */

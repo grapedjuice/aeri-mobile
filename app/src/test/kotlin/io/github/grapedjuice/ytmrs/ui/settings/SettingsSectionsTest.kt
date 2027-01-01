@@ -12,12 +12,6 @@ class SettingsSectionsTest {
         assertEquals(sections.mapNotNull { it.page }.distinct(), sections.mapNotNull { it.page })
     }
 
-    /** A search looks for lowercase text in them. */
-    @Test
-    fun wordsAreLowercase() {
-        for (s in sections) assertEquals(s.words.lowercase(), s.words)
-    }
-
     @Test
     fun theListIsInItsOrder() {
         val list = sections.filter { it.group != null }.groupBy({ it.group }, { it.title }).toList()

@@ -29,7 +29,7 @@ internal val historySection = SettingsSection(
     icon = Icons.History,
     title = R.string.set_history,
     detail = { stringResource(R.string.set_history_detail) },
-    words = "your data listening history plays keep clear private stats statistics recap",
+    words = R.string.search_words_page_set_history,
 ) { HistoryGroup(it) }
 
 /** Keep listening history, and what is kept so far. */
