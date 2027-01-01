@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Binding a socket to a Wi-Fi, Ethernet, or VPN network that isn't Android's default one (for example, Wi-Fi without internet while mobile data is default). -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <!-- The daily looks for new releases and for updates, and the weekly backup, stay set up when the phone restarts. Nothing starts at boot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Aeri on a computer on the same network: finding it, and from Android 17 on reaching it, as with speakers and sources there. -->

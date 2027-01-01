@@ -2,9 +2,9 @@ package io.github.grapedjuice.ytmrs.player.link
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -56,8 +56,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
-import java.io.IOException
 import java.net.Socket
+import java.util.WeakHashMap
 import kotlin.math.roundToInt
 
 /** How the phone stands with a paired computer. */
@@ -133,10 +133,11 @@ sealed interface LinkNews {
 }
 
 /**
- * Aeri Link: the phone's connection to Aeri on the computers it is paired with, straight over
- * the home network and encrypted. It is up while the app is in view, on Wi-Fi or a cable, with a
- * computer paired; it goes a minute after the app does, and at once with the Wi-Fi. It comes up
- * for as long when something is started outside the app while a computer is picked ([reach]).
+ * Aeri Link: the phone's connection to Aeri on the computers it is paired with, straight to them
+ * and encrypted. It is up while the app is in view and there is a network to reach a computer on
+ * (Wi-Fi, a cable, or a VPN, even over mobile data), with a computer paired; it goes a minute after
+ * the app does, and when the network does. It comes up for as long when something is started
+ * outside the app while a computer is picked ([reach]).
  * While a computer shows and controls what the phone plays, it stays up for as long as Android
  * leaves the app its network: while music plays, and about ten minutes after it was paused.
  * It stays up too while the picked computer's media card is held ([cardUp]).
@@ -283,16 +284,59 @@ class LinkSession internal constructor(
     private var watching = false
     private val networks = LinkedHashSet<Network>()
 
+    /** What kind each known network is: `getNetworkCapabilities` of a lost one may be null already in `onLost`. */
+    private val networkKinds = HashMap<Network, LinkNetworks.Kind>()
+
+    /** What each network's addresses and routes looked like at the last [LinkSession.wake], to wake a line only on a real change. */
+    private val shapes = HashMap<Network, Pair<List<String>, List<String>>>()
+
+    /** A network's addresses and routes as plain values, for telling a real change from a repeated report. */
+    private fun shape(p: LinkProperties): Pair<List<String>, List<String>> =
+        p.linkAddresses.orEmpty().map { it.address.hostAddress ?: "?" }.sorted() to
+            p.routes.orEmpty().map { "${it.destination?.prefixLength ?: "?"}/${it.gateway?.hostAddress ?: "?"}/${it.`interface`}" }.sorted()
+
+    /** Which network each socket made here was bound to (null: left to Android's routing). */
+    private val socketNetworks = WeakHashMap<Socket, Network?>()
+
     private val watch = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
+            val kind = LinkNetworks.kind(app.getSystemService(ConnectivityManager::class.java)?.getNetworkCapabilities(network))
+            networkKinds[network] = kind
             if (!watching) return
-            networks += network
-            follow()
+            // A new network a computer could be on (a VPN coming up, Wi-Fi): only those not connected
+            // have reason to try at once. A mobile data network gives no such reason: it starts nothing.
+            follow(restart = networks.add(network) && LinkNetworks.keepsLine(kind), onlyIdle = true)
+        }
+
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            networkKinds[network] = LinkNetworks.kind(networkCapabilities)
         }
 
         override fun onLost(network: Network) {
-            networks -= network
-            follow()
+            val kind = networkKinds.remove(network)
+                ?: LinkNetworks.kind(app.getSystemService(ConnectivityManager::class.java)?.getNetworkCapabilities(network))
+            shapes.remove(network)
+            if (!watching) return
+            networks.remove(network)
+            val ours = LinkNetworks.keepsLine(kind)
+            follow(restart = false)
+            // Only a line whose own network is gone has to find another way: mobile data going away
+            // while the connection is on Wi-Fi (or the VPN over it) leaves the connection alone.
+            for (line in lines.values) {
+                val used = line.connectedNetwork
+                if (if (used != null) used == network else ours) line.restart()
+            }
+        }
+
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+            if (!watching) return
+            val kind = networkKinds[network] ?: LinkNetworks.kind(app.getSystemService(ConnectivityManager::class.java)?.getNetworkCapabilities(network))
+            // Routes and addresses can change on a network that stays up (a VPN's allowed addresses):
+            // only those a line could be reaching a computer on count, and only a real change is one.
+            val seen = shape(linkProperties)
+            if (!LinkNetworks.keepsLine(kind) || seen == shapes[network]) return
+            shapes[network] = seen
+            lines.values.forEach { it.wake() }
         }
     }
 
@@ -308,82 +352,96 @@ class LinkSession internal constructor(
         }
 
     /** Starts and ends what the moment asks for. */
-    private fun follow() {
+    private fun follow(restart: Boolean = false, onlyIdle: Boolean = true) {
         val now = _now.value
         val held = (now.computers.any { it.watches } && controls?.up == true) || (cardUp && now.picked != null)
         val wanted = (awake || held) && kept.isNotEmpty()
         if (wanted != watching) watchNetworks(wanted)
         // What is changed here is noted even while the app is away: its time counts.
         syncing.follow(kept.flatMapTo(HashSet()) { syncing.offers(it.computer) })
-        for (id in lines.keys - kept.map { it.computer.id }.toSet()) lines.remove(id)?.follow(null)
-        val network = networks.lastOrNull()
+        for (id in lines.keys - kept.map { it.computer.id }.toSet()) lines.remove(id)?.stop()
+        val up = wanted && LinkNetworks.usable(app.getSystemService(ConnectivityManager::class.java)).isNotEmpty()
         for (k in kept) {
-            val line = lines[k.computer.id] ?: if (network == null) continue else Line(k.computer.id).also { lines[it.id] = it }
-            line.follow(network)
+            val line = lines[k.computer.id] ?: Line(k.computer.id).also { lines[it.id] = it }
+            line.follow(up, restart && (!onlyIdle || _now.value.of(k.computer.id)?.on != true))
         }
     }
 
-    /** Wi-Fi and cable only: a computer at home is never on the other side of mobile data. */
+    /** Wi-Fi, a cable, mobile data, and VPNs: a computer on a VPN can be anywhere, and the VPN itself may run over mobile data. */
     private fun watchNetworks(on: Boolean) {
         val cm = app.getSystemService(ConnectivityManager::class.java) ?: return
         networks.clear()
+        networkKinds.clear()
         try {
             if (on) {
-                val request = NetworkRequest.Builder()
-                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                    .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
-                    .build()
-                cm.registerNetworkCallback(request, watch, main)
+                cm.registerNetworkCallback(LinkNetworks.request(), watch, main)
+                networks.addAll(LinkNetworks.allNetworks(cm))
+                for (n in networks) networkKinds[n] = LinkNetworks.kind(cm.getNetworkCapabilities(n))
             } else {
                 cm.unregisterNetworkCallback(watch)
+                shapes.clear()
             }
             watching = on
         } catch (_: RuntimeException) {
             // Too many callbacks already: tried again the next time in view.
+            networks.clear()
             watching = false
         }
     }
 
-    /** The network they are on, when they are not followed yet: the first computer is being paired. */
-    private fun homeNetwork(): Network? {
-        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return null
-        @Suppress("DEPRECATION")
-        return cm.allNetworks.firstOrNull { n ->
-            val c = cm.getNetworkCapabilities(n) ?: return@firstOrNull false
-            !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
-        }
-    }
+    /** Socket makers for a list of paths; replaced in tests to route a private address to loopback. */
+    internal var socketMakers: (List<Network?>) -> List<SocketMaker> = { LinkNetworks.makers(it) }
 
-    /** What the phone sends goes through a VPN. */
-    private val vpn: Boolean
-        get() {
-            val cm = app.getSystemService(ConnectivityManager::class.java) ?: return false
-            return cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-        }
-
-    /** A socket on [network] itself, so neither a VPN nor mobile data takes it elsewhere. */
-    private fun sockets(network: Network?) = SocketMaker {
-        Socket().also {
-            try {
-                network?.bindSocket(it)
-            } catch (e: IOException) {
-                // Not allowed under some VPNs: it goes the way everything does. Else the network is gone.
-                if (!vpn) throw e
+    /**
+     * How a try goes out: by Android's own routing first (which sends tunnel addresses through a
+     * VPN), and alongside it over VPN and local networks that are not already the default one.
+     */
+    private fun socketPaths(): List<SocketMaker> {
+        val cm = app.getSystemService(ConnectivityManager::class.java)
+        val paths = LinkNetworks.paths(LinkNetworks.allNetworks(cm), cm?.activeNetwork) { n -> LinkNetworks.kind(cm?.getNetworkCapabilities(n)) }
+        val makers = socketMakers(paths)
+        return paths.mapIndexed { i, network ->
+            SocketMaker {
+                makers[i].make().also { s -> synchronized(socketNetworks) { socketNetworks[s] = network } }
             }
         }
     }
 
-    /** [addresses] as they are to be tried from [network]. [last] is where the computer was reached before. */
-    private fun ordered(network: Network?, addresses: List<LinkAddress>, last: LinkAddress?): List<LinkAddress> {
-        val own = app.getSystemService(ConnectivityManager::class.java)?.getLinkProperties(network)?.linkAddresses.orEmpty()
-        return LinkAddress.ordered(addresses, last) { a -> own.any { a.within(it.address.hostAddress.orEmpty(), it.prefixLength) } }
+    /** The network a live connection's socket goes over (its local address belongs to), or null when that cannot be told. */
+    private fun networkOf(c: LinkConnection): Network? {
+        val bound = synchronized(socketNetworks) { socketNetworks[c.socket] }
+        if (bound != null) return bound
+        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return null
+        val local = c.socket.localAddress?.hostAddress ?: return null
+        return try {
+            LinkNetworks.allNetworks(cm).firstOrNull { n ->
+                cm.getLinkProperties(n)?.linkAddresses.orEmpty().any { it.address.hostAddress == local }
+            }
+        } catch (_: RuntimeException) {
+            null
+        }
     }
+
+    /** A VPN is up (or carries what the phone sends): when nothing answers, it may be in the way (some block the local network too). */
+    private val vpn: Boolean
+        get() {
+            val cm = app.getSystemService(ConnectivityManager::class.java)
+            return cm?.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true ||
+                LinkNetworks.allNetworks(cm).any { LinkNetworks.kind(cm?.getNetworkCapabilities(it)) == LinkNetworks.Kind.Vpn }
+        }
 
     /** Runs [block]: when that reaches nobody while a VPN is on, it says so. */
     private suspend fun <T> reaching(block: suspend () -> T): T = try {
         block()
     } catch (e: LinkException) {
         throw if (e.why == LinkFail.Unreachable && vpn) LinkException(LinkFail.Vpn, e.tried) else e
+    }
+
+    /** [addresses] as they are to be tried. [last] is where the computer was reached before. */
+    private fun ordered(addresses: List<LinkAddress>, last: LinkAddress?): List<LinkAddress> {
+        val cm = app.getSystemService(ConnectivityManager::class.java)
+        val routes = LinkNetworks.routes(cm, LinkNetworks.allNetworks(cm))
+        return LinkAddress.ordered(addresses, last) { a -> LinkNetworks.near(a, routes) }
     }
 
     // ------------------------------------------------------------------ pairing
@@ -397,13 +455,20 @@ class LinkSession internal constructor(
         read()
         // Nothing is written over a list that could not be read.
         if (!read) throw LinkException(LinkFail.NotSaved)
-        val network = networks.lastOrNull() ?: homeNetwork()
+        val typedIn = addresses.filter { it.isPrivate }
         fun at() = found.value.firstOrNull { it.id == id }?.addresses ?: addresses
-        val paired: Paired = reaching { LinkPairing.pair(sockets(network), { ordered(network, at(), last = null) }, phoneId(), phoneName(), code) }
+        val paired: Paired = reaching { LinkPairing.pair(socketPaths(), { ordered(at(), last = null) }, phoneId(), phoneName(), code) }
         AppLog.i(TAG, "link: paired with a computer")
         val was = kept.firstOrNull { it.computer.id == paired.id }?.computer
+        // Typed in by hand, they stay apart from what searches find and learn.
+        val typed = (was?.typed.orEmpty() + if (id == null) typedIn else emptyList()).distinct().take(LinkAddress.MOST)
         // Paired anew: what was switched on for it stays, and when it was shared since starts over.
-        val computer = Computer(paired.id, paired.name, (listOfNotNull(paired.address) + at()).distinct(), System.currentTimeMillis(), was?.shareSources ?: false, 0, was?.sharePlays ?: false, 0, was?.shareSettings ?: false, 0)
+        val computer = Computer(
+            paired.id, paired.name,
+            (listOfNotNull(paired.address) + at() + was?.addresses.orEmpty()).filter { it.isPrivate && it !in typed }.distinct().take(LinkAddress.MOST),
+            System.currentTimeMillis(), was?.shareSources ?: false, 0, was?.sharePlays ?: false, 0,
+            typed, was?.shareSettings ?: false, 0,
+        )
         // Paired it is, even if whoever asked is gone by now.
         val saved = withContext(NonCancellable) { keep(kept.filter { it.computer.id != paired.id } + Kept(computer, paired.key)) }
         // Paired again, its old connection was made with the old key.
@@ -411,6 +476,24 @@ class LinkSession internal constructor(
         follow()
         if (!saved) throw LinkException(LinkFail.NotSaved)
         computer
+    }
+
+    /** Adds another private address where the paired computer [id] may be (such as its VPN address), and tries it now. Others are refused. */
+    fun addAddress(id: String, address: LinkAddress) {
+        if (!address.isPrivate) return
+        val now = kept.firstOrNull { it.computer.id == id }?.computer ?: return
+        if (address !in now.typed) {
+            edit(id) { it.copy(typed = (listOf(address) + it.typed).take(LinkAddress.MOST)) }
+        }
+        lines[id]?.wake()
+    }
+
+    /** Stops trying [address] for the paired computer [id], keeping at least one; if it is connected there now, it reconnects elsewhere. */
+    fun removeAddress(id: String, address: LinkAddress) {
+        val now = kept.firstOrNull { it.computer.id == id }?.computer ?: return
+        if (address !in now.allAddresses || (address !in now.typed && now.allAddresses.size <= 1)) return
+        edit(id) { it.copy(typed = it.typed - address, addresses = it.addresses - address) }
+        lines[id]?.let { line -> if (line.connectedAt == null || line.connectedAt == address) line.restart() }
     }
 
     /** Forgets the computer [id]: its key goes, and its connection. */
@@ -470,16 +553,24 @@ class LinkSession internal constructor(
         if (!on) scope.launch { forgetTimes() }
     }
 
-    /** Changes what is kept of the computer [id], at once, and saves it. */
+    /** Changes what is kept of the computer [id] at once on the main thread, and saves it on disk. */
     private fun edit(id: String, change: (Computer) -> Computer) {
         val old = kept.firstOrNull { it.computer.id == id } ?: return
         val new = change(old.computer)
         if (new == old.computer) return
-        scope.launch { keep(kept.map { if (it.computer.id == id) Kept(new, it.key) else it }) }
+        val list = kept.map { if (it.computer.id == id) Kept(new, it.key) else it }
+        hold(list)
+        scope.launch { withContext(disk) { store.save(list) } }
     }
 
     /** False when it could not be saved: it then holds until the app is closed. */
     private suspend fun keep(list: List<Kept>): Boolean {
+        hold(list)
+        return withContext(disk) { store.save(list) }
+    }
+
+    /** Holds [list] in memory on the main thread, so a wake or a try right after an edit sees it. */
+    private fun hold(list: List<Kept>) {
         kept = list
         _now.update { now ->
             now.copy(
@@ -488,7 +579,6 @@ class LinkSession internal constructor(
             )
         }
         followPicked()
-        return withContext(disk) { store.save(list) }
     }
 
     private suspend fun phoneId(): String = phone ?: withContext(disk) { store.phoneId() }.also { phone = it }
@@ -551,7 +641,7 @@ class LinkSession internal constructor(
         stayAwake()
         // Until it says what it plays, there is no telling whether it has anything to go on with.
         fun heard() = remote?.view?.playing != null
-        if (!heard() && homeNetwork() != null) {
+        if (!heard() && LinkNetworks.usable(app.getSystemService(ConnectivityManager::class.java)).isNotEmpty()) {
             follow()
             lines.values.forEach { it.wake() }
             withTimeoutOrNull(REACH_MS) { now.first { it.chosen == null || heard() } }
@@ -689,11 +779,19 @@ class LinkSession internal constructor(
     /** The connection to one paired computer: it comes up, is kept up, and comes back when it is lost. */
     private inner class Line(val id: String) {
         private var job: Job? = null
-        private var network: Network? = null
+        private var last: Job? = null
         private val again = Channel<Unit>(Channel.CONFLATED)
 
         /** Between two tries. */
         private var waiting = false
+
+        /** While it is connected: the address the live connection goes to. */
+        var connectedAt: LinkAddress? = null
+            private set
+
+        /** While it is connected: the network the live connection goes over, when known. */
+        var connectedNetwork: Network? = null
+            private set
 
         /** While it is connected: what it plays, and asking it for things. */
         var remote: LinkRemote? = null
@@ -745,24 +843,34 @@ class LinkSession internal constructor(
             now.copy(computers = now.computers.map { if (it.computer.id == id) change(it) else it })
         }
 
-        /** It is to be up over [on], or not at all (null). */
-        fun follow(on: Network?) {
-            if (on != null && job != null && network in networks) return
-            start(on)
+        /** It is to be up while [on] is true, and starts over now when [restart] is set. */
+        fun follow(on: Boolean, restart: Boolean = false) {
+            if (!on) {
+                stop()
+                return
+            }
+            if (job == null || restart) start()
         }
 
         /** Ends the connection for a new one, made with what is kept now. */
-        fun restart() = start(network)
+        fun restart() {
+            if (job != null) start()
+        }
 
-        private fun start(on: Network?) {
+        fun stop() {
             val before = job
+            job = null
             before?.cancel()
-            network = on
-            job = if (on == null) null else scope.launch {
+        }
+
+        private fun start() {
+            val before = last
+            before?.cancel()
+            job = scope.launch {
                 // What it shows as it ends must not come after what this one shows.
                 before?.join()
-                stay(on)
-            }
+                stay()
+            }.also { last = it }
         }
 
         /** Tries again now, if it is waiting to. */
@@ -782,13 +890,13 @@ class LinkSession internal constructor(
             if (remote == null) show { it.copy(remote = RemoteView()) }
         }
 
-        private suspend fun stay(on: Network) {
+        private suspend fun stay() {
             var tries = 0
             // A search costs more than a try: it is for the first one, and when asked.
             var look = true
             while (true) {
                 val since = SystemClock.elapsedRealtime()
-                val was = once(on, look)
+                val was = once(look)
                 if (was && SystemClock.elapsedRealtime() - since > STEADY_MS) tries = 0
                 // One that says it does not know this phone will say so again.
                 val used = _now.value.picked == id || moves.waitsFor(id) || SystemClock.elapsedRealtime() < missedUntil
@@ -816,10 +924,10 @@ class LinkSession internal constructor(
         }
 
         /** One connection, from the first try to its end. False when there was none. */
-        private suspend fun once(on: Network, look: Boolean): Boolean {
+        private suspend fun once(look: Boolean): Boolean {
             show { it.copy(trying = true) }
             val c = try {
-                connect(on, look)
+                connect(look)
             } catch (e: LinkException) {
                 if (unreached.changed(e.why)) AppLog.i(TAG, "link: no connection to a computer: ${e.why}")
                 met.reset()
@@ -830,8 +938,12 @@ class LinkSession internal constructor(
             }
             unreached.reset()
             try {
+                connectedAt = c.address
+                connectedNetwork = networkOf(c)
                 serve(c)
             } finally {
+                connectedAt = null
+                connectedNetwork = null
                 c.close()
                 remote?.gone()
                 remote = null
@@ -851,10 +963,10 @@ class LinkSession internal constructor(
         }
 
         /** Where it last was, and then, if [look], where it says it is, or once more where it was. */
-        private suspend fun connect(on: Network, look: Boolean): LinkConnection {
-            val last = kept.firstOrNull { it.computer.id == id }?.computer?.addresses ?: throw LinkException(LinkFail.Unreachable)
+        private suspend fun connect(look: Boolean): LinkConnection {
+            val last = kept.firstOrNull { it.computer.id == id }?.computer?.allAddresses ?: throw LinkException(LinkFail.Unreachable)
             val first = try {
-                return open(on, last)
+                return open(last)
             } catch (e: LinkException) {
                 e
             }
@@ -863,20 +975,24 @@ class LinkSession internal constructor(
             // One that answered would only say the same again.
             if (last.containsAll(at) && first.why != LinkFail.Unreachable && first.why != LinkFail.Vpn) throw first
             try {
-                return open(on, at)
+                return open(at)
             } catch (e: LinkException) {
-                throw LinkException(e.why, (first.tried + e.tried).distinct())
+                val why = if (e.why == LinkFail.Unreachable && first.why == LinkFail.Vpn) LinkFail.Vpn else e.why
+                throw LinkException(why, (first.tried + e.tried).distinct())
             }
         }
 
-        /** Connects to it at one of [addresses]: they are kept, the one that worked first. */
-        private suspend fun open(on: Network, addresses: List<LinkAddress>): LinkConnection {
+        /** Connects to it at one of [addresses]: the one that worked is kept first, typed ones stay in `typed` as they are. */
+        private suspend fun open(addresses: List<LinkAddress>): LinkConnection {
             val k = kept.firstOrNull { it.computer.id == id } ?: throw LinkException(LinkFail.Unreachable)
             offered = LinkCaps.FEATURES + syncing.offers(k.computer)
             val hello = LinkHello("mobile", version, phoneName(), System.currentTimeMillis(), offered)
-            val at = ordered(on, addresses, k.computer.addresses.firstOrNull())
-            val c = reaching { LinkConnection.open(sockets(on), at, phoneId(), Paired(id, k.computer.name, k.key), LinkConnection.Timing(clock = SystemClock::elapsedRealtime), hello) }
-            edit(id) { it.copy(addresses = (listOf(c.address) + addresses).distinct()) }
+            val at = ordered(addresses, k.computer.allAddresses.firstOrNull())
+            val was = k.computer.allAddresses
+            val c = reaching { LinkConnection.open(socketPaths(), at, phoneId(), Paired(id, k.computer.name, k.key), LinkConnection.Timing(clock = SystemClock::elapsedRealtime), hello) }
+            // An address removed while the connection was on its way stays removed.
+            val dropped = c.address in was
+            edit(id) { latest -> if (dropped && c.address !in latest.typed && c.address !in latest.addresses) latest else latest.copy(addresses = (listOf(c.address) + latest.addresses).filter { it.isPrivate && it !in latest.typed }.distinct().take(LinkAddress.MOST)) }
             return c
         }
 

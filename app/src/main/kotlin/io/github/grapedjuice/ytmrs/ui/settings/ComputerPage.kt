@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -54,6 +56,7 @@ import io.github.grapedjuice.ytmrs.link.LinkAddress
 import io.github.grapedjuice.ytmrs.link.LinkCaps
 import io.github.grapedjuice.ytmrs.link.LinkException
 import io.github.grapedjuice.ytmrs.link.LinkFail
+import io.github.grapedjuice.ytmrs.player.onLocalNetwork
 import io.github.grapedjuice.ytmrs.player.link.ComputerState
 import io.github.grapedjuice.ytmrs.player.link.FoundComputer
 import io.github.grapedjuice.ytmrs.player.link.LinkNow
@@ -61,6 +64,7 @@ import io.github.grapedjuice.ytmrs.player.link.LinkSession
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.BusyRing
 import io.github.grapedjuice.ytmrs.ui.ConfirmAsk
+import io.github.grapedjuice.ytmrs.ui.IconButton
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalNetwork
 import io.github.grapedjuice.ytmrs.ui.LocalUi
@@ -123,7 +127,7 @@ private fun ComputerGroup(model: AppModel, c: ComputerState) {
     val link = model.services.link
     val id = c.computer.id
     val name = c.computer.name
-    val addresses = c.computer.addresses
+    val addresses = c.computer.allAddresses
     val sources by model.services.sources.list.list.collectAsState()
     val keep by model.services.listening.keep.collectAsState()
     Group(name) {
@@ -134,6 +138,8 @@ private fun ComputerGroup(model: AppModel, c: ComputerState) {
                 c.on -> SheetButton(stringResource(R.string.play_on), filled = true, enabled = true) { ui.openPlayOn() }
                 c.trying -> {}
                 c.trouble == LinkFail.Unpaired -> SheetButton(stringResource(R.string.link_pair_do), filled = true, enabled = true) { ui.openPairing(name, id, addresses) }
+                // With no private address left, type one in "Pair a computer" below: trying again has nowhere to go.
+                addresses.isEmpty() -> {}
                 else -> SheetButton(stringResource(R.string.link_try_again), filled = false, enabled = true) { link.look() }
             }
         }
@@ -190,6 +196,37 @@ private fun ComputerGroup(model: AppModel, c: ComputerState) {
             ) { link.sharePlays(id, it) }
         }
         Divider()
+        var adding by remember { mutableStateOf(false) }
+        NavRow(
+            Icons.Plus, stringResource(R.string.link_add_address),
+            addresses.joinToString().ifEmpty { stringResource(R.string.link_add_address_detail) },
+            chevron = false, trailing = if (adding) Icons.ChevronDown else Icons.ChevronRight,
+        ) {
+            adding = !adding
+        }
+        if (adding) {
+            addresses.forEach { at ->
+                key(at.toString()) {
+                    Row(Modifier.found(at.toString()).fillMaxWidth().heightIn(min = 48.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(at.toString(), color = Ytm.text, style = tight(15.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (at == addresses.first() && addresses.size > 1) {
+                                Text(stringResource(R.string.link_address_first), color = Ytm.dim, fontSize = 12.5.sp, lineHeight = 1.35.em)
+                            }
+                        }
+                        // The last address stays, so there is always somewhere known to try it.
+                        IconButton(Icons.Close, stringResource(R.string.link_remove_address, at.toString()), { link.removeAddress(id, at) }, size = 40.dp, iconSize = 18.dp, enabled = addresses.size > 1)
+                    }
+                }
+            }
+            AddressInput(
+                label = stringResource(R.string.link_add_address),
+                hint = "192.168.1.20",
+                button = stringResource(R.string.link_address_add),
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 6.dp),
+            ) { at -> link.addAddress(id, at) }
+        }
+        Divider()
         NavRow(Icons.Trash, stringResource(R.string.link_forget), null, chevron = false) {
             ui.ask(ConfirmAsk(ui.string(R.string.link_forget_ask, name), ui.string(R.string.link_forget_body, name), ui.string(R.string.link_forget)) { link.forget(id) })
         }
@@ -215,7 +252,7 @@ private fun PairGroup(link: LinkSession, now: LinkNow, network: LocalNetwork) {
             NavRow(Icons.Shield, stringResource(R.string.sources_allow_network), stringResource(R.string.link_allow_detail)) { network.ask() }
         }
         Divider()
-        TypedAddress(network)
+        TypedAddress()
     }
 }
 
@@ -257,35 +294,65 @@ private fun FoundComputers(link: LinkSession, now: LinkNow) {
     }
 }
 
-/** For a computer that isn't found: networks that keep devices apart often let an address through. */
+/**
+ * For a computer that isn't found: networks that keep devices apart, or a VPN, often let an address
+ * through. Only private addresses are taken. On Android 17 an address on Wi-Fi or Ethernet still asks
+ * for the local network's permission before it is tried.
+ */
 @Composable
-private fun TypedAddress(network: LocalNetwork) {
+private fun TypedAddress() {
     val ui = LocalUi.current
+    AddressInput(
+        label = stringResource(R.string.link_address),
+        hint = "192.168.1.20",
+        button = stringResource(R.string.link_pair_do),
+        modifier = Modifier.aboveKeyboard().padding(14.dp),
+    ) { at -> ui.openPairing(null, null, listOf(at)) }
+}
+
+/** A box for a private IPv4 address (with an optional port), with [label] over it and as its TalkBack label, and [button] beside it. */
+@Composable
+private fun AddressInput(label: String, hint: String, button: String, modifier: Modifier = Modifier, onValid: (LinkAddress) -> Unit) {
+    val context = LocalContext.current
+    val network = rememberLocalNetwork()
     val focus = LocalFocusManager.current
     val address = rememberTextFieldState()
-    var wrong by remember { mutableStateOf(false) }
-    // It waits for Android's permission.
-    var waiting by remember { mutableStateOf(false) }
+    var wrong by remember { mutableStateOf<Int?>(null) }
+    // The address that waits for Android's local network permission.
+    var waiting by remember { mutableStateOf<LinkAddress?>(null) }
+
+    fun go(at: LinkAddress) {
+        wrong = null
+        waiting = null
+        focus.clearFocus()
+        address.clearText()
+        onValid(at)
+    }
 
     fun next() {
         val at = LinkAddress.parse(address.text.toString())
-        wrong = at == null
-        if (at == null) return
-        focus.clearFocus()
-        waiting = !network.allowed
-        if (network.allowed) ui.openPairing(null, null, listOf(at)) else network.ask()
+        when {
+            at == null -> wrong = R.string.link_address_wrong
+            !at.isPrivate -> wrong = R.string.link_address_not_private
+            !network.allowed && onLocalNetwork(context, at) -> {
+                waiting = at
+                wrong = R.string.link_needs_network
+                network.ask()
+            }
+            else -> go(at)
+        }
     }
-    LaunchedEffect(network.allowed) { if (network.allowed && waiting) next() }
 
-    val label = stringResource(R.string.link_address)
-    Column(Modifier.aboveKeyboard().fillMaxWidth().padding(14.dp)) {
+    LaunchedEffect(network.allowed) { if (network.allowed && waiting != null) go(waiting!!) }
+
+    Column(modifier.fillMaxWidth()) {
         Text(label, color = Ytm.dim, style = tight(12.5.sp, FontWeight.SemiBold), modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.weight(1f).fieldBox(high = 48.dp, side = 16.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (address.text.isEmpty()) Text("192.168.1.20", color = Ytm.faint, fontSize = 14.sp, maxLines = 1)
+                if (address.text.isEmpty()) Text(hint, color = Ytm.faint, fontSize = 14.sp, maxLines = 1)
                 BasicTextField(
                     state = address,
                     lineLimits = TextFieldLineLimits.SingleLine,
@@ -297,9 +364,9 @@ private fun TypedAddress(network: LocalNetwork) {
                 )
             }
             Spacer(Modifier.width(10.dp))
-            SheetButton(stringResource(R.string.link_pair_do), filled = true, enabled = address.text.isNotBlank()) { next() }
+            SheetButton(button, filled = true, enabled = address.text.isNotBlank()) { next() }
         }
-        if (wrong) PairTrouble(stringResource(R.string.link_address_wrong), Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp))
+        wrong?.let { PairTrouble(stringResource(it), Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp)) }
     }
 }
 

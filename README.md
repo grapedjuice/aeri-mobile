@@ -83,7 +83,7 @@ Aeri isn't the YouTube Music website in a wrapper. Every page is drawn by the ap
 - **Play on:** headphones and Bluetooth, or Chromecast, DLNA and FCast speakers and TVs on your Wi-Fi.
 - **Import and export playlists:** sign in to Spotify to bring in your own playlists and Liked Songs. Public Spotify links work without signing in, and so do CSV, M3U and Apple Music XML files. Aeri asks you when it isn't sure about a match. Save any playlist as M3U or CSV.
 - **Last.fm and ListenBrainz:** scrobble what you play. Last.fm is only there in builds made with an API key.
-- **Aeri Link:** pair the phone with Aeri on your computer over the same network, to control either one and move the music between them. It needs Android 9 or later and Aeri 0.5.1 or later on the computer.
+- **Aeri Link:** pair the phone with Aeri on your computer over the same network or a VPN between them (such as WireGuard), to control either one and move the music between them. It needs Android 9 or later and Aeri 0.5.1 or later on the computer.
 
 **On your phone**
 - **Outside the app:** media controls with buttons you choose, two home screen widgets, Quick Settings tiles for playback and song recognition, and shortcuts on the app icon.

@@ -41,11 +41,16 @@ data class Computer(
     val sharePlays: Boolean = false,
     /** Since when both do, in ms; 0 while they don't. */
     val playsSince: Long = 0,
+    /** Addresses typed in by hand: kept apart from [addresses] so a search never replaces them. */
+    val typed: List<LinkAddress> = emptyList(),
     /** Keep how songs play, and what lists show, the same as on it: off until switched on. */
     val shareSettings: Boolean = false,
     /** Since when both do, in ms; 0 while they don't. */
     val settingsSince: Long = 0,
 ) {
+    /** Everywhere this computer may be: typed addresses and found or learned ones together, each once. */
+    val allAddresses: List<LinkAddress> get() = (typed + addresses).distinct()
+
     /**
      * Since when things of [kind] are kept the same with it. All times are by this phone's own
      * clock, and only compared with what it noted itself: what was deleted before is no news to it.
@@ -164,6 +169,7 @@ internal class LinkStore(context: Context, private val vault: Credentials) {
                         put("port", it.port)
                     }
                     if (c.addresses.size > 1) put("others", JsonArray(c.addresses.drop(1).map { JsonPrimitive(it.toString()) }))
+                    if (c.typed.isNotEmpty()) put("typed", JsonArray(c.typed.map { JsonPrimitive(it.toString()) }))
                     put("added", c.added)
                     if (c.shareSources) put("share_sources", true)
                     if (c.sourcesSince > 0) put("sources_since", c.sourcesSince)
@@ -179,15 +185,18 @@ internal class LinkStore(context: Context, private val vault: Credentials) {
         internal fun read(text: ByteArray): List<Kept> = parse(text).items.mapNotNull { v ->
             val id = v["id"].str?.takeIf(LinkCrypto::isId) ?: return@mapNotNull null
             val key = LinkCrypto.unb64(v["key"].str)?.takeIf { it.size == 32 } ?: return@mapNotNull null
-            val host = v["host"].str ?: return@mapNotNull null
             val port = v["port"].long?.toInt()?.takeIf { it in 1..65535 } ?: LinkAddress.PORT
             val name = LinkWire.name(v["name"].str, "Computer")
-            val addresses = listOf(LinkAddress(host, port)) + v["others"].items.mapNotNull { a -> a.str?.let(LinkAddress::parse) }
+            val addresses = (listOfNotNull(v["host"].str?.let { LinkAddress(it, port) }) + v["others"].items.mapNotNull { a -> a.str?.let(LinkAddress::parse) })
+                .distinct().filter { it.isPrivate }.take(LinkAddress.MOST)
+            val typed = v["typed"].items.mapNotNull { a -> a.str?.let(LinkAddress::parse) }.filter { it.isPrivate }.distinct().take(LinkAddress.MOST)
+            // An older pairing may have only non-private addresses (such as Tailscale's 100.x).
+            // Keep the pairing and its key with no private address to try, so it isn't lost silently.
             val computer = Computer(
                 id, name, addresses, v["added"].long ?: 0,
                 v["share_sources"].bool ?: false, v["sources_since"].long ?: 0,
                 v["share_plays"].bool ?: false, v["plays_since"].long ?: 0,
-                v["share_settings"].bool ?: false, v["settings_since"].long ?: 0,
+                typed, v["share_settings"].bool ?: false, v["settings_since"].long ?: 0,
             )
             Kept(computer, key)
         }

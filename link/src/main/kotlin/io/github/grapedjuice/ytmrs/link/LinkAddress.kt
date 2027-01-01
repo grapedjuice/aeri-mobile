@@ -12,8 +12,9 @@ data class LinkAddress(val host: String, val port: Int = PORT) {
         return bits in 1..32 && (a xor b) shr (32 - bits) == 0L
     }
 
-    /** Whether it is one that only home and office networks give out. */
-    private val home: Boolean get() = within("10.0.0.0", 8) || within("172.16.0.0", 12) || within("192.168.0.0", 16)
+    /** Whether it is a private IPv4 address (`10/8`, `172.16/12` or `192.168/16`): a local network or a private VPN such as WireGuard. */
+    val isPrivate: Boolean
+        get() = within("10.0.0.0", 8) || within("172.16.0.0", 12) || within("192.168.0.0", 16)
 
     companion object {
         /** The desktop's port, unless something else has it (it advertises the one it got). */
@@ -33,17 +34,18 @@ data class LinkAddress(val host: String, val port: Int = PORT) {
         /**
          * Where a computer on [port] is, by its advert: the addresses the system [resolved], and
          * those it [lists] itself. One with a cable and Wi-Fi has several, and not each can be
-         * reached from everywhere.
+         * reached from everywhere. Only private addresses: an advert can be faked, and the computer
+         * turns away phones from any other range anyway.
          */
         fun all(resolved: List<String>, lists: String?, port: Int): List<LinkAddress> =
-            (resolved + lists.orEmpty().split(',')).mapNotNull { parse(it)?.copy(port = port) }.filter { it.home }.distinct().take(MOST)
+            (resolved + lists.orEmpty().split(',')).mapNotNull { parse(it)?.copy(port = port) }.filter { it.isPrivate }.distinct().take(MOST)
 
         /** [all] as they are to be tried: the one that worked [last], those [near] in the phone's own network, and the rest. */
         fun ordered(all: List<LinkAddress>, last: LinkAddress?, near: (LinkAddress) -> Boolean): List<LinkAddress> =
-            all.sortedBy { if (it == last) 0 else if (near(it)) 1 else 2 }
+            all.distinct().sortedBy { if (it == last) 0 else if (near(it)) 1 else 2 }
 
-        /** The most addresses of one computer that are of use. */
-        const val MOST = 8
+        /** The most addresses of one computer that are tried. Room for bridge interfaces beside LAN and VPN ones. */
+        const val MOST = 16
 
         private fun number(host: String): Long? = parse(host)?.host?.split('.')?.fold(0L) { n, part -> n * 256 + part.toInt() }
 

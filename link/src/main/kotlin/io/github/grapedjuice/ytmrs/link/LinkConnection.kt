@@ -28,14 +28,13 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 
 /** Why there is no connection; the app puts these in its own words. */
 enum class LinkFail {
     /** Nothing answers there: off, on another network, or blocked by its firewall. */
     Unreachable,
 
-    /** The same, while a VPN is on that may keep the phone from its own network. */
+    /** Nothing answers there while a VPN is on, which may itself be blocking the way to the computer. */
     Vpn,
 
     /** The computer says it does not know this phone. It is not proven, so the pairing stays. */
@@ -72,7 +71,7 @@ class LinkException(val why: LinkFail, val tried: List<LinkAddress> = emptyList(
  */
 class Paired(val id: String, val name: String, val key: ByteArray, val address: LinkAddress? = null)
 
-/** Makes the socket a connection goes over, not connected yet: the app binds it to the Wi-Fi. */
+/** Makes the socket a connection goes over, not connected yet. Which network it goes on is up to the maker. */
 fun interface SocketMaker {
     fun make(): Socket
 }
@@ -151,6 +150,9 @@ private const val HANDSHAKE_MS = 10_000L
 /** How long after one address the next is tried. */
 private const val NEXT_MS = 250L
 
+/** How long after the first way to an address (the system's routing) the next way is tried. */
+private const val PATH_MS = 150L
+
 /** Runs [block], every failure of which is a [LinkException]: [why], when nothing says more. */
 private suspend fun <T> failing(why: LinkFail, block: suspend () -> T): T = try {
     block()
@@ -188,49 +190,91 @@ private suspend fun greet(sockets: SocketMaker, address: LinkAddress): PlainWire
 }
 
 /**
- * Tries [addresses], each a moment after the one before without waiting for that to fail. The
- * first that greets as a computer does wins, and the others are closed. When none does, the one
- * that came furthest says why.
+ * Tries [addresses] on each of [sockets] ways to reach them, each starting a moment after the one
+ * before without waiting for that to fail: the first way (the system's own routing) first for
+ * every address, the other ways just behind it for the same address. A way only wins once its whole
+ * handshake [block] succeeds — a first greeting may be another computer, or not the one paired with —
+ * and only then are the other ways closed. Any failure gives way to the others, as another computer
+ * may answer at one of its addresses with any refusal. When none wins, the one that came furthest
+ * says why, and every failure is a [LinkException].
  */
-private suspend fun first(sockets: SocketMaker, addresses: List<LinkAddress>): PlainWire {
-    val won = AtomicReference<PlainWire>()
+private suspend fun <T> first(
+    sockets: List<SocketMaker>,
+    addresses: List<LinkAddress>,
+    close: (T) -> Unit,
+    block: (PlainWire) -> T,
+): T {
+    val lock = Any()
+    var hasWon = false
+    var value: T? = null
     val fails = ConcurrentLinkedQueue<LinkFail>()
     try {
         coroutineScope {
             launch {
                 val race = this
                 addresses.forEachIndexed { i, address ->
-                    launch {
-                        delay(i * NEXT_MS)
-                        try {
-                            val wire = greet(sockets, address)
-                            if (won.compareAndSet(null, wire)) race.cancel() else wire.socket.drop()
-                        } catch (e: LinkException) {
-                            fails += e.why
+                    sockets.forEachIndexed { j, maker ->
+                        launch {
+                            delay(i * NEXT_MS + j * PATH_MS)
+                            try {
+                                val wire = greet(maker, address)
+                                var keepSocket = false
+                                try {
+                                    val made = failing(LinkFail.Lost) { guarded(wire.socket, HANDSHAKE_MS) { block(wire) } }
+                                    val win = synchronized(lock) {
+                                        if (!hasWon) {
+                                            value = made
+                                            hasWon = true
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    }
+                                    if (win) {
+                                        keepSocket = true
+                                        race.cancel()
+                                    }
+                                } finally {
+                                    if (!keepSocket) wire.socket.drop()
+                                }
+                            } catch (e: LinkException) {
+                                // Another computer may answer at one of its addresses or on one path,
+                                // with any refusal: carry past it with the others, and let the one that
+                                // came furthest say why when none wins.
+                                fails += e.why
+                            }
                         }
                     }
                 }
             }
         }
     } catch (e: CancellationException) {
-        won.get()?.socket?.drop()
+        synchronized(lock) { if (hasWon) value else null }?.let { close(it) }
         throw e
     }
-    return won.get() ?: throw LinkException(fails.firstOrNull { it != LinkFail.Unreachable } ?: LinkFail.Unreachable)
+    val won = synchronized(lock) { if (hasWon) value else null } ?: throw LinkException(fails.firstOrNull { it != LinkFail.Unreachable } ?: LinkFail.Unreachable)
+    return won
 }
 
-/** Connects to one of [addresses] and runs [block]; the socket is closed when that fails or it is not to [keep], and every failure is a [LinkException]. */
-private suspend fun <T> handshake(sockets: SocketMaker, addresses: List<LinkAddress>, keep: Boolean, block: (PlainWire) -> T): T = withContext(Dispatchers.IO) {
+/** Connects to one of [addresses] and runs [block] to the end, giving way to the others on any failure. Every failure is a [LinkException]. */
+private suspend fun <T> handshake(
+    sockets: List<SocketMaker>,
+    addresses: List<LinkAddress>,
+    close: (T) -> Unit,
+    block: (PlainWire) -> T,
+): T {
+    val at = addresses.distinct()
+    var made: T? = null
     try {
-        val wire = first(sockets, addresses)
-        var ok = false
-        try {
-            failing(LinkFail.Lost) { guarded(wire.socket, HANDSHAKE_MS) { block(wire) } }.also { ok = keep }
-        } finally {
-            if (!ok) wire.socket.drop()
+        return withContext(Dispatchers.IO) {
+            first(sockets, at, close, block).also { made = it }
         }
     } catch (e: LinkException) {
-        throw LinkException(e.why, addresses)
+        throw LinkException(e.why, at)
+    } catch (e: CancellationException) {
+        // Cancelled on the way out: nobody would ever close what was just made.
+        made?.let(close)
+        throw e
     }
 }
 
@@ -244,7 +288,11 @@ object LinkPairing {
      * the computer, so that is still the same try with the code. The phone proves nothing before
      * the computer has, and hangs up when the code is wrong.
      */
-    suspend fun pair(sockets: SocketMaker, addresses: () -> List<LinkAddress>, phoneId: String, phoneName: String, code: String): Paired {
+    suspend fun pair(sockets: SocketMaker, addresses: () -> List<LinkAddress>, phoneId: String, phoneName: String, code: String): Paired =
+        pair(listOf(sockets), addresses, phoneId, phoneName, code)
+
+    /** As [pair], trying each of [sockets] ways to reach the addresses at once. */
+    suspend fun pair(sockets: List<SocketMaker>, addresses: () -> List<LinkAddress>, phoneId: String, phoneName: String, code: String): Paired {
         // Before connecting: it is what takes longest on a slow phone, and the handshake's time runs.
         val server = withContext(Dispatchers.Default) { PairServer(code) }
         val at = addresses()
@@ -262,35 +310,107 @@ object LinkPairing {
         }
     }
 
-    private suspend fun pair(sockets: SocketMaker, addresses: List<LinkAddress>, phoneId: String, phoneName: String, server: PairServer): Paired =
-        // This connection ends with the pairing; the first session is a new one.
-        handshake(sockets, addresses, keep = false) { wire ->
-            wire.send(
-                buildJsonObject {
-                    put("t", "pair")
-                    put("v", LinkWire.VERSION)
-                    put("id", phoneId)
-                    put("name", phoneName)
-                    put("salt", LinkCrypto.b64(server.salt))
-                    put("B", LinkCrypto.b64(server.public))
-                },
-            )
-            val answer = wire.read("pair")
-            val id = answer["id"].str?.takeIf(LinkCrypto::isId)
-            val a = LinkCrypto.unb64(answer["A"].str)
-            val m1 = LinkCrypto.unb64(answer["M1"].str)
-            if (answer["v"].long != LinkWire.VERSION || id == null || a == null || m1 == null) throw LinkException(LinkFail.NotProven)
-            val proven = server.prove(a, m1) ?: throw LinkException(LinkFail.WrongCode)
-            wire.send(
-                buildJsonObject {
-                    put("t", "pair")
-                    put("M2", LinkCrypto.b64(proven.answer))
-                },
-            )
-            // Only once the computer says it has saved the phone is it a pairing.
-            if (wire.read("pair")["ok"].bool != true) throw LinkException(LinkFail.NotProven)
-            Paired(id, LinkWire.name(answer["name"].str, "Computer"), LinkCrypto.pairKey(proven.key, phoneId, id), wire.address).also { proven.key.fill(0) }
+    private suspend fun pair(sockets: List<SocketMaker>, addresses: List<LinkAddress>, phoneId: String, phoneName: String, server: PairServer): Paired {
+        // Race only the connection/greeting: the code must be tried on one route at a time, or a
+        // wrong code can burn several of the 5 tries across paths to the same computer.
+        val at = addresses.distinct()
+        val wires = Channel<PlainWire>(Channel.UNLIMITED)
+        val fails = ConcurrentLinkedQueue<LinkFail>()
+        return withContext(Dispatchers.IO) {
+            coroutineScope {
+                val greeter = launch {
+                    if (at.isEmpty()) {
+                        wires.close()
+                        return@launch
+                    }
+                    var left = at.size * sockets.size
+                    val lock = Any()
+                    at.forEachIndexed { i, address ->
+                        sockets.forEachIndexed { j, maker ->
+                            launch {
+                                delay(i * NEXT_MS + j * PATH_MS)
+                                var wire: PlainWire? = null
+                                try {
+                                    wire = greet(maker, address)
+                                    if (!wires.trySend(wire).isSuccess) {
+                                        wire.socket.drop()
+                                        wire = null
+                                    }
+                                } catch (e: LinkException) {
+                                    fails += e.why
+                                } catch (_: CancellationException) {
+                                    // connection attempt cancelled
+                                } finally {
+                                    val done = synchronized(lock) { left--; left == 0 }
+                                    if (done) wires.close()
+                                }
+                            }
+                        }
+                    }
+                }
+                try {
+                    while (true) {
+                        val wire = wires.receiveCatching().getOrNull() ?: break
+                        try {
+                            val paired = failing(LinkFail.Lost) { guarded(wire.socket, HANDSHAKE_MS) { prove(wire, phoneId, phoneName, server) } }
+                            greeter.cancel()
+                            while (true) {
+                                val extra = wires.tryReceive().getOrNull() ?: break
+                                extra.socket.drop()
+                            }
+                            return@coroutineScope paired
+                        } catch (e: LinkException) {
+                            fails += e.why
+                            // Wrong code is definitive (a real computer answered). Busy/Tries/NoCode/Lost/
+                            // NotProven/Unreachable may be another path or duplicate attempt, so try next.
+                            if (e.why == LinkFail.WrongCode) {
+                                greeter.cancel()
+                                throw e
+                            }
+                        } finally {
+                            wire.socket.drop()
+                        }
+                    }
+                    throw LinkException(fails.firstOrNull { it != LinkFail.Unreachable } ?: LinkFail.Unreachable, at)
+                } finally {
+                    greeter.cancel()
+                    wires.close()
+                    while (true) {
+                        val extra = wires.tryReceive().getOrNull() ?: break
+                        extra.socket.drop()
+                    }
+                }
+            }
         }
+    }
+
+    private fun prove(wire: PlainWire, phoneId: String, phoneName: String, server: PairServer): Paired {
+        wire.send(
+            buildJsonObject {
+                put("t", "pair")
+                put("v", LinkWire.VERSION)
+                put("id", phoneId)
+                put("name", phoneName)
+                put("salt", LinkCrypto.b64(server.salt))
+                put("B", LinkCrypto.b64(server.public))
+            },
+        )
+        val answer = wire.read("pair")
+        val id = answer["id"].str?.takeIf(LinkCrypto::isId)
+        val a = LinkCrypto.unb64(answer["A"].str)
+        val m1 = LinkCrypto.unb64(answer["M1"].str)
+        if (answer["v"].long != LinkWire.VERSION || id == null || a == null || m1 == null) throw LinkException(LinkFail.NotProven)
+        val proven = server.prove(a, m1) ?: throw LinkException(LinkFail.WrongCode)
+        wire.send(
+            buildJsonObject {
+                put("t", "pair")
+                put("M2", LinkCrypto.b64(proven.answer))
+            },
+        )
+        // Only once the computer says it has saved the phone is it a pairing.
+        if (wire.read("pair")["ok"].bool != true) throw LinkException(LinkFail.NotProven)
+        return Paired(id, LinkWire.name(answer["name"].str, "Computer"), LinkCrypto.pairKey(proven.key, phoneId, id), wire.address).also { proven.key.fill(0) }
+    }
 }
 
 /**
@@ -298,7 +418,8 @@ object LinkPairing {
  * are, then [run] until it closes. Whoever opened it closes it if [run] never comes to be called.
  */
 class LinkConnection private constructor(
-    private val socket: Socket,
+    /** The socket it runs over, for knowing which network a bound maker made it on. */
+    val socket: Socket,
     /** Where the computer was reached. */
     val address: LinkAddress,
     private val input: InputStream,
@@ -434,19 +555,26 @@ class LinkConnection private constructor(
             computer: Paired,
             timing: Timing = Timing(),
             hello: LinkHello,
-        ): LinkConnection {
-            val once = withContext(Dispatchers.Default) { OneTime() }
-            var made: LinkConnection? = null
-            return try {
-                handshake(sockets, addresses, keep = true) { wire -> open(wire, phoneId, computer, once, timing, hello).also { made = it } }
-            } catch (e: CancellationException) {
-                // Cancelled just as it was up: nobody would ever close it.
-                made?.close()
-                throw e
-            }
+        ): LinkConnection = open(listOf(sockets), addresses, phoneId, computer, timing, hello)
+
+        /** As [open], trying each of [sockets] ways to reach [addresses] at once. */
+        suspend fun open(
+            sockets: List<SocketMaker>,
+            addresses: List<LinkAddress>,
+            phoneId: String,
+            computer: Paired,
+            timing: Timing = Timing(),
+            hello: LinkHello,
+        ): LinkConnection = handshake(
+            sockets, addresses,
+            close = { it.close() },
+        ) { wire ->
+            open(wire, phoneId, computer, timing, hello)
         }
 
-        private fun open(wire: PlainWire, phoneId: String, computer: Paired, once: OneTime, timing: Timing, hello: LinkHello): LinkConnection {
+        private fun open(wire: PlainWire, phoneId: String, computer: Paired, timing: Timing, hello: LinkHello): LinkConnection {
+            // Its own one-time key per attempt: it is spent in agreeing, and attempts run side by side.
+            val once = OneTime()
             val mine = LinkCrypto.random(NONCE)
             wire.send(
                 buildJsonObject {

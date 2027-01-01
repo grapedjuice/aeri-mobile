@@ -15,8 +15,8 @@ class LinkStoreTest {
 
     @Test
     fun `computers come back as they were saved`() {
-        val a = Computer("0123456789abcdef", "STUDIO-PC", listOf(LinkAddress("192.168.1.20")), added = 1_766_500_000_000, shareSources = true, sharePlays = true, playsSince = 1_766_500_001_000, shareSettings = true, settingsSince = 1_766_500_002_000)
-        val b = Computer("fedcba9876543210", "Laptop", listOf(LinkAddress("10.0.2.2", 26600), LinkAddress("10.0.2.3", 26600), LinkAddress("192.168.1.4")), added = 5)
+        val a = Computer("0123456789abcdef", "STUDIO-PC", listOf(LinkAddress("192.168.1.20")), added = 1_766_500_000_000, shareSources = true, sharePlays = true, playsSince = 1_766_500_001_000, shareSettings = true, settingsSince = 1_766_500_002_000, typed = listOf(LinkAddress("10.8.0.2", 26600)))
+        val b = Computer("fedcba9876543210", "Laptop", listOf(LinkAddress("10.8.0.3", 26600), LinkAddress("10.0.2.2", 26600), LinkAddress("192.168.1.4")), added = 5, typed = listOf(LinkAddress("172.16.1.5", 26600), LinkAddress("10.8.0.3", 26600)))
         val back = read(LinkStore.write(listOf(Kept(a, key), Kept(b, key.reversedArray()))))
         assertEquals(listOf(a, b), back.map { it.computer })
         assertArrayEquals(key, back[0].key)
@@ -99,8 +99,41 @@ class LinkStoreTest {
         val list = read("""[{"id":"nope"},{"id":"0123456789abcdef","key":"AAEC","host":"192.168.1.20"},$good,7]""")
         assertEquals(listOf("PC"), list.map { it.computer.name })
         assertEquals(LinkAddress.PORT, list.single().computer.addresses.single().port)
+        // An address in "others" that repeats the first one is kept once; non-private ones from an advert are dropped.
+        val withVpn = read("""[{"id":"0123456789abcdef","key":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=","host":"10.8.0.2","others":["10.8.0.2","8.8.8.8","100.64.0.2"]}]""")
+        assertEquals(listOf(LinkAddress("10.8.0.2")), withVpn.single().computer.addresses)
         assertTrue(read("not json").isEmpty())
         assertTrue(read("{}").isEmpty())
+    }
+
+    @Test
+    fun `typed addresses are kept apart from found ones and survive a search`() {
+        val typed = listOf(LinkAddress("10.8.0.2", 26600), LinkAddress("172.16.0.2"))
+        val c = Computer("0123456789abcdef", "PC", listOf(LinkAddress("192.168.1.20")), typed = typed)
+        val back = read(LinkStore.write(listOf(Kept(c, key)))).single().computer
+        assertEquals(c, back)
+        assertEquals(typed, back.typed)
+        assertEquals(listOf(LinkAddress("10.8.0.2", 26600), LinkAddress("172.16.0.2"), LinkAddress("192.168.1.20")), back.allAddresses)
+
+        // A search that finds new addresses changes found ones only; typed ones stay.
+        val found = back.copy(addresses = listOf(LinkAddress("192.168.1.99")))
+        assertEquals(typed, found.typed)
+        assertTrue(LinkAddress("10.8.0.2", 26600) in found.allAddresses)
+        assertTrue(LinkAddress("192.168.1.99") in found.allAddresses)
+
+        // One saved with only typed addresses (none found yet, and so no "host") comes back too.
+        val onlyTyped = Computer("0123456789abcdef", "PC", emptyList(), typed = typed)
+        val text = LinkStore.write(listOf(Kept(onlyTyped, key)))
+        assertFalse(text.contains("\"host\""))
+        assertEquals(listOf(onlyTyped), read(text).map { it.computer })
+
+        // Old saves without "typed" still read, and a non-private typed entry is not trusted from disk.
+        assertEquals(listOf(LinkAddress("10.8.0.2", 26600)), read("""[{"id":"0123456789abcdef","key":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=","typed":["10.8.0.2:26600","100.64.1.2","203.0.113.7"]}]""").single().computer.typed)
+        // A legacy pairing with only non-private addresses is kept with its key, but has no private address to try.
+        val legacy = read("""[{"id":"0123456789abcdef","key":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=","host":"8.8.8.8"}]""").single()
+        assertEquals("0123456789abcdef", legacy.computer.id)
+        assertArrayEquals(key, legacy.key)
+        assertTrue(legacy.computer.allAddresses.isEmpty())
     }
 
     @Test

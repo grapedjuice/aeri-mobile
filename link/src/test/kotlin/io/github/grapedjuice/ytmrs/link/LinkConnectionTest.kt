@@ -10,11 +10,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketAddress
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -144,6 +148,56 @@ class LinkConnectionTest {
         }
     }
 
+    /** A socket that connects somewhere other than asked, as a VPN route would carry it elsewhere. */
+    private class RedirectSocket(private val port: Int) : Socket() {
+        override fun connect(endpoint: SocketAddress?, timeout: Int) = super.connect(InetSocketAddress("127.0.0.1", port), timeout)
+    }
+
+    @Test
+    fun aSocketWayThatFailsDoesNotStopTheOthers() = test { d ->
+        d.code = "123456"
+        val broken = SocketMaker { throw IOException("cannot bind to that network") }
+        val used = AtomicInteger()
+        val working = SocketMaker { used.incrementAndGet(); Socket() }
+        val c = LinkPairing.pair(listOf(broken, working), { listOf(d.address) }, phone, "Pixel 9", "123456")
+        assertTrue(used.get() > 0)
+        val link = LinkConnection.open(listOf(broken, working), listOf(d.address), phone, c, hello = me)
+        assertEquals(d.address, link.address)
+        link.close()
+        // Only a way that fails is Unreachable, as any other silence is.
+        val e = assertFailsWith<LinkException> { LinkPairing.pair(listOf(broken), { listOf(d.address) }, phone, "Pixel 9", "123456") }
+        assertEquals(LinkFail.Unreachable, e.why)
+    }
+
+    @Test
+    fun aWayThatHangsDoesNotHoldUpAWayThatAnswers() = test { d ->
+        d.code = "123456"
+        ServerSocket(0, 8, InetAddress.getLoopbackAddress()).use { silent ->
+            silent.soTimeout = 5_000
+            fun closedOrNeverMade() {
+                val s = try {
+                    silent.accept()
+                } catch (_: java.net.SocketTimeoutException) {
+                    // Cancelled before it even connected: also fine.
+                    return
+                }
+                // Reading to EOF ends only when the socket is closed (soTimeout fails it if it stays open).
+                s.use { s2 -> s2.soTimeout = 5_000; val input = s2.getInputStream(); while (input.read() != -1) {} }
+            }
+            val hung = SocketMaker { RedirectSocket(silent.localPort) }
+            val from = System.nanoTime()
+            val c = LinkPairing.pair(listOf(hung, sockets), { listOf(d.address) }, phone, "Pixel 9", "123456")
+            assertTrue(System.nanoTime() - from < 8_000_000_000, "it waited on the hanging way")
+            // The way that lost is closed, not left hanging on the other end either.
+            closedOrNeverMade()
+
+            val link = LinkConnection.open(listOf(sockets, hung), listOf(d.address), phone, c, hello = me)
+            assertEquals("STUDIO-PC", link.hello.name)
+            link.close()
+            closedOrNeverMade()
+        }
+    }
+
     @Test
     fun theSlowerOneIsTheOneWhenItAloneAnswers() = test { d ->
         d.code = "123456"
@@ -180,6 +234,30 @@ class LinkConnectionTest {
     }
 
     @Test
+    fun takenUpCodeOnOneWayDoesNotSpoilThePairingOnAnother() = test { d ->
+        FakeDesktop().use { gone ->
+            // Two computers in reach, as a twin on cable and wifi: the first does not show the code
+            // (it has been used up there), so it refuses with NoCode, and the pairing carries on with
+            // the second, which shows the code and keeps it.
+            gone.code = null
+            d.code = "123456"
+            val c = LinkPairing.pair(sockets, { listOf(gone.address, d.address) }, phone, "Pixel 9", "123456")
+            assertEquals(d.address, c.address)
+            assertContentEquals(d.phones[phone], c.key)
+        }
+    }
+
+    @Test
+    fun aWrongCodeOnTwoWaysIsOnlyOneOfTheComputersTry() = test { d ->
+        d.code = "123456"
+        // Two ways to the same computer, as cable and wifi at once: the wrong code must be tried on
+        // one way only, or five tries could go across two paths to the same machine.
+        val other = SocketMaker { Socket() }
+        assertEquals(LinkFail.WrongCode, failure { LinkPairing.pair(listOf(sockets, other), { listOf(d.address) }, phone, "Pixel 9", "123455") })
+        assertEquals(1, d.tries)
+    }
+
+    @Test
     fun withoutACodeItSaysSo() = test { d ->
         assertEquals(LinkFail.NoCode, failure { LinkPairing.pair(sockets, { listOf(d.address) }, phone, "Pixel 9", "123456") })
     }
@@ -187,6 +265,59 @@ class LinkConnectionTest {
     @Test
     fun anUnknownPhoneIsTold() = test { d ->
         assertEquals(LinkFail.Unpaired, failure { d.open(Paired(d.id, "STUDIO-PC", ByteArray(32))) })
+    }
+
+    @Test
+    fun aWrongComputerGreetingFirstDoesNotWinOverThePairedOne() = test { right ->
+        val c = right.pairUp()
+        right.slowMs = 600
+        FakeDesktop(id = "1122334455667788").use { wrong ->
+            // At what was saved as the right computer's address: another computer, greeting at once and saying it does not know this phone.
+            val link = LinkConnection.open(listOf(sockets), listOf(wrong.address, right.address), phone, c, hello = me)
+            assertEquals(right.address, link.address)
+            assertEquals("STUDIO-PC", link.hello.name)
+            val s = right.session()
+            assertEquals("Pixel 9", s.next("hello").text("name"))
+            val run = async { link.run {} }
+            link.send(LinkWire.ping)
+            assertEquals("ping", s.next("ping").text("t"))
+            run.cancel()
+            link.close()
+        }
+    }
+
+    @Test
+    fun aComputerClaimingTheRightIdWithTheWrongKeyDoesNotWinEither() = test { right ->
+        val c = right.pairUp()
+        right.slowMs = 800
+        FakeDesktop(id = right.id).use { wrong ->
+            // Its open answer names the right computer, but it does not hold the pairing's key: its hello does not open.
+            wrong.phones[phone] = ByteArray(32) { 0x42 }
+            val link = LinkConnection.open(listOf(sockets), listOf(wrong.address, right.address), phone, c, hello = me)
+            assertEquals(right.address, link.address)
+            val s = right.session()
+            assertEquals("Pixel 9", s.next("hello").text("name"))
+            val run = async { link.run {} }
+            link.send(LinkWire.ping)
+            assertEquals("ping", s.next("ping").text("t"))
+            run.cancel()
+            link.close()
+            val wrongSession = wrong.sessions.poll(5, TimeUnit.SECONDS)
+            assertTrue(wrongSession == null || wrongSession.awaitGone(), "the wrong computer's session was left open")
+        }
+    }
+
+    @Test
+    fun onlyWrongComputersLeaveTheFailureTheyGave() = test { d ->
+        d.pairUp()
+        val nowhere = dead()
+        FakeDesktop().use { wrong ->
+            val e = assertFailsWith<LinkException> {
+                LinkConnection.open(listOf(sockets), listOf(wrong.address, nowhere), phone, Paired(d.id, "STUDIO-PC", ByteArray(32)), hello = me)
+            }
+            assertEquals(LinkFail.Unpaired, e.why)
+            assertEquals(listOf(wrong.address, nowhere), e.tried)
+        }
     }
 
     @Test

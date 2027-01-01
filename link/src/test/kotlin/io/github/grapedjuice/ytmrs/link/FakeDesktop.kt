@@ -35,6 +35,12 @@ class FakeDesktop(val id: String = "8899aabbccddeeff", private val name: String 
     @Volatile var tries = 0
     @Volatile var usedUp = false
 
+    /** With this, the code is used up by the first pairing that saves a phone: a later pairing is told there is none. */
+    @Volatile var codeOnce = false
+
+    /** How long it takes, after saving a phone, to say that it has saved. */
+    @Volatile var savedDelayMs = 0L
+
     /** Phones it knows. */
     val phones = HashMap<String, ByteArray>()
 
@@ -143,6 +149,8 @@ class FakeDesktop(val id: String = "8899aabbccddeeff", private val name: String 
         tries--
         val phone = m.text("id")!!
         phones[phone] = LinkCrypto.hkdf(key, (phone + id).toByteArray(), "aeri-link pair".toByteArray())
+        if (codeOnce) code = null
+        if (savedDelayMs > 0) Thread.sleep(savedDelayMs)
         saved?.let { write(out, it) }
     }
 

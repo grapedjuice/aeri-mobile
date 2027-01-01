@@ -15,6 +15,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.grapedjuice.ytmrs.R
@@ -24,6 +25,8 @@ import io.github.grapedjuice.ytmrs.link.LinkFail
 import io.github.grapedjuice.ytmrs.player.link.ComputerState
 import io.github.grapedjuice.ytmrs.player.link.LinkNews
 import io.github.grapedjuice.ytmrs.player.link.LinkNow
+import io.github.grapedjuice.ytmrs.player.mayUseLocalNetwork
+import io.github.grapedjuice.ytmrs.player.onLocalNetwork
 import kotlin.math.roundToInt
 
 /** The computers this phone is paired with, in the "Play on" sheet. Without one there is nothing of them there. */
@@ -65,8 +68,8 @@ private fun ComputerPlace(ui: Ui, now: LinkNow, c: ComputerState) {
             now.moving != null -> {}
             on -> ui.closeSheet()
             c.on -> orJam(player.playOnComputer(id))
-            // Trying again changes nothing: it has to be paired again, there.
-            c.trouble == LinkFail.Unpaired -> ui.go(Route.Settings(SettingsPage.Computer))
+            // Trying again changes nothing when it doesn't know this phone, or has no private address left.
+            c.trouble == LinkFail.Unpaired || c.computer.allAddresses.isEmpty() -> ui.go(Route.Settings(SettingsPage.Computer))
             else -> player.link.look()
         }
     }
@@ -103,19 +106,25 @@ internal fun computerLine(c: ComputerState): String {
 
 /** Why a computer could not be connected to, or null before it was tried. */
 @Composable
-internal fun computerTrouble(c: ComputerState): String? = when (c.trouble) {
-    null -> null
-    LinkFail.Unpaired -> stringResource(R.string.link_unpaired, c.computer.name)
-    else -> unreachable(c.computer.name, c.trouble, c.tried)
+internal fun computerTrouble(c: ComputerState): String? = when {
+    // A pairing saved before private-only addresses had no private address to try: say why, and pair again from its page.
+    c.computer.allAddresses.isEmpty() -> stringResource(R.string.link_address_not_private)
+    c.trouble == LinkFail.Unpaired -> stringResource(R.string.link_unpaired, c.computer.name)
+    c.trouble != null -> unreachable(c.computer.name, c.trouble, c.tried)
+    else -> null
 }
 
-/** That [name] could not be reached. The addresses that were [tried], and a VPN, may tell why. */
+/** That [name] could not be reached. [why] (a VPN in the way), the addresses [tried], or a missing local network permission may tell why. */
 @Composable
-internal fun unreachable(name: String, why: LinkFail?, tried: List<LinkAddress>): String = listOfNotNull(
-    stringResource(R.string.link_unreachable, name),
-    if (why == LinkFail.Vpn) stringResource(R.string.link_vpn) else null,
-    if (tried.isNotEmpty()) stringResource(R.string.link_tried, tried.joinToString()) else null,
-).joinToString(" ")
+internal fun unreachable(name: String, why: LinkFail?, tried: List<LinkAddress>): String {
+    val context = LocalContext.current
+    return listOfNotNull(
+        stringResource(R.string.link_unreachable, name),
+        if (why == LinkFail.Vpn) stringResource(R.string.link_vpn) else null,
+        if (tried.isNotEmpty()) stringResource(R.string.link_tried, tried.joinToString()) else null,
+        if (!mayUseLocalNetwork(context) && tried.any { onLocalNetwork(context, it) }) stringResource(R.string.link_needs_network) else null,
+    ).joinToString(" ")
+}
 
 /** A song in one line: its title, and who it is by. */
 @Composable
