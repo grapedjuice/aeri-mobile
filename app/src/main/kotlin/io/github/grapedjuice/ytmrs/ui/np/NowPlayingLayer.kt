@@ -160,7 +160,9 @@ internal fun NowPlayingLayer(
                 .then(if (sideways) Modifier.windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(WindowInsetsSides.Horizontal)) else Modifier),
         ) {
             val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            GlassOver(overCover) { TopBar(state, ui, queue, overCover = full?.on == true) }
+            // With the buttons beside Up next, screen readers get to those alone: a tap on the rest closes it.
+            val besideUpNext = if (aside) Modifier.clearAndSetSemantics {} else Modifier
+            GlassOver(overCover) { Box(besideUpNext) { TopBar(state, ui, queue, overCover = full?.on == true) } }
             // The cover's place, centered in the room above the controls and never cut off, and the controls. The
             // title and the seek bar are lifted by a part of the room the cover leaves, the row of buttons stays
             // at the bottom, and the transport is in the middle between the times and that row.
@@ -168,8 +170,9 @@ internal fun NowPlayingLayer(
                 modifier = Modifier.weight(1f).fillMaxWidth().onPlaced { geo.controlsTop = it.positionInParent().y },
                 content = {
                     // A computer that is gone for the moment: its player goes gray until it is back.
-                    val dim = Modifier.graphicsLayer {
-                        alpha = if (state.computer?.connected == false) 0.45f else 1f
+                    // No layer otherwise: screen readers leave out what is in one that Up next covers, and so the buttons that left it.
+                    val dim = if (state.computer?.connected != false) Modifier else Modifier.graphicsLayer {
+                        alpha = 0.45f
                         // A layer of its own would cut off the buttons that leave it.
                         if (sideways) compositingStrategy = CompositingStrategy.ModulateAlpha
                     }
@@ -177,7 +180,7 @@ internal fun NowPlayingLayer(
                     Box(
                         Modifier
                             .onGloballyPositioned { slot -> root?.let { r -> if (r.isAttached) geo.bigCover = r.localBoundingBoxOf(slot, clipBounds = false) } }
-                            .coverSwipe(ui, queue, geo, swipe),
+                            .coverSwipe(ui, queue, geo, swipe).then(besideUpNext),
                     )
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().staysBehind(thrown).then(dim)) {
                         Meta(state, queue, ui, empty, song)

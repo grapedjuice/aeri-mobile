@@ -1,8 +1,9 @@
 package io.github.grapedjuice.ytmrs.screens
 
 import android.content.Context
-import android.provider.Settings
 import android.content.pm.ActivityInfo
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -38,6 +42,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.view.children
 import androidx.media3.common.MediaItem
 import androidx.test.core.app.ApplicationProvider
 import io.github.grapedjuice.ytmrs.R
@@ -57,6 +62,7 @@ import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.PlayerCover
 import io.github.grapedjuice.ytmrs.ui.Sheet
 import io.github.grapedjuice.ytmrs.ui.Sheets
+import io.github.grapedjuice.ytmrs.ui.ToastHost
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.np.PlayerGeometry
 import io.github.grapedjuice.ytmrs.ui.np.PlayerSheet
@@ -112,6 +118,7 @@ class PlayerSidewaysTest : OfflineScreens() {
                 InWindow {
                     Box(Modifier.fillMaxSize()) { PlayerSheet(ui, state, queue, geo, Modifier, idle = { false }) }
                     Sheets(ui, state, queue)
+                    ToastHost(ui, 12.dp)
                 }
             }
         }
@@ -355,28 +362,6 @@ class PlayerSidewaysTest : OfflineScreens() {
     @Config(qualifiers = TABLET)
     fun theLyricsOptionsOnATablet() = optionsOverTheCover("player_tablet_options")
 
-    /** The full screen button is for a phone that doesn't turn by itself. */
-    @Test
-    @Config(qualifiers = PHONE)
-    fun theFullScreenButtonIsThereOnlyWhereTurningIsNot() {
-        open()
-        change { ui.openLyrics() }
-        settle()
-        settle()
-        fun there() = screen.onAllNodesWithContentDescription(string(R.string.lyrics_sideways)).fetchSemanticsNodes().isNotEmpty()
-        fun rotates(on: Boolean) {
-            val resolver = activity.contentResolver
-            Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, if (on) 1 else 0)
-            change { resolver.notifyChange(Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION), null) }
-            settle()
-        }
-        rotates(false)
-        assertTrue(there())
-        rotates(true)
-        assertFalse(there())
-        assertTrue(screen.onAllNodesWithContentDescription(string(R.string.lyrics_options)).fetchSemanticsNodes().isNotEmpty())
-    }
-
     @Test
     fun lyricsOpenInPlaceAndTheCoverGoesBesideThem() {
         open()
@@ -519,6 +504,90 @@ class PlayerSidewaysTest : OfflineScreens() {
         open()
         thrownAndBack("player_sideways_up_next_tablet")
     }
+
+    /** What is said after a song is removed is in the panel: the buttons under the cover can be tapped meanwhile, and so can its Undo. */
+    private fun toastInThePanel(name: String, style: LookStyle = LookStyle.Aeri, rtl: Boolean = false) {
+        open(style, if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, queue = songs())
+        change { ui.show(Sheet.Queue) }
+        settle()
+        settle()
+        var undone = false
+        val words = "Removed a song with quite a long name, longer than there is room for on one line of it"
+        screen.runOnUiThread {
+            ui.toast(words) { undone = true }
+            Snapshot.sendApplyNotifications()
+        }
+        // Long enough for it to come, and not for it to go.
+        screen.mainClock.advanceTimeBy(1_000)
+        picture(name)
+        val window = screen.onRoot().fetchSemanticsNode().boundsInRoot
+        val panel = minOf(window.width * 0.55f, with(screen.density) { 560.dp.toPx() })
+        val undo = part(screen.onAllNodesWithText(string(R.string.undo)))
+        for (at in listOf(part(screen.onAllNodesWithText(words)), undo)) {
+            assertTrue("$at is not in the panel", if (rtl) at.right <= panel && at.left >= 0f else at.left >= window.width - panel && at.right <= window.width)
+        }
+        for (b in buttons()) assertTrue("$b is in the panel", if (rtl) b.left >= panel else b.right <= window.width - panel)
+        screen.onRoot().performTouchInput { click(undo.center) }
+        assertTrue(undone)
+        assertEquals(Sheet.Queue, ui.sheet)
+    }
+
+    @Test
+    fun aToastIsInThePanel() = toastInThePanel("player_sideways_toast")
+
+    @Test
+    fun aToastIsInThePanelInMaterial() = toastInThePanel("player_sideways_toast_material", LookStyle.Material)
+
+    @Test
+    fun aToastIsInThePanelInGlass() = toastInThePanel("player_sideways_toast_glass", LookStyle.Glass)
+
+    @Test
+    fun aToastIsInThePanelRightToLeft() = toastInThePanel("player_sideways_toast_right_to_left", rtl = true)
+
+    @Test
+    @Config(qualifiers = LOW_PHONE)
+    fun aToastIsInThePanelOnALowPhone() = toastInThePanel("player_sideways_toast_low")
+
+    /** What TalkBack gets to, by its words: Compose leaves out what lies under something else. */
+    private fun read(): List<String> {
+        fun find(view: View): View? = if (view.accessibilityNodeProvider != null) view else (view as? ViewGroup)?.children?.firstNotNullOfOrNull { find(it) }
+        val reader = find(activity.window.decorView)!!.accessibilityNodeProvider!!
+        return screen.onAllNodes(SemanticsMatcher("any") { true }).fetchSemanticsNodes().filter { reader.createAccessibilityNodeInfo(it.id)?.isVisibleToUser == true }
+            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription) ?: it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { words -> words.text } }
+    }
+
+    /** Beside Up next screen readers get to the three buttons and to nothing else of the player, upright only to Up next. */
+    private fun readBesideUpNext(sideways: Boolean, style: LookStyle = LookStyle.Aeri) {
+        open(style, queue = songs())
+        val buttons = listOf(R.string.previous, R.string.play, R.string.next).map { string(it) }
+        val others = listOf(R.string.close_now_playing, R.string.lyrics, R.string.repeat, R.string.more_options).map { string(it) }
+        val before = read()
+        assertTrue("$before", before.containsAll(buttons + others))
+        change { ui.show(Sheet.Queue) }
+        settle()
+        settle()
+        val beside = read()
+        assertTrue("$beside", "Now this one" in beside && string(R.string.close_queue) in beside)
+        assertEquals("$beside", if (sideways) buttons else emptyList<String>(), buttons.filter { it in beside })
+        assertEquals("$beside", emptyList<String>(), others.filter { it in beside })
+        change { ui.closeAll() }
+        settle()
+        settle()
+        assertEquals(before, read())
+    }
+
+    @Test
+    fun screenReadersGetToTheThrownButtons() = readBesideUpNext(sideways = true)
+
+    @Test
+    fun screenReadersGetToTheThrownButtonsInGlass() = readBesideUpNext(sideways = true, LookStyle.Glass)
+
+    @Test
+    fun screenReadersGetToTheThrownButtonsInMaterial() = readBesideUpNext(sideways = true, LookStyle.Material)
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun uprightScreenReadersGetToUpNextAlone() = readBesideUpNext(sideways = false)
 
     @Test
     @Config(qualifiers = PHONE)

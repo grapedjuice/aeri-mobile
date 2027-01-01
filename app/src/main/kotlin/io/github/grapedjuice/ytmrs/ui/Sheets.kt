@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalWindowInfo
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -187,8 +189,10 @@ fun BottomSheet(
     }
     val clear: () -> Float = remember(solidMoving) { { if (!solidMoving) 1f else if (atRest.value) seen.value else 0f } }
 
+    val parted by remember(beside, through) { derivedStateOf { beside && through != null && !through().isEmpty } }
     Box(Modifier.fillMaxSize()) {
-        // The scrim: dims what is under the sheet and closes it when tapped.
+        // The scrim: dims what is under the sheet and closes it when tapped. Where it lets touches through it is nothing to screen
+        // readers: they would take that part for covered too.
         Box(
             Modifier.fillMaxSize()
                 .graphicsLayer {
@@ -199,7 +203,13 @@ fun BottomSheet(
                     }
                 }
                 .background(if (dims) Color.Black.copy(alpha = sheetScrim()) else Color.Transparent)
-                .then(if (open) Modifier.clickable(interactionSource = null, indication = null, onClick = onDismiss) else Modifier),
+                .then(
+                    when {
+                        !open -> Modifier
+                        parted -> Modifier.pointerInput(onDismiss) { detectTapGestures { onDismiss() } }
+                        else -> Modifier.clickable(interactionSource = null, indication = null, onClick = onDismiss)
+                    },
+                ),
         )
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp
         // Round all around where it is clear of the edges.
@@ -211,7 +221,7 @@ fun BottomSheet(
                     .then(
                         when {
                             overCover -> Modifier.overLyricsCover().padding(bottom = edge)
-                            beside -> Modifier.width(minOf(maxWidth * PANEL_SHARE, PANEL_MOST))
+                            beside -> Modifier.width(panelWidth())
                             else -> Modifier.sheetWidth(tall)
                         },
                     ).then(sheetMod)
@@ -254,6 +264,10 @@ private data class AllBut(private val hole: Rect) : Shape {
 /** How much of the width a tall sheet takes with the phone on its side, and the most. */
 private const val PANEL_SHARE = 0.55f
 private val PANEL_MOST = 560.dp
+
+/** How wide a tall sheet is there. */
+@Composable
+private fun panelWidth(): Dp = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.width * PANEL_SHARE).toDp() }.coerceAtMost(PANEL_MOST)
 
 /** How far a sheet over the cover is from the bottom. */
 private val COVER_EDGE = 12.dp
@@ -299,15 +313,17 @@ internal const val TOAST_SAID_MS = 500L
  *
  * While a running value changes (see [Toasts.running]) the popup stays, its time starting over
  * with each change; screen readers read the newest value when the changes pause.
+ *
+ * With the phone on its side and Up next open it is in that panel, clear of Previous, Play and Next beside it.
  */
 @Composable
 fun ToastHost(ui: Ui, bottom: Dp) {
-    ToastPopup(ui.toast, bottom, overSheet = ui.sheet != Sheet.None, dismiss = ui::dismissToast)
+    ToastPopup(ui.toast, bottom, overSheet = ui.sheet != Sheet.None, inPanel = ui.sheet == Sheet.Queue && heldSideways(), dismiss = ui::dismissToast)
 }
 
 /** [ToastHost]'s drawing of [t]; [dismiss] gets its id once it is done with. */
 @Composable
-internal fun ToastPopup(t: ToastMessage?, bottom: Dp, overSheet: Boolean, dismiss: (Long) -> Unit) {
+internal fun ToastPopup(t: ToastMessage?, bottom: Dp, overSheet: Boolean, inPanel: Boolean = false, dismiss: (Long) -> Unit) {
     if (t == null) return
     val motion = LocalMotion.current
     val context = LocalContext.current
@@ -330,9 +346,10 @@ internal fun ToastPopup(t: ToastMessage?, bottom: Dp, overSheet: Boolean, dismis
     val shape = Ytm.corners.panel(if (material) 5 else 16)
     val glass = isGlass()
     val bottomAnim by animateFloatAsState(bottom.value, motion.moveTween(300), label = "toastBottom")
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = if (inPanel) Alignment.BottomEnd else Alignment.BottomCenter) {
         Row(
-            Modifier.padding(start = 14.dp, end = 14.dp, bottom = bottomAnim.dp).fillMaxWidth().heightIn(min = 50.dp)
+            (if (inPanel) Modifier.width(panelWidth()).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End)) else Modifier)
+                .padding(start = 14.dp, end = 14.dp, bottom = bottomAnim.dp).fillMaxWidth().heightIn(min = 50.dp)
                 .graphicsLayer {
                     alpha = shown.value
                     translationY = (1f - shown.value) * 16.dp.toPx()
