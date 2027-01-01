@@ -45,6 +45,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
@@ -77,23 +78,77 @@ internal fun coverTapDir(x: Float, width: Float): Int {
 
 /**
  * Recognizes a double-tap on the left or right half of the cover, and lets further quick taps
- * on the same side keep adding to that seek burst. Resets when the playing song changes.
+ * on the same side keep adding to that seek burst. After a song change, repeat, or end, ignores
+ * taps until there is a pause of [pauseGapMs].
  */
 internal class CoverTapTracker(
     private val minGapMs: Long = 40L,
     private val maxGapMs: Long = 300L,
     private val burstGapMs: Long = BURST_CONT_MS,
+    private val pauseGapMs: Long = BURST_CONT_MS,
 ) {
     private var lastUpMs: Long? = null
     private var lastDir = 0
     private var bursting = false
     private var lastSong: String? = null
+    private var lastTurn = 0
+    private var songSeen = false
+    private var cooling = false
+    private var coolTapMs: Long? = null
+
+    /** Increments when cooldown starts or an ignored tap extends it, so timers stay in sync. */
+    var coolSeq by mutableIntStateOf(0)
+        private set
+
+    val coolingDown: Boolean get() = cooling
+
+    /** Records the initial [(song, turn)] without starting a cooldown. */
+    fun notePlay(song: String?, turn: Int = 0) {
+        if (songSeen) return
+        songSeen = true
+        lastSong = song
+        lastTurn = turn
+    }
+
+    /** Enters cooldown when [(song, turn)] changed from the last observed playback; true on change. */
+    fun onTurn(song: String?, turn: Int = 0, atMs: Long? = null): Boolean {
+        if (!songSeen) {
+            notePlay(song, turn)
+            return false
+        }
+        if (song == lastSong && turn == lastTurn) return false
+        lastSong = song
+        lastTurn = turn
+        startCoolDown(atMs)
+        return true
+    }
+
+    /** Ignores a tap that lifted after [(song, turn)] changed mid-press and keeps cooldown armed. */
+    fun rejectAcrossTurn(song: String?, turn: Int = 0, upMs: Long) {
+        if (!onTurn(song, turn, upMs)) {
+            clearTaps()
+            cooling = true
+            coolTapMs = upMs
+            coolSeq++
+        }
+    }
+
+    /** Ends cooldown when no new taps extended it since [seq]. */
+    fun finishCoolDown(seq: Int) {
+        if (cooling && coolSeq == seq) {
+            cooling = false
+            coolTapMs = null
+        }
+    }
+
+    /** Drops any pending first-tap state without disturbing an active cooldown. */
+    fun cancelTap() = clearTaps()
 
     /**
      * Handles a completed tap at [x] on a box [width] wide, pressed at [downMs] and lifted at [upMs].
-     * [burstActive] says whether the seek overlay is still up from the previous seek, and [song] is
-     * the current media ID so a song change starts fresh.
-     * Returns the seek direction (-1 or 1) when a seek should happen, or 0 for a first tap.
+     * [burstActive] says whether the seek overlay is still up from the previous seek, and [(song, turn)]
+     * detects song transitions or repeats so taps pause for [pauseGapMs] before seeking again.
+     * Returns the seek direction (-1 or 1) when a seek should happen, or 0 otherwise.
      */
     fun onTap(
         x: Float,
@@ -102,11 +157,23 @@ internal class CoverTapTracker(
         upMs: Long,
         burstActive: Boolean,
         song: String? = lastSong,
+        turn: Int = lastTurn,
     ): Int {
-        if (song != lastSong) reset()
+        if (onTurn(song, turn, upMs)) return 0
+        if (cooling) {
+            val since = coolTapMs
+            if (since != null && downMs - since >= pauseGapMs) {
+                cooling = false
+                coolTapMs = null
+            } else {
+                coolTapMs = upMs
+                coolSeq++
+                return 0
+            }
+        }
         val dir = coverTapDir(x, width)
         if (dir == 0) {
-            reset()
+            clearTaps()
             return 0
         }
         val previous = lastUpMs
@@ -119,22 +186,37 @@ internal class CoverTapTracker(
         lastUpMs = upMs
         lastDir = dir
         bursting = hit
-        lastSong = song
         return if (hit) dir else 0
     }
 
-    fun reset() {
+    private fun startCoolDown(ignoredAtMs: Long?) {
+        clearTaps()
+        cooling = true
+        coolTapMs = ignoredAtMs
+        coolSeq++
+    }
+
+    private fun clearTaps() {
         lastUpMs = null
         lastDir = 0
         bursting = false
+    }
+
+    fun reset() {
+        clearTaps()
+        cooling = false
+        coolTapMs = null
         lastSong = null
+        lastTurn = 0
+        songSeen = false
     }
 }
 
 /**
  * Double-tapping the left or right side of the Now Playing cover: jumps by the chosen step,
  * holds the seek bar at the new place ([hold]), and drives the cover's overlay. In a jam, a
- * guest with control sends one seek at the end of a burst so everyone hears only the final jump.
+ * guest with control sends one seek at the end of a burst so everyone hears only the final jump,
+ * and drops the pending seek if a skip, cover swipe, or queue jump happens first.
  */
 @Stable
 internal class CoverSeekState(
@@ -143,6 +225,7 @@ internal class CoverSeekState(
     private val seekTo: (Long) -> Unit,
     private val hold: SeekHold,
     private val isGuest: () -> Boolean = { false },
+    private val skipCount: () -> Int = { 0 },
 ) {
     constructor(player: PlayerController, hold: SeekHold) : this(
         canSeek = { player.takesSeeks },
@@ -150,6 +233,7 @@ internal class CoverSeekState(
         seekTo = player::seekTo,
         hold = hold,
         isGuest = { player.jam.state.value.guest },
+        skipCount = { player.skips.value },
     )
 
     /** Direction of the current or fading overlay: -1 back, 1 ahead, 0 none. */
@@ -177,6 +261,7 @@ internal class CoverSeekState(
     private var pendingAt: Long? = null
     private var pendingSong: String? = null
     private var pendingHoldCount = 0
+    private var pendingSkipCount = 0
 
     /** Attempts a seek by [stepSecs] in [way] (-1 or 1) at [at]; true when accepted. */
     fun seek(way: Int, stepSecs: Int, state: PlayerState, at: Offset, nowMs: Long? = null): Boolean {
@@ -199,6 +284,7 @@ internal class CoverSeekState(
             pendingAt = to
             pendingSong = state.mediaId
             pendingHoldCount = hold.count
+            pendingSkipCount = skipCount()
         } else {
             clearPending()
             seekTo(to)
@@ -217,15 +303,13 @@ internal class CoverSeekState(
         commitPending(songId, nowMs)
     }
 
-    /** Hides the overlay for a cover drag while keeping any pending guest seek until the song settles. */
-    fun hide() {
-        active = false
-        dir = 0
-        secs = 0
-    }
-
     fun clear(commitForSong: String? = null, nowMs: Long? = null) {
-        if (commitForSong != null) commitPending(commitForSong, nowMs) else clearPending()
+        if (commitForSong != null) {
+            commitPending(commitForSong, nowMs)
+        } else {
+            if (song != null && hold.count == lastHoldCount) hold.clear()
+            clearPending()
+        }
         active = false
         dir = 0
         secs = 0
@@ -236,8 +320,9 @@ internal class CoverSeekState(
         val at = pendingAt
         val forSong = pendingSong
         val holdCount = pendingHoldCount
+        val skips = pendingSkipCount
         clearPending()
-        if (at == null || forSong == null || forSong != songId || hold.count != holdCount) return
+        if (at == null || forSong == null || forSong != songId || hold.count != holdCount || skipCount() != skips) return
         if (!canSeek()) {
             hold.clear()
             seekTo(positionMs())
@@ -252,6 +337,7 @@ internal class CoverSeekState(
         pendingAt = null
         pendingSong = null
         pendingHoldCount = 0
+        pendingSkipCount = 0
     }
 }
 
@@ -271,10 +357,25 @@ internal fun Modifier.coverDoubleTap(
     val stepNow by rememberUpdatedState(stepSecs)
     val mediaIdNow by rememberUpdatedState(state.mediaId)
     val haptics = LocalHapticFeedback.current
-    val tracker = remember(ui, swipe, coverSeek) { mutableStateOf<CoverTapTracker?>(null) }
-    LaunchedEffect(coverSeek, state.mediaId) {
-        tracker.value?.reset()
+    val viewConfig = LocalViewConfiguration.current
+    val taps = remember(ui, swipe, coverSeek, viewConfig) {
+        CoverTapTracker(
+            minGapMs = viewConfig.doubleTapMinTimeMillis,
+            maxGapMs = viewConfig.doubleTapTimeoutMillis,
+        ).apply {
+            notePlay(stateNow.mediaId, stateNow.turns)
+        }
+    }
+    LaunchedEffect(coverSeek, state.mediaId, state.turns) {
+        taps.onTurn(state.mediaId, state.turns)
         coverSeek.clear()
+    }
+    LaunchedEffect(taps, taps.coolSeq) {
+        val seq = taps.coolSeq
+        if (seq > 0 && taps.coolingDown) {
+            delay(BURST_CONT_MS)
+            taps.finishCoolDown(seq)
+        }
     }
     LaunchedEffect(coverSeek, ui.nowPlayingOpen, ui.lyricsOpen, ui.npAwake) {
         if (!ui.nowPlayingOpen || ui.lyricsOpen || !ui.npAwake) {
@@ -284,15 +385,12 @@ internal fun Modifier.coverDoubleTap(
     DisposableEffect(coverSeek) {
         onDispose { coverSeek.clear(commitForSong = mediaIdNow) }
     }
-    return pointerInput(ui, swipe, coverSeek) {
-        val taps = tracker.value ?: CoverTapTracker(
-            minGapMs = viewConfiguration.doubleTapMinTimeMillis,
-            maxGapMs = viewConfiguration.doubleTapTimeoutMillis,
-        ).also { tracker.value = it }
+    return pointerInput(ui, swipe, coverSeek, taps) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             if (down.isConsumed || stepNow <= 0 || !canTapCover(ui, swipe)) return@awaitEachGesture
             val downSong = stateNow.mediaId
+            val downTurn = stateNow.turns
             val slop = viewConfiguration.touchSlop
             val maxHold = viewConfiguration.longPressTimeoutMillis
             while (true) {
@@ -302,8 +400,13 @@ internal fun Modifier.coverDoubleTap(
                 if (change.isConsumed || (change.position - down.position).getDistance() > slop) return@awaitEachGesture
                 if (!change.pressed) {
                     val song = stateNow.mediaId
-                    if (song != downSong || change.uptimeMillis - down.uptimeMillis > maxHold) {
-                        taps.reset()
+                    val turn = stateNow.turns
+                    if (song != downSong || turn != downTurn) {
+                        taps.rejectAcrossTurn(song, turn, change.uptimeMillis)
+                        return@awaitEachGesture
+                    }
+                    if (change.uptimeMillis - down.uptimeMillis > maxHold) {
+                        taps.cancelTap()
                         return@awaitEachGesture
                     }
                     val way = taps.onTap(
@@ -313,6 +416,7 @@ internal fun Modifier.coverDoubleTap(
                         upMs = change.uptimeMillis,
                         burstActive = coverSeek.active,
                         song = song,
+                        turn = turn,
                     )
                     if (way != 0 && coverSeek.seek(way, stepNow, stateNow, change.position)) {
                         change.consume()
@@ -339,6 +443,8 @@ internal fun CoverSeekOverlay(
     lyricsOpen: Boolean,
     swiping: Boolean,
     stepSecs: Int,
+    turns: Int = 0,
+    skips: Int = 0,
 ) {
     val motion = LocalMotion.current
     val mediaIdNow by rememberUpdatedState(mediaId)
@@ -347,13 +453,15 @@ internal fun CoverSeekOverlay(
         delay(BURST_HIDE_MS)
         coverSeek.finishBurst(mediaIdNow)
     }
-    LaunchedEffect(mediaId, open, lyricsOpen, swiping, stepSecs) {
+    LaunchedEffect(coverSeek, mediaId, turns, skips) {
+        coverSeek.clear()
+    }
+    LaunchedEffect(coverSeek, mediaId, turns, open, lyricsOpen, swiping, stepSecs) {
         when {
             !open || lyricsOpen || stepSecs <= 0 -> coverSeek.clear(commitForSong = mediaId)
-            swiping -> coverSeek.hide()
+            swiping -> coverSeek.clear()
         }
     }
-    LaunchedEffect(mediaId) { coverSeek.clear() }
 
     val alpha by animateFloatAsState(
         if (coverSeek.active) 1f else 0f,

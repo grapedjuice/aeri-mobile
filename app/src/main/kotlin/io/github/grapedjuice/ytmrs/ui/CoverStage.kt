@@ -457,6 +457,7 @@ internal fun CoverStage(
             add(Triple(swipe.mainKey, swipe.displayUrl, false))
         }
         val coverSeekSecs = if (coverSeek != null) YtmServices.get(context).playingPrefs.coverSeekSecs.collectAsState().value else 0
+        val skips = if (coverSeek != null) ui.player.skips.collectAsState().value else 0
         for ((k, url, neighbor) in cards) {
             key(k) {
                 ArcCard(
@@ -470,7 +471,7 @@ internal fun CoverStage(
                     if (!neighbor && full != null) HeldFrame(ui, full, url)
                     if (!neighbor && awake) StageClip(ui, clip, url, state.isPlaying, full, swipe)
                     if (!neighbor && awake && coverSeek != null && full?.on != true) {
-                        CoverSeekOverlay(coverSeek, state.mediaId, ui.nowPlayingOpen, ui.lyricsOpen, n != null, coverSeekSecs)
+                        CoverSeekOverlay(coverSeek, state.mediaId, ui.nowPlayingOpen, ui.lyricsOpen, n != null || swipe.busy, coverSeekSecs, state.turns, skips)
                     }
                 }
             }

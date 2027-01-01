@@ -3,12 +3,14 @@ package io.github.grapedjuice.ytmrs.screens
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -37,6 +40,7 @@ import androidx.media3.common.MediaItem
 import androidx.test.core.app.ApplicationProvider
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.player.Origin
+import io.github.grapedjuice.ytmrs.player.PlayerController
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueItem
 import io.github.grapedjuice.ytmrs.player.QueueView
@@ -47,7 +51,9 @@ import io.github.grapedjuice.ytmrs.ui.np.CoverSeekOverlay
 import io.github.grapedjuice.ytmrs.ui.np.CoverSeekState
 import io.github.grapedjuice.ytmrs.ui.np.PlayerGeometry
 import io.github.grapedjuice.ytmrs.ui.np.SeekHold
+import io.github.grapedjuice.ytmrs.ui.np.Transport
 import io.github.grapedjuice.ytmrs.ui.np.coverDoubleTap
+import io.github.grapedjuice.ytmrs.ui.np.rememberSongJump
 import io.github.grapedjuice.ytmrs.ui.settings.playbackSection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,8 +91,10 @@ class CoverSeekTouchTest : OfflineScreens() {
         step: Int,
         rtl: Boolean = false,
         guest: Boolean = false,
+        showTransport: Boolean = false,
         initialPosMs: Long = 60_000L,
         initialState: PlayerState = state,
+        onPlayerReady: (PlayerController) -> Unit = {},
         onReady: (updateSong: (PlayerState, Long) -> Unit, SeekHold) -> Unit = { _, _ -> },
     ): Pair<MutableList<Long>, CoverSeekState> {
         var pos = initialPosMs
@@ -95,13 +103,16 @@ class CoverSeekTouchTest : OfflineScreens() {
         var currentState by mutableStateOf(initialState)
         lateinit var coverSeek: CoverSeekState
         lateinit var hold: SeekHold
+        lateinit var playerRef: PlayerController
         var swipeRef: CoverSwipe? = null
         app(signedIn = false, downloads = false)
         show { player ->
+            playerRef = player
             val ui = LocalUi.current
             val scope = rememberCoroutineScope()
             val geo = remember { PlayerGeometry({ ui.np.value }, dropped = { 0f }, away = { 0f }) }
             val swipe = remember { CoverSwipe(player, scope, null).also { swipeRef = it } }
+            val skips by player.skips.collectAsState()
             hold = remember { SeekHold() }
             coverSeek = remember {
                 CoverSeekState(
@@ -113,6 +124,7 @@ class CoverSeekTouchTest : OfflineScreens() {
                     },
                     hold = hold,
                     isGuest = { guest },
+                    skipCount = { player.skips.value },
                 )
             }
             val queue = QueueView(
@@ -131,7 +143,7 @@ class CoverSeekTouchTest : OfflineScreens() {
             )
             LaunchedEffect(ui) { ui.np.snapTo(1f) }
             CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                Box(
+                Column(
                     Modifier.fillMaxSize().onSizeChanged { geo.screen = it },
                 ) {
                     Box(
@@ -146,16 +158,24 @@ class CoverSeekTouchTest : OfflineScreens() {
                             currentState.mediaId,
                             open = true,
                             lyricsOpen = false,
-                            swiping = swipeRef?.peek != null,
+                            swiping = swipeRef?.let { it.peek != null || it.busy } == true,
                             stepSecs = stepState,
+                            turns = currentState.turns,
+                            skips = skips,
                         )
+                    }
+                    if (showTransport) {
+                        val jump = rememberSongJump(player, currentState, hold)
+                        Transport(currentState, ui, empty = false, jump = jump, onSkipStart = { coverSeek.clear() })
                     }
                 }
             }
         }
+        onPlayerReady(playerRef)
         onReady({ nextState, nextPos ->
             pos = nextPos
             currentState = nextState
+            screen.waitForIdle()
             screen.mainClock.advanceTimeBy(16)
             screen.waitForIdle()
         }, hold)
@@ -216,7 +236,7 @@ class CoverSeekTouchTest : OfflineScreens() {
     }
 
     @Test
-    fun fastTappingAcrossSongChangeResetsCounterInsteadOfSkippingNextSong() {
+    fun fastTappingAcrossSongChangeIsIgnoredUntilShortPause() {
         lateinit var updateSong: (PlayerState, Long) -> Unit
         val (seeks, coverSeek) = coverStage(
             step = 10,
@@ -233,22 +253,88 @@ class CoverSeekTouchTest : OfflineScreens() {
         assertEquals(listOf(195_000L, 199_000L), seeks)
         assertTrue(coverSeek.active)
 
-        // Song ends and song-2 starts at 0:00 while user is tapping rapidly.
-        updateSong(PlayerState(mediaId = "song-2", title = "Next Song", durationMs = 220_000L), 0L)
+        // Song ends and song-2 starts at 0:00 while user keeps tapping rapidly.
+        updateSong(PlayerState(mediaId = "song-2", title = "Next Song", durationMs = 220_000L, turns = 1), 0L)
         assertFalse(coverSeek.active)
-        screen.mainClock.advanceTimeBy(100)
 
-        // A quick tap on song-2 does NOT continue song-1's burst or count as a double-tap.
+        // Keeping up fast taps every 200 ms stays ignored past 650 ms from the song change because
+        // there has never been a 650 ms pause yet.
+        screen.mainClock.advanceTimeBy(100)
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(140)
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(200)
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(200)
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(200)
         tap(0.8f)
         assertEquals(listOf(195_000L, 199_000L), seeks)
         assertFalse(coverSeek.active)
 
-        // Only a second tap on song-2 triggers a fresh +10s seek from song-2's 0:00.
+        // After a short >= 650 ms pause, double-tapping seeks song-2 from 0:00.
+        screen.mainClock.advanceTimeBy(700)
+        screen.waitForIdle()
+        tap(0.8f)
+        assertFalse(coverSeek.active)
         screen.mainClock.advanceTimeBy(120)
         tap(0.8f)
         assertEquals(listOf(195_000L, 199_000L, 10_000L), seeks)
         assertTrue(coverSeek.active)
         assertEquals(10, coverSeek.secs)
+    }
+
+    @Test
+    fun repeatOneAndSongEndIgnoreTapsUntilShortPause() {
+        lateinit var updateSong: (PlayerState, Long) -> Unit
+        val (seeks, coverSeek) = coverStage(
+            step = 10,
+            initialPosMs = 185_000L,
+            onReady = { fn, _ -> updateSong = fn },
+        )
+
+        // Seek near the end of song-1.
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(120)
+        tap(0.8f)
+        assertEquals(listOf(195_000L), seeks)
+
+        // Repeat One restarts with the exact same mediaId, advancing turns.
+        updateSong(state.copy(turns = 1), 0L)
+        assertFalse(coverSeek.active)
+        screen.mainClock.advanceTimeBy(100)
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(140)
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(160)
+        tap(0.8f)
+        assertEquals(listOf(195_000L), seeks)
+        assertFalse(coverSeek.active)
+
+        // After a 650 ms pause on the repeated song, double-tapping works again.
+        screen.mainClock.advanceTimeBy(700)
+        screen.waitForIdle()
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(120)
+        tap(0.8f)
+        assertEquals(listOf(195_000L, 10_000L), seeks)
+
+        // Song running out (STATE_ENDED advances turns again with same mediaId) also pauses taps.
+        updateSong(state.copy(turns = 2), 200_000L)
+        screen.mainClock.advanceTimeBy(100)
+        tap(0.2f)
+        screen.mainClock.advanceTimeBy(120)
+        tap(0.2f)
+        assertEquals(listOf(195_000L, 10_000L), seeks)
+        assertFalse(coverSeek.active)
+
+        // Quiet 700 ms pause unlocks again.
+        screen.mainClock.advanceTimeBy(700)
+        screen.waitForIdle()
+        tap(0.2f)
+        screen.mainClock.advanceTimeBy(120)
+        tap(0.2f)
+        assertEquals(listOf(195_000L, 10_000L, 190_000L), seeks)
     }
 
     @Test
@@ -299,6 +385,106 @@ class CoverSeekTouchTest : OfflineScreens() {
         screen.waitForIdle()
         assertFalse(coverSeek.active)
         assertEquals(listOf(75_000L), seeks)
+    }
+
+    @Test
+    fun jamGuestDropsPendingSeekOnNextAndPrevious() {
+        lateinit var player: PlayerController
+        lateinit var hold: SeekHold
+        val (seeks, coverSeek) = coverStage(
+            step = 10,
+            guest = true,
+            showTransport = true,
+            initialPosMs = 60_000L,
+            initialState = state.copy(hasNext = true, hasPrevious = true),
+            onPlayerReady = { player = it },
+            onReady = { _, h -> hold = h },
+        )
+
+        // Guest double-taps forward, then immediately presses Previous.
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(120)
+        tap(0.8f)
+        assertTrue(coverSeek.active)
+        assertEquals(70_000L, hold.shown(60_000L, "song-1"))
+        assertTrue(seeks.isEmpty())
+
+        screen.onNodeWithContentDescription(appContext.getString(R.string.previous)).performClick()
+        screen.waitForIdle()
+        assertFalse(coverSeek.active)
+        assertFalse(hold.on)
+
+        // Wait past both Transport's 140 ms window and the 750 ms burst timeout: waiting seek never arrives.
+        screen.mainClock.advanceTimeBy(1_200)
+        screen.waitForIdle()
+        assertEquals(1, player.skips.value)
+        assertTrue(seeks.isEmpty())
+
+        // Repeat with Next right after double-tap: pending seek is also dropped.
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(120)
+        tap(0.8f)
+        assertTrue(coverSeek.active)
+        screen.onNodeWithContentDescription(appContext.getString(R.string.next)).performClick()
+        screen.mainClock.advanceTimeBy(1_200)
+        screen.waitForIdle()
+        assertEquals(2, player.skips.value)
+        assertFalse(coverSeek.active)
+        assertTrue(seeks.isEmpty())
+    }
+
+    @Test
+    fun jamGuestDropsPendingSeekOnCoverSwipe() {
+        lateinit var hold: SeekHold
+        val (seeks, coverSeek) = coverStage(
+            step = 10,
+            guest = true,
+            initialPosMs = 60_000L,
+            onReady = { _, h -> hold = h },
+        )
+
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(120)
+        tap(0.8f)
+        assertTrue(coverSeek.active)
+        assertEquals(70_000L, hold.shown(60_000L, "song-1"))
+        assertTrue(seeks.isEmpty())
+
+        // Swiping the cover clears the pending guest seek immediately so nothing sends later.
+        screen.onNodeWithTag("coverSlot").performTouchInput { swipeLeft() }
+        screen.mainClock.advanceTimeBy(1_200)
+        screen.waitForIdle()
+        assertFalse(coverSeek.active)
+        assertTrue(seeks.isEmpty())
+    }
+
+    @Test
+    fun jamGuestDropsPendingSeekOnQueueJump() {
+        lateinit var player: PlayerController
+        lateinit var hold: SeekHold
+        val (seeks, coverSeek) = coverStage(
+            step = 10,
+            guest = true,
+            initialPosMs = 60_000L,
+            onPlayerReady = { player = it },
+            onReady = { _, h -> hold = h },
+        )
+
+        tap(0.8f)
+        screen.mainClock.advanceTimeBy(120)
+        tap(0.8f)
+        assertTrue(coverSeek.active)
+        assertEquals(70_000L, hold.shown(60_000L, "song-1"))
+        assertTrue(seeks.isEmpty())
+
+        // Jumping to a queue item right after double-tapping drops the queued seek.
+        player.skipTo(2)
+        screen.mainClock.advanceTimeBy(1_200)
+        screen.waitForIdle()
+        assertEquals(1, player.skips.value)
+        assertFalse(coverSeek.active)
+        assertFalse(hold.on)
+        assertTrue(seeks.isEmpty())
     }
 
     @Test

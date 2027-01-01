@@ -153,17 +153,21 @@ class CoverSeekTest {
     }
 
     @Test
-    fun songChangeResetsTapTrackerAndIgnoresOldSeekHold() {
-        val tracker = CoverTapTracker(minGapMs = 40L, maxGapMs = 300L, burstGapMs = 650L)
+    fun songChangeIgnoresFastTapsUntilPauseAndIgnoresOldSeekHold() {
+        val tracker = CoverTapTracker(minGapMs = 40L, maxGapMs = 300L, burstGapMs = 650L, pauseGapMs = 650L)
 
         // Active burst on song-1.
         assertEquals(0, tracker.onTap(300f, 400f, downMs = 1000, upMs = 1040, burstActive = false, song = "song-1"))
         assertEquals(1, tracker.onTap(300f, 400f, downMs = 1180, upMs = 1220, burstActive = false, song = "song-1"))
 
-        // Rapid tap only 120 ms later after song-2 starts must not seek or continue the burst.
+        // Keeping up rapid taps across song-2 stays ignored (neither seeks nor starts a double-tap).
         assertEquals(0, tracker.onTap(300f, 400f, downMs = 1340, upMs = 1380, burstActive = true, song = "song-2"))
-        // A second tap on song-2 starts a fresh double-tap.
-        assertEquals(1, tracker.onTap(310f, 400f, downMs = 1520, upMs = 1560, burstActive = false, song = "song-2"))
+        assertEquals(0, tracker.onTap(310f, 400f, downMs = 1520, upMs = 1560, burstActive = false, song = "song-2"))
+        assertEquals(0, tracker.onTap(305f, 400f, downMs = 1760, upMs = 1800, burstActive = false, song = "song-2"))
+
+        // Only after a 650 ms pause does tapping start a fresh double-tap on song-2.
+        assertEquals(0, tracker.onTap(300f, 400f, downMs = 2450, upMs = 2490, burstActive = false, song = "song-2"))
+        assertEquals(1, tracker.onTap(310f, 400f, downMs = 2630, upMs = 2670, burstActive = false, song = "song-2"))
 
         // CoverSeekState switching songs must not carry over old song's SeekHold or burst secs.
         var pos = 180_000L
@@ -174,10 +178,45 @@ class CoverSeekTest {
         assertEquals(195_000L, hold.shown(pos))
 
         pos = 2_000L
-        val song2 = PlayerState(mediaId = "song-2", durationMs = 210_000L)
+        val song2 = PlayerState(mediaId = "song-2", durationMs = 210_000L, turns = 1)
         assertTrue(state.seek(1, 15, song2, Offset(300f, 200f), nowMs = 250))
         assertEquals(listOf(195_000L, 17_000L), seeks)
         assertEquals(15, state.secs)
+    }
+
+    @Test
+    fun repeatOneAndSongEndIgnoreTapsUntilPauseEvenWithSameSongId() {
+        val tracker = CoverTapTracker(minGapMs = 40L, maxGapMs = 300L, burstGapMs = 650L, pauseGapMs = 650L)
+
+        // Initial burst on song-1 at turn 0.
+        assertEquals(0, tracker.onTap(300f, 400f, downMs = 1000, upMs = 1040, burstActive = false, song = "song-1", turn = 0))
+        assertEquals(1, tracker.onTap(300f, 400f, downMs = 1180, upMs = 1220, burstActive = false, song = "song-1", turn = 0))
+
+        // Repeat One increments turn while keeping mediaId identical; fast taps must stay ignored.
+        assertEquals(0, tracker.onTap(300f, 400f, downMs = 1350, upMs = 1390, burstActive = true, song = "song-1", turn = 1))
+        assertEquals(0, tracker.onTap(300f, 400f, downMs = 1540, upMs = 1580, burstActive = false, song = "song-1", turn = 1))
+        assertEquals(0, tracker.onTap(300f, 400f, downMs = 2000, upMs = 2040, burstActive = false, song = "song-1", turn = 1))
+
+        // Once 650 ms passes with no taps, double-tap works again.
+        assertEquals(0, tracker.onTap(300f, 400f, downMs = 2690, upMs = 2730, burstActive = false, song = "song-1", turn = 1))
+        assertEquals(1, tracker.onTap(300f, 400f, downMs = 2870, upMs = 2910, burstActive = false, song = "song-1", turn = 1))
+
+        // Song running out (turn 2 signaled cleanly via onTurn) blocks immediate taps and keeps blocking
+        // until a full 650 ms pause passes after the latest ignored tap.
+        assertTrue(tracker.onTurn(song = "song-1", turn = 2))
+        val seqAfterEnd = tracker.coolSeq
+        assertEquals(0, tracker.onTap(300f, 400f, downMs = 3000, upMs = 3040, burstActive = false, song = "song-1", turn = 2))
+        tracker.finishCoolDown(seqAfterEnd) // Stale timer before the tap at 3040 must not end cooldown early.
+        assertEquals(0, tracker.onTap(300f, 400f, downMs = 3190, upMs = 3230, burstActive = false, song = "song-1", turn = 2))
+        assertTrue(tracker.coolingDown)
+        tracker.finishCoolDown(tracker.coolSeq)
+        assertFalse(tracker.coolingDown)
+
+        // Quiet 650 ms end waits cleanly when finishCoolDown matches without taps in between.
+        assertTrue(tracker.onTurn(song = "song-1", turn = 3))
+        tracker.finishCoolDown(tracker.coolSeq)
+        assertEquals(0, tracker.onTap(300f, 400f, downMs = 4000, upMs = 4040, burstActive = false, song = "song-1", turn = 3))
+        assertEquals(1, tracker.onTap(300f, 400f, downMs = 4180, upMs = 4220, burstActive = false, song = "song-1", turn = 3))
     }
 
     @Test
@@ -257,5 +296,42 @@ class CoverSeekTest {
         state.finishBurst(songId = "song-1", nowMs = 3750)
         assertFalse(hold.on)
         assertEquals(listOf(60_000L), seeks)
+    }
+
+    @Test
+    fun jamGuestDropsPendingSeekWhenSkipSwipeOrQueueJumpOccurs() {
+        val seeks = mutableListOf<Long>()
+        val hold = SeekHold()
+        var skips = 0
+        val state = CoverSeekState(
+            canSeek = { true },
+            positionMs = { 60_000L },
+            seekTo = { seeks += it },
+            hold = hold,
+            isGuest = { true },
+            skipCount = { skips },
+        )
+
+        // Pending guest seek followed immediately by a synchronous skip/queue-jump count change is dropped
+        // even if finishBurst runs on the same song ID (e.g., Previous restarting the song).
+        assertTrue(state.seek(1, 10, song, Offset(300f, 200f), nowMs = 100))
+        assertTrue(seeks.isEmpty())
+        skips++
+        state.finishBurst(songId = "song-1", nowMs = 850)
+        assertTrue(seeks.isEmpty())
+
+        // Even dismiss-commit on the same song drops a superseded seek after skipCount changed.
+        assertTrue(state.seek(1, 10, song, Offset(300f, 200f), nowMs = 1000))
+        skips++
+        state.clear(commitForSong = "song-1", nowMs = 1100)
+        assertTrue(seeks.isEmpty())
+
+        // Explicit clear() on swipe start or Transport press drops the pending seek and clears the hold.
+        assertTrue(state.seek(1, 10, song, Offset(300f, 200f), nowMs = 2000))
+        assertTrue(hold.on)
+        state.clear()
+        assertFalse(hold.on)
+        state.finishBurst(songId = "song-1", nowMs = 2750)
+        assertTrue(seeks.isEmpty())
     }
 }

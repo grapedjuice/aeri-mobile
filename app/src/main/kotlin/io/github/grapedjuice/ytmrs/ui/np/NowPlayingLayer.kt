@@ -170,7 +170,7 @@ internal fun NowPlayingLayer(
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().then(dim)) {
                         Spacer(Modifier.height(TRANSPORT_GAP))
                         // With a full-screen cover, Next and Previous bring the cover in as a swipe would.
-                        Transport(state, ui, empty, jump) { step ->
+                        Transport(state, ui, empty, jump, onSkipStart = { coverSeek?.clear() }) { step ->
                             val target = if (step > 0) queue.next else queue.previous
                             // Previous a few seconds in goes back to the start of this song, and a jam's guest only asks.
                             val restarts = step < 0 && ui.player.positionMs() > PREVIOUS_RESTARTS
@@ -189,7 +189,8 @@ internal fun NowPlayingLayer(
                     // A full-screen cover is swiped and double-tapped anywhere on it.
                     if (fullCover) Box(coverTouch) {
                         if (awake && coverSeek != null) {
-                            CoverSeekOverlay(coverSeek, state.mediaId, ui.nowPlayingOpen, ui.lyricsOpen, swipe.peek != null, coverSeekSecs)
+                            val skips by ui.player.skips.collectAsState()
+                            CoverSeekOverlay(coverSeek, state.mediaId, ui.nowPlayingOpen, ui.lyricsOpen, swipe.peek != null || swipe.busy, coverSeekSecs, state.turns, skips)
                         }
                     }
                 },
