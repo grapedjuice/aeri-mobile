@@ -74,6 +74,7 @@ import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.Thumb
 import io.github.grapedjuice.ytmrs.innertube.coverUrl
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.player.PlayCounts
 import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.PlaySource
@@ -110,34 +111,30 @@ enum class LibSort(val label: Int) {
 }
 
 /**
- * What has played on this phone, for Most played and Recently played: each song's plays
- * and how recently it played (0 is the last song), summed or taken over an album's, an
- * artist's or a playlist's songs. Things never played keep their order, after the rest.
+ * What has played on this phone, for Most played and Recently played: each song's counted plays
+ * ([PlayCounts], from the listening history) and how recently it played (0 is the last song),
+ * summed or taken over an album's, an artist's or a playlist's songs. Things never played keep
+ * their order, after the rest.
  */
-class Plays(history: List<Track>, private val counts: Map<String, Int>) {
+class Plays(history: List<Track>, private val counts: PlayCounts) {
     private val rank = HashMap<String, Int>()
-    private val groupPlays = HashMap<String, Int>()
     private val groupRank = HashMap<String, Int>()
 
     init {
         history.forEachIndexed { i, t ->
             rank.putIfAbsent(t.id, i)
-            val n = counts[t.id] ?: 1
-            for (g in listOfNotNull(t.album?.id) + t.artists.mapNotNull { it.id }) {
-                groupPlays.merge(g, n, Int::plus)
-                groupRank.putIfAbsent(g, i)
-            }
+            for (g in listOfNotNull(t.album?.id) + t.artists.mapNotNull { it.id }) groupRank.putIfAbsent(g, i)
         }
     }
 
-    fun plays(ids: List<String>): Int = ids.sumOf { counts[it] ?: 0 }
+    fun plays(ids: List<String>): Int = ids.sumOf { counts.songs[it] ?: 0 }
 
     fun last(ids: List<String>): Int = ids.minOfOrNull { rank[it] ?: Int.MAX_VALUE } ?: Int.MAX_VALUE
 
     fun plays(c: Card): Int = when (val t = c.target) {
-        is io.github.grapedjuice.ytmrs.innertube.Target.Song -> counts[t.track.id] ?: 0
-        is io.github.grapedjuice.ytmrs.innertube.Target.Album -> groupPlays[t.id] ?: 0
-        is io.github.grapedjuice.ytmrs.innertube.Target.Artist -> groupPlays[t.id] ?: 0
+        is io.github.grapedjuice.ytmrs.innertube.Target.Song -> counts.songs[t.track.id] ?: 0
+        is io.github.grapedjuice.ytmrs.innertube.Target.Album -> counts.albums[t.id] ?: 0
+        is io.github.grapedjuice.ytmrs.innertube.Target.Artist -> counts.artists[t.id] ?: 0
         is io.github.grapedjuice.ytmrs.innertube.Target.Playlist -> 0
     }
 
@@ -269,9 +266,11 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     // Offline with none of them: say so, with the way to try again.
     val nothingKept: @Composable () -> Unit = { NothingKept(retry.takeIf { signedIn }) }
     val likedCount = (likedLoad as? Load.Ready)?.value?.size
-    val counts by model.services.history.counts.collectAsState()
+    // The detailed history's counted plays: kept by Listening, so the Library opens on the last ones and only the first time waits for them.
+    val counted = rememberPlayCounts(lib.listening, sort == LibSort.MostPlayed)
+    val counting = sort == LibSort.MostPlayed && counted == null
     // Plays are this phone's own, signed in or not.
-    val plays = remember(history, counts) { Plays(history, counts) }
+    val plays = remember(history, counted) { Plays(history, counted ?: PlayCounts.NONE) }
 
     fun matches(vararg s: String?) = q.isEmpty() || s.any { it?.contains(q, ignoreCase = true) == true }
 
@@ -303,7 +302,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val pick = { t: Track -> if (picks.on) Pick(t.id in picks.keys) { picks.toggle(t.id) } else null }
 
     // Picking a chip cascades its rows in, once they are there.
-    val ready = when (chip) {
+    val ready = !counting && when (chip) {
         LibChip.Playlists, LibChip.Downloaded -> true
         LibChip.Songs -> likedLoad is Load.Ready
         LibChip.Albums -> albumsLoad is Load.Ready
@@ -415,7 +414,10 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                 FindBox(find, R.string.find_in_library, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth())
             }
         }
-        when (chip) {
+        // Most played, before the first counts are worked out: the rows wait for their order rather than showing the Library's own first.
+        if (counting) {
+            skeletonItem("counting") { LibrarySkeleton(chip.songs, grid, chip == LibChip.Artists) }
+        } else when (chip) {
             LibChip.Playlists -> {
                 val items = buildList {
                     // In the grid, New playlist is the first tile.
@@ -579,7 +581,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val playingRow = remember(songs, state.mediaId) { songs.indexOfFirst { it.id == state.mediaId } }
     GoToPlaying(
         list, firstSong until firstSong + songs.size, if (chip.songs) playingRow else -1, playingRow, glow, statusTop(),
-        show = !picks.on, onShown = { ui.floatingPlay = it },
+        show = !picks.on && !counting, onShown = { ui.floatingPlay = it },
     )
     val picked = remember(chipSongs, picks.keys) { chipSongs.filter { it.id in picks.keys } }
     PickBar(
@@ -1015,6 +1017,7 @@ fun LikedPage(entry: Entry, model: AppModel) {
             emptyIcon = Icons.Heart,
             download = if (preview != null) null else Downloadable(if (signedIn) "LM" else null) { l },
             downloadsOnly = down.isNotEmpty(),
+            inLibrary = InLibrary.Yes,
         )
     }
     // A previous account's selection and asynchronously sorted rows belong to that account.
@@ -1061,6 +1064,7 @@ fun DownloadsPage(entry: Entry, model: AppModel) {
             tracks.filter { it.id !in smart }
         },
         downloadsOnly = !online,
+        inLibrary = InLibrary.Yes,
     )
     val load: Load<Unit> = if (ready) Load.Ready(Unit) else Load.Loading
     CollectionScreen(entry, title, emptyList(), c, load, hasMore = false, failedMore = false, busy = false, onMore = {}, onRetry = {})
@@ -1100,6 +1104,7 @@ fun LocalPlaylistPage(entry: Entry, route: Route.LocalPlaylist, model: AppModel)
             empty = stringResource(R.string.playlist_empty),
             download = Downloadable(null) { pl.tracks },
             tintFromSongs = true,
+            inLibrary = InLibrary.Yes,
         )
     }
     // Deleted (or not read yet): nothing to show but the header.

@@ -14,6 +14,7 @@ import io.github.grapedjuice.ytmrs.innertube.UploadProblem
 import io.github.grapedjuice.ytmrs.innertube.savedPodcasts
 import io.github.grapedjuice.ytmrs.innertube.uploadProblem
 import io.github.grapedjuice.ytmrs.innertube.who
+import io.github.grapedjuice.ytmrs.player.Listening
 import io.github.grapedjuice.ytmrs.player.Uploader
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.home.HomePrefs
@@ -144,6 +145,9 @@ class LibraryModel(
     val home = HomePrefs(context)
     val history: StateFlow<List<Track>> = services.history.tracks
 
+    /** The plays kept on this phone, for Most played. */
+    val listening: Listening = services.listening
+
     private val _remote = MutableStateFlow(RemoteLibrary())
     val remote: StateFlow<RemoteLibrary> = _remote.asStateFlow()
     private var likedPages = LikedPages()
@@ -153,6 +157,9 @@ class LibraryModel(
     private var historyJob: Job? = null
 
     val signedIn: Boolean get() = account.signedIn
+
+    /** Who is signed in, as a state to collect: until the saved session is read it is Loading, and then it isn't known yet whether the account's playlists are in the library. */
+    val accountState: StateFlow<AccountState> = account.state
 
     /** The account's uploaded songs: null until Library › Uploads is first opened. */
     private val _uploads = MutableStateFlow<Load<List<Track>>?>(null)

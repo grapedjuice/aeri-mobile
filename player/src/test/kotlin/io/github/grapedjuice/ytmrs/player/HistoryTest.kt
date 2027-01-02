@@ -1,8 +1,10 @@
 package io.github.grapedjuice.ytmrs.player
 
+import io.github.grapedjuice.ytmrs.innertube.Link
 import io.github.grapedjuice.ytmrs.innertube.Track
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class HistoryTest {
     private fun t(id: String) = Track(id, "song $id")
@@ -22,6 +24,22 @@ class HistoryTest {
         assertEquals("s${HistoryList.MAX + 49}", h.first().id)
         assertEquals("s50", h.last().id)
         assertEquals(listOf("x", "s249"), HistoryList.record(h, t("x"), max = 2).map { it.id })
+    }
+
+    /** The count file an older version kept is deleted too when the history is cleared. */
+    @Test
+    fun clearingAlsoDeletesTheOldCountFile() {
+        val dir = kotlin.io.path.createTempDirectory("history").toFile()
+        try {
+            val old = java.io.File(dir, "play_counts.json").apply { writeText("""{"a":2}""") }
+            val h = History { java.io.File(dir, "history.json") }
+            h.clear()
+            val until = System.currentTimeMillis() + 5_000
+            while (old.exists() && System.currentTimeMillis() < until) Thread.sleep(10)
+            assertFalse(old.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test
@@ -46,11 +64,25 @@ class HistoryTest {
 
     @Test
     fun playsAreCountedAndTheLeastPlayedGoFirst() {
-        var c = emptyMap<String, Int>()
-        for (id in listOf("a", "b", "a", "c", "a", "b")) c = HistoryList.count(c, id, max = 3)
-        assertEquals(mapOf("a" to 3, "b" to 2, "c" to 1), c)
-        c = HistoryList.count(c, "d", max = 3)
-        assertEquals(setOf("a", "b", "d"), c.keys)
-        assertEquals(1, c["d"])
+        val t = { id: String -> Track(id, "song $id", listOf(Link("Artist", "UC1"))) }
+        fun play(id: String, heard: Long = 150_000, length: Long? = 200_000) =
+            Play(t(id), startedMs = 1_000, utcOffsetMin = 0, heardMs = heard, lengthMs = length, ended = PlayEnd.Done)
+        // a: two plays that count and a skip; b: one that counts; c: heard too little; d: never played.
+        val counts = PlayCounts(listOf(play("a"), play("a"), play("a", heard = 10_000), play("b"), play("c", heard = 20_000)))
+        assertEquals(2, counts.songs["a"])
+        assertEquals(1, counts.songs["b"])
+        assertEquals(null, counts.songs["c"])
+        assertEquals(null, counts.songs["d"])
+        assertEquals(3, counts.artists["UC1"])
+        // A music video played as its song version counts for the video's id too, as lists hold it.
+        val video = Play(t("s1"), startedMs = 1_000, utcOffsetMin = 0, heardMs = 150_000, lengthMs = 200_000, ended = PlayEnd.Done, listedId = "v1")
+        val both = PlayCounts(listOf(video))
+        assertEquals(1, both.songs["s1"])
+        assertEquals(1, both.songs["v1"])
+        // A play of the song itself, not from a video listing, counts for its own id only.
+        assertEquals(1, PlayCounts(listOf(play("s1"))).songs["s1"])
+        // One song credited to the same channel twice counts once for it.
+        val twice = Track("d1", "Duet", listOf(Link("Ann", "UC1"), Link("Ann alias", "UC1")))
+        assertEquals(1, PlayCounts(listOf(Play(twice, 1_000, 0, 150_000, 200_000, PlayEnd.Done))).artists["UC1"])
     }
 }

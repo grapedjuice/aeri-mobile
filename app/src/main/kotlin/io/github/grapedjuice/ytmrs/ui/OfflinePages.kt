@@ -51,6 +51,9 @@ internal fun downloadedArtist(load: Load<*>, online: Boolean, id: String, knownN
 
 @Composable
 private fun downloadedCollection(id: String, page: DownloadedPage, knownTitle: String, knownThumbs: List<Thumb>, more: List<Shelf>, artist: Boolean = false): Collection {
+    val ui = LocalUi.current
+    val remote by ui.library.remote.collectAsState()
+    val account by ui.library.accountState.collectAsState()
     val title = page.title.ifBlank { knownTitle }
     val episodes = page.kind == SavedKind.Podcast
     val word = stringResource(
@@ -84,6 +87,12 @@ private fun downloadedCollection(id: String, page: DownloadedPage, knownTitle: S
         download = if (page.whole) Downloadable(id) { page.tracks } else null,
         episodes = episodes,
         downloadsOnly = true,
+        // Liked songs is always in the library; another playlist only when it is one of yours or saved to it (unknown while its list isn't in). An album's, artist's or podcast's songs don't offer it.
+        inLibrary = when {
+            kind != SourceKind.Playlist || episodes -> InLibrary.No
+            id == "LM" -> InLibrary.Yes
+            else -> playlistInLibrary(id, owned = false, signedIn = account is AccountState.SignedIn, loading = account is AccountState.Loading, editor = ui.editor, remote = remote)
+        },
     )
 }
 

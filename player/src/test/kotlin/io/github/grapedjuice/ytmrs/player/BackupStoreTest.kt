@@ -97,7 +97,6 @@ class BackupStoreTest {
         File(home, "likes.json").writeText(json("l1", "l2"))
         File(home, "playlists.json").writeText("""[{"id":"local-1","name":"Mine","created":1,"updated":2,"tracks":[]}]""")
         File(home, "history.json").writeText(json("p2", "p1"))
-        File(home, "play_counts.json").writeText("""{"p1":4,"p2":1}""")
         File(home, "recognized.json").writeText("""[{"title":"Heard","artist":"Somewhere"}]""")
         File(home, "queue.json").writeText("{}")
         File(home, "lyrics").mkdirs()
@@ -175,7 +174,7 @@ class BackupStoreTest {
         assertEquals(old.settings.files["playback"], new.settings.files["playback"])
         assertEquals(old.settings.files["queue"], new.settings.files["queue"])
         assertEquals(old.log.read().plays, new.log.read().plays)
-        for (f in listOf("likes.json", "playlists.json", "history.json", "play_counts.json", "recognized.json")) assertEquals(TrackJson.read(old.file(f)!!), TrackJson.read(new.file(f)!!), f)
+        for (f in listOf("likes.json", "playlists.json", "history.json", "recognized.json")) assertEquals(TrackJson.read(old.file(f)!!), TrackJson.read(new.file(f)!!), f)
         assertEquals("words", new.file("lyrics/abc_-1.json.gz"))
         assertNull(new.file("lyrics/abc_-1.json.gz.part"))
         // What belongs to the phone stays with it.
@@ -334,13 +333,11 @@ class BackupStoreTest {
         here.log.finish(play("p2", 2_000))
         here.log.finish(play("p3", 9_000))
         File(here.home, "history.json").writeText(json("p3", "p2"))
-        File(here.home, "play_counts.json").writeText("""{"p2":7,"p3":1}""")
         // The source this phone has already isn't added.
         assertEquals(listOf("music.example"), restore(bytes, here).addsSources)
         // Plays are joined, each once.
         assertEquals(listOf("p1", "p2", "p3"), here.log.read().plays.map { it.song.id })
         assertEquals(listOf("p3", "p2", "p1"), TrackJson.decodeList(TrackJson.read(here.file("history.json")!!)).map { it.id })
-        assertEquals("""{"p1":4,"p2":7,"p3":1}""", TrackJson.write(JsonObject((TrackJson.read(here.file("play_counts.json")!!) as JsonObject).toSortedMap())))
         // The sign-in here stays, and a source known here gets its address from here.
         assertEquals("me", here.secrets.text("session"))
         assertEquals(listOf(openBack, secret), UserSource.read(here.secrets.all["sources"]!!))

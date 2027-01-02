@@ -40,6 +40,19 @@ class Listening(context: Context, private val recent: History) {
     /** Counts up whenever [plays] would answer differently. */
     val changes: StateFlow<Int> = _changes.asStateFlow()
 
+    private val _playCounts = MutableStateFlow<PlayCounts?>(null)
+
+    /**
+     * Each song's counted plays as last worked out, for Most played: a list opens on these at
+     * once instead of its own order first. Null until first worked out ([readCounts]).
+     */
+    val playCounts: StateFlow<PlayCounts?> = _playCounts.asStateFlow()
+
+    private val _playCountsAt = MutableStateFlow(-1)
+
+    /** The [changes] the kept [playCounts] are as of; -1 until first worked out ([readCounts]). */
+    val playCountsAt: StateFlow<Int> = _playCountsAt.asStateFlow()
+
     /**
      * Counts up when what is noted from now on must not include the play going on (history
      * turned off, or cleared): one that began under another number is not kept.
@@ -69,6 +82,19 @@ class Listening(context: Context, private val recent: History) {
         cache?.get() ?: log.read().plays.also { cache = SoftReference(it) }
     }
 
+    /**
+     * Works out each song's counted plays again and keeps them as [playCounts]. Runs on the
+     * history's own queue, so a play finishing in [over] can't come between the read and the
+     * revision kept with it.
+     */
+    suspend fun readCounts(): PlayCounts = withContext(disk) {
+        val at = _changes.value
+        val counts = PlayCounts(plays())
+        _playCounts.value = counts
+        _playCountsAt.value = at
+        counts
+    }
+
     /** The room the log takes on the phone. */
     suspend fun bytes(): Long = withContext(disk) { log.bytes() }
 
@@ -83,8 +109,17 @@ class Listening(context: Context, private val recent: History) {
             if (era != this@Listening.era) return@launch
             if (!keep) return@launch log.dropOpen()
             if (log.finish(p)) {
-                cache = cache?.get()?.let { SoftReference(it + p) }
-                _changes.value++
+                // A trim took older plays out of the log: the cached plays are no longer it.
+                val trimmed = log.trimmed
+                cache = if (trimmed) null else cache?.get()?.let { SoftReference(it + p) }
+                val before = _changes.value
+                _changes.value = before + 1
+                // Keep the counts current: one more play of this song, without reading the history again.
+                // Only when the kept counts were up to date before and nothing was trimmed away: otherwise the next read brings it all.
+                if (!trimmed && _playCountsAt.value == before) {
+                    _playCounts.value = _playCounts.value?.plus(p)
+                    _playCountsAt.value = _changes.value
+                }
             }
         }
     }

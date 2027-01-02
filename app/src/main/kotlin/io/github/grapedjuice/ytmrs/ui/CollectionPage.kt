@@ -137,6 +137,8 @@ data class Collection(
     val downloadsOnly: Boolean = false,
     /** The page as a card, to pin to the speed dial; null for what no card opens. */
     val pin: Card? = null,
+    /** A playlist's: whether it is yours or saved to the library, which alone offers Most played; null (InLibrary.No) for every other kind of list. */
+    val inLibrary: InLibrary? = null,
 )
 
 /** An album, single or EP. */
@@ -191,6 +193,18 @@ fun AlbumPage(entry: Entry, route: Route.Album, model: AppModel) {
     )
 }
 
+/** Whether the playlist [id] is one of yours ([owned]) or saved to the library, for Most played. Unknown while the account or the library's playlists are still loading, or the playlists failed to load. */
+internal fun playlistInLibrary(id: String, owned: Boolean, signedIn: Boolean, loading: Boolean, editor: PlaylistEditor, remote: RemoteLibrary): InLibrary = when {
+    owned -> InLibrary.Yes
+    loading -> InLibrary.Unknown
+    !signedIn -> InLibrary.No
+    else -> when (editor.saved(io.github.grapedjuice.ytmrs.innertube.Target.Playlist(id), remote)) {
+        true -> InLibrary.Yes
+        false -> InLibrary.No
+        null -> InLibrary.Unknown
+    }
+}
+
 /** A playlist or mix, loaded a page at a time as it is scrolled. */
 @Composable
 fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
@@ -207,7 +221,8 @@ fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
     val playlistWord = stringResource(if (show) R.string.kind_podcast else R.string.kind_playlist)
     val ui = LocalUi.current
     val remote by ui.library.remote.collectAsState()
-    val signedIn = ui.library.signedIn
+    val account by ui.library.accountState.collectAsState()
+    val signedIn = account is AccountState.SignedIn
     // Whether this one is saved is read off them.
     LaunchedEffect(show, remote.podcasts) { if (show && remote.podcasts is Load.Loading) ui.library.loadPodcasts() }
     val online by model.services.online.collectAsState()
@@ -228,6 +243,13 @@ fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
         val h = if (library && route.title != null) p.head.copy(title = route.title) else p.head
         // One of the account's own playlists (not Liked Music or a mix): its songs can be taken out and moved, and it renamed or deleted.
         val own = signedIn && h.owned && PlaylistEditor.editable(route.id)
+        // A playlist of yours or saved to the library offers Most played; one that isn't keeps its other orders only.
+        // Liked songs is always in the library. Until the library's playlists have loaded, or after they failed to, it isn't known either way.
+        val inLibrary = when {
+            library || show -> InLibrary.No
+            route.id == "LM" -> InLibrary.Yes
+            else -> playlistInLibrary(route.id, owned = own, signedIn = signedIn, loading = account is AccountState.Loading, editor = ui.editor, remote = remote)
+        }
         val saved = if (signedIn && !h.owned && PlaylistEditor.editable(route.id) && !library && !io.github.grapedjuice.ytmrs.innertube.isEndlessMix(route.id)) {
             ui.editor.saved(io.github.grapedjuice.ytmrs.innertube.Target.Playlist(route.id), remote)
         } else {
@@ -273,6 +295,7 @@ fun PlaylistPage(entry: Entry, route: Route.Playlist, model: AppModel) {
             empty = if (own) ui.string(R.string.playlist_empty) else null,
             save = saved?.let { sv -> SaveToggle(sv) { ui.savePlaylist(route.id, h.title, h.thumbs, h.owners.firstOrNull()?.name.orEmpty(), !sv) } },
             pin = pin.takeIf { !library },
+            inLibrary = inLibrary,
         )
     }
     // One kept downloaded that is gone (deleted, or private now) can still be let go of.
@@ -362,11 +385,18 @@ fun CollectionScreen(
         var pointed by remember { mutableStateOf(false) }
         val sorts by ui.library.sorts.sorts.collectAsState()
         val kind = c?.let { ListKind.of(it.source, it.oneArtist) } ?: ListKind.Playlist
-        val sort = SongSort.of(ListSorts.of(sorts, c?.sortId), kind)
+        // Only a playlist that is yours or saved to the library offers Most played (InLibrary.Unknown: the library isn't in yet, or its playlists failed to load: keep it offered and a remembered order kept).
+        val inLibrary = c?.inLibrary ?: InLibrary.No
+        val sort = SongSort.of(ListSorts.of(sorts, c?.sortId), kind, inLibrary.offered)
         val query = find.text.toString()
-        val shown = rememberListShown(c?.tracks.orEmpty(), sort, query)
-        // Sorting can still be showing the last batch when the final page arrives.
-        val partial = preview || (c?.sortId == "LM" && shown.tracks != c.tracks)
+        // The counted plays are kept by Listening: a list opens on the last ones at once, and only the first time waits for them.
+        // While the page is on top ([entry.key]) they are kept as first read, so a song finishing then does not move its row;
+        // a page left in the background opens again on the newest.
+        val counted = rememberPlayCounts(ui.library.listening, sort == SongSort.MostPlayed, entry.key, onTop = ui.nav.top.key == entry.key)
+        val counting = sort == SongSort.MostPlayed && counted == null
+        val shown = rememberListShown(c?.tracks.orEmpty(), sort, query, counted?.songs.orEmpty())
+        // Sorting can still be showing the last batch when the final page arrives. Waiting for the counts: nothing to play yet.
+        val partial = preview || counting || (c?.sortId == "LM" && shown.tracks != c.tracks)
         val playable = !partial && c != null && c.tracks.isNotEmpty()
         val rowKeys = remember(shown.tracks) { SongPicks.rowKeys(shown.tracks) }
         // Sorting and finding need the whole list: the rest of it loads without being scrolled to.
@@ -438,7 +468,7 @@ fun CollectionScreen(
             } else {
                 // Shuffled, sorted or searched: any song of the list could come first.
                 wholePlay?.whenAll(pageScope) { all ->
-                    val tracks = SongList.shown(listed(all), sort, query).songs
+                    val tracks = SongList.shown(listed(all), sort, query, counted?.songs.orEmpty()).songs
                     if (tracks.isNotEmpty()) ui.player.playAll(if (shuffle) tracks.shuffled() else tracks, source)
                 }
             }
@@ -481,13 +511,16 @@ fun CollectionScreen(
                             } else {
                                 val tapped = PlaylistPaging.key(shown.tracks[i])
                                 wholePlay?.whenAll(pageScope) { all ->
-                                    val tracks = SongList.shown(listed(all), sort, query).songs
+                                    val tracks = SongList.shown(listed(all), sort, query, counted?.songs.orEmpty()).songs
                                     val at = tracks.indexOfFirst { PlaylistPaging.key(it) == tapped }
                                     if (at >= 0) ui.player.play(tracks, at, c.source)
                                 }
                             }
                         }
-                        if (ed != null) {
+                        if (counting) {
+                            // The counts are being read the first time: the rows wait for their order rather than showing the list's own first.
+                            skeletonItem("counting") { SongsSkeleton(c.numbered) }
+                        } else if (ed != null) {
                             editableRows(shown, ed, state.mediaId, reorder, filter, arrival, pick, glow, playRow) { i -> picks.start(rowKeys[i]) }
                         } else {
                             items(shown.rows.size, key = { "t${shown.rows[it]}" }, contentType = { "song" }) { at ->
@@ -509,7 +542,7 @@ fun CollectionScreen(
                                 }
                             }
                         }
-                        if (shown.rows.isEmpty() && c.tracks.isNotEmpty() && !hasMore) {
+                        if (shown.rows.isEmpty() && c.tracks.isNotEmpty() && !hasMore && !counting) {
                             item(key = "none") { NothingFound(stringResource(kind.none)) { find.clearText() } }
                         }
                         // Not while more is on its way: a page can start with songs that are hidden.
@@ -559,7 +592,7 @@ fun CollectionScreen(
             if (tools && c != null && c.sortId != null) {
                 PinnedTools(list, barPx, onHeight = { toolsPx = it }, pull = pull) {
                     ListTools(
-                        find, kind.find, kind.orders, sort,
+                        find, kind.find, kind.orders(inLibrary.offered), sort,
                         // Songs are added to a list of one's own at its end, and Liked songs has the last one first.
                         own = if (c.editing != null) R.string.sort_added else kind.own,
                         onSort = { ui.library.sorts.set(c.sortId, it.name.takeIf { _ -> it != SongSort.Default }) },
@@ -569,7 +602,7 @@ fun CollectionScreen(
             }
             DockFade()
             val playingRow = remember(shown, playingAt) { if (playingAt < 0) -1 else shown.rows.indexOf(playingAt) }
-            GoToPlaying(list, firstRow until firstRow + shown.rows.size, playingRow, playingAt, glow, under, show = !picks.on, onShown = { pointed = it })
+            GoToPlaying(list, firstRow until firstRow + shown.rows.size, playingRow, playingAt, glow, under, show = !picks.on && !counting, onShown = { pointed = it })
             FloatingPlay(fplay && playable && !picks.on, stringResource(R.string.play), beside = pointed, onClick = { play(false) })
             // In the order they are shown in.
             val picked = remember(shown, picks.keys) { shown.order.filter { rowKeys[it] in picks.keys }.map { shown.tracks[it] } }
