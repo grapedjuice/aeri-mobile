@@ -22,6 +22,8 @@
     <string name="lyrics_file_empty">Bu dosyada şarkı sözü yok</string>
     <string name="lyrics_no_file_picker">Bu telefonda dosya seçmek için bir uygulama yok</string>
     <string name="lyrics_offset_reset">Zamanlamayı sıfırla</string>
+    <!-- How far the lyrics are moved. %1$s is a signed number of seconds, such as "+0.3"; "s" is the unit. -->
+    <string name="lyrics_offset_seconds">%1$s sn</string>
     <plurals name="lyrics_lines">
         <item quantity="one">%1$d satır</item>
         <item quantity="other">%1$d satır</item>
@@ -29,6 +31,7 @@
     <string name="source_netease">NetEase Cloud Music</string>
     <string name="source_file">Bir dosyadan</string>
     <string name="lyrics_from_file">Bu telefondaki bir dosyadan şarkı sözleri</string>
+
     <!-- Copying and sharing -->
     <string name="lyrics_copy">Kopyala</string>
     <string name="lyrics_copy_all">Hepsini kopyala</string>
@@ -40,8 +43,10 @@
     <string name="lyrics_pick_cancel">Satır seçmeyi bitir</string>
     <string name="lyrics_share_picture">Resim olarak paylaş</string>
     <string name="lyrics_share_failed">Resim paylaşılamadı</string>
+
     <string name="lyrics_sideways">Tam ekran, yan yatık</string>
     <string name="lyrics_upright">Dik konuma geri dön</string>
+
     <!-- The look -->
     <string name="grp_lyrics_look">Görünüm</string>
     <string name="lyrics_look">Görünüm</string>
@@ -62,8 +67,10 @@
     <string name="lyrics_dim_far_detail">Şu anda söylenen satıra daha uzakta olan satırlar daha karanlık olur.</string>
     <string name="lyrics_hide_controls">Kontrolleri gizle</string>
     <string name="lyrics_hide_controls_detail">Şarkı çalarken 8 saniye dokunulmadığında kaybolurlar. Bir dokunuşla geri gelirler.</string>
+
     <string name="lyrics_np_line">Şimdi oynatılıyor satırı</string>
     <string name="lyrics_np_line_detail">Şu anda söylenen satır, ilerleme çubuğunun üzerinde. Üzerine dokunduğunuzda şarkı sözleri açılır.</string>
+
     <!-- Translation -->
     <string name="grp_lyrics_translation">Çeviri ve Latin harfleriyle yazım</string>
     <string name="lyrics_fallback_lang">Yedek dil</string>
@@ -74,6 +81,7 @@
     <string name="lyrics_leave_note">Kaynak, şarkı sözlerinin hangi dilde olduğunu belirttiğinde, bu dillerdeki şarkı sözleri olduğu gibi kalır. Latin harfli yazım hâlâ çalışır.</string>
     <string name="lyrics_romanized_only">Yalnızca Latin harfli şarkı sözleri</string>
     <string name="lyrics_romanized_only_detail">Her satırın altında yerine, satırın yerinde gösterilir. Latin harfli yazımı olmayan bir satır olduğu gibi kalır.</string>
+
     <!-- Settings > Lyrics > Lyrics sources -->
     <string name="grp_lyrics_from">Geldiği yer</string>
     <string name="lyrics_sources">Şarkı sözü kaynakları</string>

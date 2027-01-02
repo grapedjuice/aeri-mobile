@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Why a song could not be played on a speaker or TV. The car and the phone's media controls show these.
+     %1$s is the speaker's name, unless the note above a text says otherwise. -->
+<resources>
+    <string name="cast_song_could_not_play">%1$s çalamadı</string>
+    <!-- %2$s is the speaker's own code for why, such as MEDIA_UNKNOWN. -->
+    <string name="cast_song_could_not_play_code">%1$s çalamadı (%2$s)</string>
+    <string name="cast_song_stopped">%1$s çalmadan durdu</string>
+    <string name="cast_song_not_played">Şarkı çalınamadı</string>
+    <string name="cast_song_not_sent">şarkı gönderilemedi</string>
+    <!-- The connection to the speaker broke. -->
+    <string name="cast_song_lost">%1$s ile bağlantı koptu</string>
+    <!-- The speaker closed the connection. -->
+    <string name="cast_song_hung_up">%1$s bağlantıyı kapattı</string>
+    <string name="cast_song_stopped_answering">%1$s yanıtlamayı durdurdu</string>
+    <string name="cast_song_not_connected">%1$s cihazına bağlı değil</string>
+    <string name="cast_song_no_player">%1$s medya oynatıcısını açmadı</string>
+    <!-- %2$s is the speaker's own code for why. -->
+    <string name="cast_song_player_refused">%1$s medya oynatıcısını açmadı (%2$s)</string>
+    <!-- %1$s is the name of a request to a TV or speaker, such as SetAVTransportURI. -->
+    <string name="cast_song_refused">%1$s reddedildi</string>
+    <!-- As above; %2$s is the speaker's error number and its own words for it. -->
+    <string name="cast_song_refused_detail">%1$s reddedildi (%2$s)</string>
+    <!-- "It" is the speaker; %1$s is a file type, such as audio/webm. -->
+    <string name="cast_song_type">%1$s desteklemiyor</string>
+    <!-- As above; %2$s is the list of file types the speaker says it plays. -->
+    <string name="cast_song_type_listed">%1$s desteklemiyor (listelenen: %2$s)</string>
+    <string name="cast_song_pieces">bu ağ şarkıyı yalnızca parça parça geçiriyor</string>
+    <!-- AAC is the name of an audio format. -->
+    <string name="cast_song_no_aac">şarkının AAC dosyası yok</string>
+    <!-- %1$s is the technical name of the error, such as IOException. -->
+    <string name="cast_song_not_found">şarkı bulunamadı (%1$s)</string>
+    <!-- As above. -->
+    <string name="cast_song_not_read">şarkı okunamadı (%1$s)</string>
+</resources>

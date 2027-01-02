@@ -5,6 +5,8 @@
     <string name="link_computers">Bilgisayarlar</string>
     <string name="link_connecting">Bağlanıyor</string>
     <string name="link_off">Bağlı değil</string>
+    <!-- The name shown for a paired computer that gave none. It stands where a computer's name does: "Paired with Computer." -->
+    <string name="link_unnamed">Bilgisayar</string>
     <!-- A song and who it is by, or who it is by and the computer it plays on. -->
     <string name="link_song">%1$s · %2$s</string>
     <string name="link_paused">Duraklatıldı: %1$s</string>
@@ -15,13 +17,16 @@
     <string name="link_volume_label">%1$s cihazında ses</string>
     <!-- After a volume key: the computer, and how loud it is now. -->
     <string name="link_volume">%1$s cihazında ses %%%2$d</string>
+
     <!-- In Now Playing, the mini player and Up next while a computer's player is shown. -->
     <string name="playing_on">Şurada çalınıyor</string>
     <string name="playing_on_name">%1$s cihazında çalınıyor</string>
     <string name="link_nothing_on">%1$s cihazında hiçbir şey çalmıyor</string>
     <string name="link_reconnecting">%1$s cihazına yeniden bağlanılıyor…</string>
     <string name="link_coming_up">Sırada</string>
+
     <string name="link_unreachable">%1$s cihazına ulaşılamıyor. Kapalı olabilir, başka bir ağda olabilir veya güvenlik duvarı engelliyor olabilir.</string>
+    <string name="link_no_network">Bu telefon Wi-Fi ağında değil. %1$s cihazıyla aynı ağa bağlayın, sonra tekrar deneyin.</string>
     <!-- After link_unreachable: a VPN is on, and the addresses that were tried. -->
     <string name="link_vpn">Bu telefondaki VPN engel oluyor olabilir.</string>
     <string name="link_tried">%1$s denendi.</string>
@@ -36,6 +41,7 @@
         <item quantity="one">%2$s cihazından %1$d kaynak eklendi. Açık, ama indirmeler için kullanılmıyor.</item>
         <item quantity="other">%2$s cihazından %1$d kaynak eklendi. Açık, ama indirmeler için kullanılmıyor.</item>
     </plurals>
+
     <!-- Settings › Computer: the row and its page. -->
     <string name="link_page">Bilgisayar</string>
     <!-- What the search in Settings calls the switch "Same settings as (computer)". -->
@@ -79,6 +85,7 @@
     <string name="link_not_forgotten">%1$s cihazı kalıcı olarak unutulamadı, bu yüzden Aeri bir sonraki açılışta tekrar gelecek.</string>
     <string name="link_forget_ask">%1$s cihazını unutmak istiyor musunuz?</string>
     <string name="link_forget_body">Bu telefon, tekrar eşleştirene kadar %1$s cihazına bağlanmayacak. Eşitleşen veriler her ikisinde de kalır. Telefonu bilgisayarın listesinden kaldırmak için orada da Unut\'u seçin.</string>
+
     <!-- Pairing with a computer. -->
     <string name="link_pair">Bilgisayar eşleştir</string>
     <string name="link_pair_do">Eşleştir</string>

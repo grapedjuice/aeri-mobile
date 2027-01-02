@@ -7,6 +7,11 @@
     <string name="reverb_detail">Şarkılar bir odada veya salonda çalınıyormuş gibi duyulur. Bunu sadece siz duyarsınız: indirilenlerde yoktur.</string>
     <string name="less_reverb">Daha az yankı</string>
     <string name="more_reverb">Daha fazla yankı</string>
+    <string name="less_bass">Daha az bas</string>
+    <string name="more_bass">Daha fazla bas</string>
+    <!-- On that sheet while a computer plays; %1$s is the computer's name -->
+    <string name="computer_effects_detail">%1$s cihazındaki sesi değiştirir. Telefonunuzun kendi sesi değişmez.</string>
+    <string name="computer_effects_jam">%1$s cihazı bir Jam oturumundayken normale döner, böylece herkes aynı şarkıyı duyar.</string>
     <string name="room_room">Oda</string>
     <string name="room_hall">Salon</string>
     <string name="room_big_hall">Büyük salon</string>
@@ -26,6 +31,7 @@
     <string name="balance_right">Sağ %%%1$d</string>
     <string name="more_left">Daha sola</string>
     <string name="more_right">Daha sağa</string>
+
     <!-- Settings > Equalizer > Headphone presets -->
     <string name="headphone_presets">Kulaklık ön ayarları</string>
     <string name="headphone_presets_detail">Bantları ayarlayın, modeliniz düz ses versin</string>
@@ -40,6 +46,7 @@
     <string name="headphones_no_curve">Bu cihazın eğrisi alınamadı</string>
     <string name="headphones_set">Ekolayzer %1$s için ayarlandı</string>
     <string name="headphones_note">Eğriler AutoEq\'den geliyor; bu, yayınlanmış ölçümlerden hesaplanıyor. Bir model birden fazla kez listelenebilir: her biri farklı bir ölçüm.</string>
+
     <!-- Settings > Equalizer > Your presets -->
     <string name="grp_own_presets">Ön ayarlarınız</string>
     <string name="save_preset">Ön ayar olarak kaydedin</string>
@@ -56,11 +63,13 @@
     <string name="paste_preset">Panodan ekleyin</string>
     <string name="paste_preset_detail">Metin olarak kopyalanmış bir ön ayar ya da başka bir ekolayzerdan GraphicEQ ve filtre satırları</string>
     <string name="paste_preset_none">Kopyaladığınızda ön ayar bulunamadı</string>
+
     <!-- A song's info: what normalization does to it. %1$s is a number of decibels. -->
     <string name="turned_up">Ses %1$s dB artırıldı</string>
     <string name="turned_down">Ses %1$s dB azaltıldı</string>
     <string name="loudness_level">Zaten bu seviyede</string>
     <string name="loudness_unknown">YouTube\'dan ses seviyesi bilgisi alınamadı, bu yüzden olduğu gibi çalınır</string>
+
     <!-- Songs remembered with a sound of their own -->
     <string name="grp_song_sounds">Şarkılar</string>
     <string name="own_sound">Kendi ses ayarı var</string>
@@ -82,11 +91,13 @@
     <string name="forget_all_ask">Hatırlanan her şarkı, normal sesinize döner.</string>
     <string name="reverb_amount">Yankı %%%1$d</string>
     <string name="sound_plain">Düz</string>
+
     <!-- One-tap sounds, on the speed sheet -->
     <string name="slowed_reverb">Yavaşlatılmış + yankı</string>
     <string name="sped_up">Hızlandırılmış</string>
     <string name="night">Gece</string>
     <string name="night_detail">Yüksek sesli kısımlar alçaltılır, bas azaltılır; kimseyi uyandırmadan dinlemek için</string>
+
     <!-- The equalizer kept for an output: the phone's speaker, wired headphones, a Bluetooth device. %1$s is its name. -->
     <string name="grp_outputs">Hoparlör ve kulaklık</string>
     <string name="output_speaker">Telefon hoparlörü</string>
@@ -96,6 +107,7 @@
     <string name="keep_for_output_song">%1$s çıkışı: kendi ekolayzeri olan bu şarkı dışında her şarkı</string>
     <string name="equalizer_off">Ekolayzer kapalı</string>
     <string name="output_forgotten">%1$s çıkışı için ekolayzer unutuldu</string>
+
     <!-- The sleep timer's sheet: how it ends -->
     <string name="sleep_finish">Şarkıyı bitir</string>
     <string name="sleep_finish_detail">Süre dolduğunda şarkı sonuna kadar çalar</string>

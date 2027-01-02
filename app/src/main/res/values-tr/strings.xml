@@ -10,11 +10,14 @@
     <string name="open_now_playing">Şimdi oynatılıyor ekranını aç</string>
     <string name="now_playing">Şimdi oynatılıyor</string>
     <string name="close_now_playing">Şimdi oynatılıyor ekranını kapat</string>
+
     <string name="nav_home">Ana sayfa</string>
     <string name="nav_search">Ara</string>
     <string name="nav_library">Kitaplık</string>
+
     <string name="speed_dial">Hızlı erişim</string>
     <string name="shuffle_all">Hepsini karıştır</string>
+
     <string name="search_title">Ara</string>
     <string name="search_hint">Şarkılar, albümler, sanatçılar</string>
     <string name="clear_search">Aramayı temizle</string>
@@ -34,6 +37,7 @@
     <string name="kind_video">Video</string>
     <string name="kind_single">Tekli</string>
     <string name="kind_ep">EP</string>
+
     <string name="previous">Önceki</string>
     <string name="shuffle">Karıştır</string>
     <string name="repeat">Tekrarla</string>
@@ -63,6 +67,7 @@
     <string name="continue_left">Devam et · %1$s kaldı</string>
     <string name="explicit">Açık içerikli</string>
     <string name="explicit_short">E</string>
+
     <string name="lyrics">Şarkı sözleri</string>
     <string name="up_next">Sıradakiler</string>
     <string name="sleep_timer">Uyku zamanlayıcısı</string>
@@ -77,6 +82,7 @@
     <string name="sleep_end_of_song">Bu şarkının sonu</string>
     <string name="off">Kapalı</string>
     <string name="this_phone">Bu telefon</string>
+
     <string name="close_queue">Sıradakileri kapat</string>
     <string name="clear">Temizle</string>
     <string name="now_playing_section">Şimdi oynatılıyor</string>
@@ -90,6 +96,7 @@
     <string name="autoplay_note">Bunlardan sonra benzer şarkılar çalmaya devam eder</string>
     <string name="drag_to_reorder">Sürükleyip sıralayın</string>
     <string name="remove">Kaldır</string>
+
     <string name="play_next">Sırada çal</string>
     <string name="add_to_queue">Sıraya ekle</string>
     <string name="remove_from_queue">Sıradan kaldır</string>
@@ -101,6 +108,7 @@
     <string name="share">Paylaş</string>
     <string name="see_all">Tümünü gör</string>
     <string name="show_less">Daha az göster</string>
+
     <string name="undo">Geri al</string>
     <string name="toast_playing_next">“%1$s” sırada çalacak</string>
     <string name="toast_added_to_queue">“%1$s” sıraya eklendi</string>
@@ -117,12 +125,14 @@
         <item quantity="other">%1$d dakika sonra duraklatılıyor</item>
     </plurals>
     <string name="toast_sleep_end">Bu şarkı bittiğinde duraklatılıyor</string>
+
     <string name="retry">Tekrar dene</string>
     <string name="error_offline">Çevrimdışısınız. Bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="error_region">YouTube Music bölgenizde kullanılamıyor.</string>
     <string name="liked_page_limit">500 sayfadan sonra duraklatıldı. Kalanı yüklemek için tekrar deneyin.</string>
     <string name="error_generic">Bunu yükleyemedik. Biraz sonra tekrar deneyin.</string>
     <string name="error_whole_playlist">Tüm çalma listesini yükleyemedik.</string>
+
     <!-- Pages -->
     <string name="back">Geri</string>
     <string name="more">Diğer</string>
@@ -149,6 +159,7 @@
     <string name="playback_sign_in">Bu şarkıyı çalmak için YouTube oturum açmanızı istiyor</string>
     <string name="playback_not_for_account">YouTube bu şarkıyı hesabınızla çalamıyor. Daha sonra tekrar deneyin.</string>
     <string name="sleep_one_hour">1 saat</string>
+
     <!-- Lyrics -->
     <string name="close_lyrics">Şarkı sözlerini kapat</string>
     <string name="lyrics_options">Şarkı sözü seçenekleri</string>
@@ -243,11 +254,19 @@
     <string name="subscribed">Abone olundu</string>
     <string name="toast_subscribed">%1$s kanalına abone olundu</string>
     <string name="toast_unsubscribed">%1$s aboneliği kaldırıldı</string>
+
     <!-- Account and sign-in -->
     <string name="close">Kapat</string>
     <string name="sign_in">Oturum aç</string>
     <string name="sign_in_title">YouTube Music\'te oturum açın</string>
     <string name="sign_in_loading">Yükleniyor…</string>
+    <string name="sign_in_page_closed">Oturum açma sayfası beklenmedik şekilde kapandı. Yeni bir sayfa açmak için tekrar deneyin.</string>
+    <string name="sign_in_checking">Hesabınız kontrol ediliyor…</string>
+    <string name="sign_in_finish">Oturum açmayı tamamla</string>
+    <string name="sign_in_continue">Önce Google istemlerini tamamlayın. YouTube Music burada açıldığında Aeri hesabınızı kontrol edebilir.</string>
+    <string name="sign_in_missing_session">YouTube Music açıldı ancak geçerli bir oturum bulunamadı. Profilinizin sayfada göründüğünü kontrol edin, sonra tekrar deneyin.</string>
+    <string name="sign_in_redirected">YouTube hesap kontrolünü yönlendirdi. Sayfadaki istemleri tamamlayın, sonra tekrar deneyin.</string>
+    <string name="sign_in_retry">Aeri hesabınızı onaylayamadı. YouTube Music\'te oturum açtığınızdan emin olun, sonra burada tekrar deneyin.</string>
     <string name="sign_in_with_google">Google ile oturum açın</string>
     <string name="sign_in_phone_account">Bu telefondaki bir hesabı kullanın</string>
     <string name="sign_in_phone_account_detail">Listeden seçin, adresi Google sayfasında doldurulur.</string>
@@ -263,6 +282,7 @@
     <string name="sign_out_detail">Bu telefondan oturumu kaldırır</string>
     <string name="toast_signed_out">Oturum kapatıldı</string>
     <string name="premium_note">Şarkılar oturum açmış olsanız da olmasanız da aynı şekilde çalar, yalnızca Premium hesaplar Yüksek kalitede başlar. Yalnızca Premium\'a özel şarkılar ve yaş kısıtlamalı olanlar henüz çalmaz.</string>
+
     <!-- Settings -->
     <string name="settings">Ayarlar</string>
     <string name="search_settings">Ayarlarda ara</string>
@@ -316,6 +336,12 @@
     <string name="content_country">Ülke</string>
     <string name="phone_default">Telefonun</string>
     <string name="region_note">YouTube Music\'in gösterdiği dil, listeler ve öneriler için geçerlidir. Uygulamanın kendi metinleri telefon dilini izler.</string>
+    <!-- In place of region_note when the App language row is there too. -->
+    <string name="region_note_app_language">Uygulama dili, uygulamanın kendi metinlerini değiştirir. Dil ve Ülke ise YouTube Music\'in gösterdiği dil, listeler ve önerileri değiştirir.</string>
+    <!-- The language of the app's own menus and buttons, not of the music or of what YouTube Music shows. -->
+    <string name="app_language">Uygulama dili</string>
+    <!-- Under a language in the App language list: how much of the app is in it. -->
+    <string name="app_language_percent">%%%1$d çevrildi</string>
     <string name="lyrics_text_size">Metin boyutu</string>
     <string name="lyrics_text_size_detail">Şarkı sözleri ekranındaki seçeneklerde de bulunur.</string>
     <string name="word_sync">Kelime senkronizasyonu</string>
@@ -352,11 +378,19 @@
     <string name="license_text_failed">Bu metin okunamadı.</string>
     <string name="source_code">Kaynak kodu</string>
     <string name="about_note">Aeri, katkıda bulunanları tarafından geliştirilen ücretsiz bir yazılımdır. Google veya YouTube tarafından yapılmamış veya bağlantılı değildir.</string>
+    <string name="log_group">Günlükler</string>
+    <string name="logs_share">Günlükleri paylaş</string>
+    <string name="logs_share_detail">Hata raporuyla göndermek için. Hangi şarkıların çalındığını gösterir; oturum bilgilerinizi asla içermez</string>
+    <string name="logs_save">Günlükleri kaydet</string>
+    <string name="logs_save_detail">Bir GitHub bildirimine dosya olarak eklemek için</string>
+    <string name="toast_logs_saved">Günlükler kaydedildi</string>
+    <string name="toast_logs_failed">Günlük dosyası oluşturulamadı</string>
     <string name="counting_downloads">İndirmeler sayılıyor…</string>
     <plurals name="downloads_and_counting">
         <item quantity="one">%1$s indirme ve artıyor</item>
         <item quantity="other">%1$s indirme ve artıyor</item>
     </plurals>
+
     <!-- Uploads -->
     <string name="no_uploads">YouTube Music\'e yüklediğiniz şarkılar burada görünür. Bu telefondan eklemek için Yükle\'ye dokunun.</string>
     <string name="delete_upload">Yüklemeyi sil</string>
@@ -381,6 +415,7 @@
     <string name="upload_delete_failed">“%1$s” silinemedi</string>
     <string name="upload_failed">Bu yükleme çalınamadı</string>
     <string name="upload_download_needs_sign_in">Yüklemelerinizi indirmek için oturum açın. Ayarlar\'ın Hesap bölümünde bulunur.</string>
+
     <!-- Downloads -->
     <string name="download">İndir</string>
     <string name="remove_download">İndirmeyi kaldır</string>
@@ -390,6 +425,11 @@
     <string name="downloaded">İndirildi</string>
     <string name="downloading_n_of_m">%1$d / %2$d indiriliyor</string>
     <string name="all_downloaded">Tüm şarkılar bu telefonda</string>
+    <string name="keep_downloaded">İndirilmiş olarak tut</string>
+    <string name="stop_keeping_downloaded">İndirilmiş olarak tutmayı durdur</string>
+    <string name="toast_playlist_kept">İndirilmiş tutuluyor: bu çalma listesine eklenen şarkılar da indirilir</string>
+    <string name="toast_playlist_not_kept">Bundan sonra eklenen şarkılar indirilmez. Buradakiler kalır</string>
+    <string name="kept_many_joined_body">Bu şarkılar, indirilmiş tutulan %1$s listesine yeni eklendi. Bu telefonda yaklaşık %2$s yer kaplar. İptal ederseniz tekrar sorulmaz.</string>
     <string name="remove_downloads">İndirmeleri kaldır</string>
     <string name="remove_downloads_title">İndirmeler kaldırılsın mı?</string>
     <string name="remove_downloads_body">“%1$s” şarkıları bu telefondan kaldırılacak. Çevrimiçi olarak çalmaya devam eder.</string>
@@ -412,6 +452,22 @@
     </plurals>
     <string name="toast_download_removed">İndirme kaldırıldı</string>
     <string name="toast_download_canceled">İndirme iptal edildi</string>
+    <string name="save_as_file">Dosya olarak kaydet</string>
+    <string name="save_as_files">Dosyalar olarak kaydet</string>
+    <!-- Save as files, with only songs picked that are still downloading or failed -->
+    <string name="toast_no_files">Bu şarkılar henüz indirilmedi</string>
+    <plurals name="toast_saving_files">
+        <item quantity="one">%d şarkı dosya olarak kaydediliyor</item>
+        <item quantity="other">%d şarkı dosya olarak kaydediliyor</item>
+    </plurals>
+    <plurals name="toast_files_saved">
+        <item quantity="one">%d şarkı dosya olarak kaydedildi</item>
+        <item quantity="other">%d şarkı dosya olarak kaydedildi</item>
+    </plurals>
+    <plurals name="toast_files_failed">
+        <item quantity="one">%d şarkı klasöre kaydedilemedi</item>
+        <item quantity="other">%d şarkı klasöre kaydedilemedi</item>
+    </plurals>
     <string name="cancel_download">İndirmeyi iptal et</string>
     <string name="no_downloads">İndirdiğiniz şarkılar bağlantısız çalar.</string>
     <string name="offline_notice">YouTube Music\'e ulaşılamıyor. Bu telefondaki şarkılar hâlâ çalar.</string>
@@ -429,7 +485,7 @@
     <string name="download_format_detail">AAC her yerde çalar. Opus, boyutuna göre biraz daha iyi ses verir; Opus olmayan şarkılar AAC olarak gelir.</string>
     <string name="format_aac">AAC</string>
     <string name="format_opus">Opus</string>
-    <string name="downloads_note">İndirilenler uygulamada kalır ve oturum açılmış olsun olmasın bağlantısız çalar. Uygulamayı kaldırırsanız silinir.</string>
+    <string name="downloads_note">İndirilenler uygulamada kalır ve oturum açılmış olsun olmasın bağlantısız çalar. Uygulamayı kaldırırsanız silinir; dosya olarak kaydedilen şarkılar kalır.</string>
     <!-- Listen together (a jam). -->
     <string name="jam">Jam</string>
     <string name="nav_listen_together">Birlikte dinle</string>
@@ -510,6 +566,7 @@
     <string name="jam_shuffle_once">Bir kez karıştır</string>
     <string name="jam_in_a_jam">Jam\'de</string>
     <string name="added_by">%1$s tarafından eklendi</string>
+
     <!-- Settings added from the desktop app -->
     <string name="audio_quality_mobile">Mobil veride ses kalitesi</string>
     <string name="quality_same_as_wifi">Wi-Fi ile aynı</string>
@@ -521,6 +578,12 @@
     <string name="smart_downloads_detail">En çok çaldığınız şarkıları dinleme geçmişinizden seçerek bu telefonda tutar. Uygulama açıldığında yenileri indirilir, az çaldıklarınız kaldırılır. Yalnızca Wi-Fi bağlantısında çalışır. Kendi indirdiğiniz şarkılar her zaman kalır.</string>
     <string name="smart_downloads_count">Tutulacak şarkı sayısı</string>
     <string name="smart_downloads_count_detail">Şarkı başına yaklaşık 4 MB. Kendi indirmeleriniz sayılmaz.</string>
+    <string name="download_files">İndirilenleri dosya olarak kaydet</string>
+    <string name="download_files_detail">Bundan sonra indirdiğiniz şarkılar, diğer uygulamaların da çalabilmesi için seçtiğiniz bir klasöre ayrıca kaydedilir. Bu iki kat yer kaplar ve indirmeyi kaldırdığınızda dosyalar kalır. AAC en iyi sonucu verir: Opus dosyalarında başlık veya kapak yoktur ve birçok müzik uygulaması bunları listelemez. Akıllı indirmeler kaydedilmez.</string>
+    <string name="download_files_folder">Dosyalar için klasör</string>
+    <string name="download_files_status">Yeni indirmeler buraya kaydedilir.</string>
+    <string name="download_files_by_hand">Dosya olarak kaydettiğiniz şarkılar buraya gider.</string>
+    <string name="download_files_failed">Son şarkı buraya kaydedilemedi. Klasörün hâlâ orada olduğunu ve boş yer bulunduğunu kontrol edin.</string>
     <string name="smart_downloads_off_title">Şarkılar da silinsin mi?</string>
     <plurals name="smart_downloads_off_body">
         <item quantity="one">Akıllı indirmeler kapatılacak. İndirilen %d şarkıyı saklayabilirsiniz.</item>
@@ -544,6 +607,7 @@
     <string name="translate_into">Çeviri dili</string>
     <string name="global_timing_offset">Zamanlama kayması</string>
     <string name="global_timing_offset_detail">Tüm şarkı sözlerini daha geçe (+) veya erkene (−) kaydırın.</string>
+
     <!-- Links to YouTube Music and YouTube, opened from another app or pasted into Search. -->
     <string name="link_open">Bağlantıyı aç</string>
     <string name="link_play_song">Bu şarkıyı çal</string>
@@ -551,6 +615,7 @@
     <string name="link_open_playlist">Bu çalma listesini aç</string>
     <string name="link_open_artist">Bu sanatçıyı aç</string>
     <string name="link_not_found">O bağlantının arkasında bir şey bulunamadı</string>
+
     <!-- Editing the account's playlists, and the library. -->
     <string name="edit_playlist">Çalma listesini düzenle</string>
     <string name="edit_playlist_description_hint">İsteğe bağlı bir açıklama ekleyin</string>
@@ -576,6 +641,7 @@
     <string name="remove_from_library">Kitaplıktan kaldır</string>
     <string name="toast_library_saved">Kitaplığa kaydedildi</string>
     <string name="toast_library_removed">Kitaplıktan kaldırıldı</string>
+
     <!-- A song's info and credits, and the Related page. -->
     <string name="song_info">Şarkı bilgileri</string>
     <string name="song_info_duration">Süre</string>
@@ -583,9 +649,11 @@
     <string name="credits_failed">Emeği geçenler yüklenemedi.</string>
     <string name="related">İlgili</string>
     <string name="related_none">YouTube Music’te bununla ilgili bir şey yok.</string>
+
     <!-- Settings > Playback. -->
     <string name="skip_on_dislike">Beğenmeme sonraki parçaya atlar</string>
     <string name="skip_on_dislike_detail">YouTube Music beğenmemeyi onayladıktan sonra sonraki parçaya geçer. Birlikte dinle misafirleri oda sahibinin oynatmasını takip eder.</string>
+
     <!-- Settings > Playback: the equalizer, speed, and the shuffle options. -->
     <string name="equalizer">Ekolayzer</string>
     <string name="equalizer_detail">Sesi derin bastan tizlere kadar şekillendirin. Yalnızca sizin duyduğunuz değişir: indirilenler veya Jam\'deki başkalarının duyduğu değil.</string>
@@ -628,6 +696,7 @@
     <string name="shuffle_unplayed_albums_detail">Bir albüm sırasında karıştırma açıldığında, bu sırada henüz başlamamış parçalar karıştırılarak sıraya eklenir.</string>
     <string name="smart_shuffle">Akıllı karıştırma</string>
     <string name="smart_shuffle_detail">Karıştırma açıkken, çalan şarkıya benzer şarkılar her üç şarkıda bir arasına eklenir. Karıştırma kapatıldığında bu şarkılar listeden çıkarılır.</string>
+
     <!-- Settings > Last.fm and ListenBrainz. -->
     <string name="set_connections">Last.fm ve ListenBrainz</string>
     <string name="set_connections_detail">Çaldıklarınızı scrobble edin</string>
@@ -732,6 +801,7 @@
     <string name="discord_error_cancelled">Discord oturum açma iptal edildi.</string>
     <string name="discord_error_session_expired">Discord oturumunun süresi doldu. Tekrar oturum açın.</string>
     <string name="discord_error_no_browser">Discord ile oturum açmak için tarayıcı bulunamadı.</string>
+
     <!-- Settings > Updates. -->
     <string name="grp_updates">Güncellemeler</string>
     <string name="check_for_updates">Güncellemeleri kontrol et</string>

@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        What people may type in Settings' search to find a setting, besides its name. These words are never
+        shown. Write the words people would type in your language, in lowercase, separated by spaces. Keep
+        product names, and the English words people also type. The number of words doesn't need to match
+        English. These can be done last.
+    -->
+
+    <!-- Account -->
+    <string name="search_words_sign_in">giriş yap google hesap youtube</string>
+    <string name="search_words_sign_in_phone_account">giriş yap google hesap e-posta adres cihaz seç</string>
+    <string name="search_words_sign_out">çıkış yap google hesap</string>
+    <string name="search_words_grp_channels">kanal marka hesap değiştir</string>
+
+    <!-- Audio quality -->
+    <string name="search_words_audio_quality">ses kalitesi bitrate kbps 256 128 yüksek standart premium veri tasarrufu yayın</string>
+    <string name="search_words_music_premium">youtube hesap abonelik 256 yüksek algılanmadı</string>
+    <string name="search_words_audio_quality_mobile">wifi ses bitrate mobil lte 5g veri tasarrufu yayın</string>
+    <string name="search_words_normalization">ses seviyesi normalizasyon düzeyi eşit sessiz</string>
+
+    <!-- Playback -->
+    <string name="search_words_skip_silence">sessizlik atla boşluklar sessiz kısımlar kırp</string>
+    <string name="search_words_fade_when_pausing">duraklat devam yumuşak ses</string>
+    <string name="search_words_between_songs">şarkılar arası crossfade geçiş karıştır</string>
+    <string name="search_words_fade_length">saniye süre crossfade fade</string>
+    <string name="search_words_fade_style">doğrusal yumuşak eğri crossfade fade</string>
+    <string name="search_words_crossfade_skips">sonraki önceki fade</string>
+    <string name="search_words_gapless">gapless boşluk duraklama sessizlik şarkılar albümler arası</string>
+    <string name="search_words_skip_parts">bölümleri atla sponsorblock konuşma intro outro müzik videoları</string>
+    <string name="search_words_pause_unplugged">kulaklık bluetooth bağlantı kesildi kulak içi araba duraklat</string>
+    <string name="search_words_resume_plugged">kulaklık bluetooth bağlandı kulak içi araba çal</string>
+    <string name="search_words_autoplay">otomatik çalma sonsuz radio benzer şarkılar sıra biter devam et</string>
+    <string name="search_words_pick_up_queue">sırayı devir senkronize devam diğer cihazlar</string>
+    <string name="search_words_resume_on_open">açılışta başlat otomatik devam et</string>
+    <string name="search_words_stop_when_closed">kapatıldığında durdur kaydır kapat son uygulamalar çık arka plan öldür</string>
+    <string name="search_words_skip_on_dislike">beğenme atla aşağı parmak sonraki parça</string>
+    <string name="search_words_shuffle_unplayed_albums">karıştır dinlenmemiş albümler rastgele duyulmamış</string>
+    <string name="search_words_smart_shuffle">akıllı karıştır sanatçılar yay</string>
+    <string name="search_words_cover_seek">çift dokun kapak sanat arama atla ileri geri sar saniye 5 10 15 30</string>
+    <string name="search_words_notification_buttons">kilit ekranı beğen tekrar radio kapat medya kontrolleri</string>
+    <string name="search_words_played_songs">çalan şarkılar önbellek veri temizle sil tekrar</string>
+    <string name="search_words_played_songs_space">çalan şarkılar alanı önbellek boyut limit depolama mb gb</string>
+
+    <!-- Sources -->
+    <string name="search_words_sources">kaynaklar ses kaynağı eklenti adres sunucu kendi dosyalar lossless flac alac hi-res sıra</string>
+    <string name="search_words_sources_add">kaynak ekle eklenti adres url sunucu kendi dosyalar</string>
+    <string name="search_words_sources_download">indirilenler kendi dosyalar lossless flac</string>
+    <string name="search_words_sources_mobile">mobil veri tasarrufu hücresel</string>
+
+    <!-- Equalizer -->
+    <string name="search_words_equalizer">ekolayzer eq bantlar bas orta treble frekans ton ses</string>
+    <string name="search_words_eq_preset">eq ön ayar ekolayzer bas artırma treble vokal rock pop elektronik akustik klasik düz</string>
+    <string name="search_words_prevent_clipping">kırpma engelle bozulma patlama yüksek limitleyici ekolayzer</string>
+    <string name="search_words_save_preset">ön ayar kaydet kendi ekolayzer eq bantlar</string>
+    <string name="search_words_paste_preset">ön ayar yapıştır içe aktar kendi ekolayzer eq autoeq metin</string>
+    <string name="search_words_keep_for_output">çıktı için sakla hoparlör bluetooth kablolu araba kulaklık ekolayzer cihaz</string>
+    <string name="search_words_headphone_presets">kulaklık ön ayarları kulak içi model autoeq düzeltme ekolayzer eq</string>
+    <string name="search_words_night">gece modu ses sessiz kompresör geç uyku yüksek bas</string>
+    <string name="search_words_crossfeed">crossfeed kulaklık ses stereo hoparlörler hafif orta güçlü</string>
+    <string name="search_words_mono_audio">mono ses kulaklık bir kulak içi stereo işitme</string>
+    <string name="search_words_balance">denge kulaklık ses sol sağ kulak işitme</string>
+
+    <!-- Speed and effects -->
+    <string name="search_words_speed_and_effects">hız ve efektler ses nightcore yavaşlatılmış tempo pitch reverb</string>
+    <string name="search_words_speed">hız tempo daha hızlı yavaş oynatma hızı çalma speed rate playback faster slower</string>
+    <string name="search_words_transpose">perde nota ton daha yüksek alçak transpoze pitch semitone key higher lower</string>
+    <string name="search_words_keep_pitch">ses tonu koru hız tempo sincap keep pitch voice chipmunk</string>
+    <string name="search_words_reverb">reverb yankı oda salon yavaşlatılmış room hall echo slowed</string>
+    <string name="search_words_remembered_songs">hatırlanan şarkılar kendi hızı ton ekolayzer şarkı başına remembered songs own speed pitch equalizer per song</string>
+
+    <!-- Lyrics -->
+    <string name="search_words_lyrics_text_size">metin boyutu font daha büyük küçük şarkı sözleri lyrics text size bigger smaller</string>
+    <string name="search_words_lyrics_weight">metin kalınlığı kalın font kalınlık şarkı sözleri lyrics weight bold thickness</string>
+    <string name="search_words_alignment_label">hizalama sol orta sağ şarkı sözleri alignment left center right lyrics</string>
+    <string name="search_words_lyrics_spacing">satır aralığı boşluk yükseklik şarkı sözleri lyrics spacing gap height</string>
+    <string name="search_words_lyrics_motion">hareket animasyon yay kaydırma şarkı sözleri lyrics motion animation spring scroll</string>
+    <string name="search_words_lyrics_dim_far">uzak satırlar karart şarkı sözleri lyrics dim fade blur other lines</string>
+    <string name="search_words_lyrics_hide_controls">kontrolleri gizle butonlar tam ekran şarkı sözleri hide controls buttons full screen</string>
+    <string name="search_words_word_sync">kelime senkronizasyonu karaoke hece şarkı sözleri word sync syllable by</string>
+    <string name="search_words_global_timing_offset">zamanlama kayması gecikme erken geç senkron şarkı sözleri timing offset delay early late sync</string>
+    <string name="search_words_keep_screen_on">ekran açık kalsın uyku şarkı sözleri keep screen on awake sleep display</string>
+    <string name="search_words_lyrics_np_line">oynatıcı satır karaoke current lyric player</string>
+    <string name="search_words_translation">çeviri dil şarkı sözleri translation language lyrics</string>
+    <string name="search_words_translate_into">çeviri dili şarkı sözleri translate into translation language</string>
+    <string name="search_words_lyrics_fallback_lang">yedek dil çeviri ikinci şarkı sözleri fallback language translation second</string>
+    <string name="search_words_lyrics_leave_langs">çevirme dil çeviri atla orijinal koru şarkı sözleri leave languages translation skip original language</string>
+    <string name="search_words_romanization">latin romaji pinyin harfler telaffuz japon kore çin şarkı sözleri romanization letters pronunciation japanese korean chinese</string>
+    <string name="search_words_lyrics_romanized_only">yalnızca latin romaji orijinali gizle şarkı sözleri romanized only romanization hide original</string>
+    <string name="search_words_lyrics_sources">şarkı sözü kaynakları sağlayıcı sıra lrclib netease unison daha iyi sözleri lyrics sources provider order better</string>
+
+    <!-- Home sections, and what is hidden -->
+    <string name="search_words_home_sections">ana sayfa bölümleri düzenle sıra taşı gizle raflar satırlar yerleşim home sections arrange order move hide shelves rows layout</string>
+    <string name="search_words_sections_reset">sıfırla varsayılan sıra raflar ana reset home default order shelves</string>
+    <string name="search_words_set_hidden">gizli engelle engellenen kaldır yasaklı şarkılar sanatçılar hidden block blocked unhide banned songs artists</string>
+
+    <!-- Filters and language -->
+    <string name="search_words_hide_explicit">açık içerik gizle temiz küfür çocuklar ebeveyn filtresi hide explicit clean swearing curse kids parental filter</string>
+    <string name="search_words_restricted_mode">kısıtlı mod olgun güvenli çocuklar ebeveyn filtresi restricted mode mature safe kids parental filter</string>
+    <string name="search_words_play_songs">şarkıları çal resmi ses video sürüm play songs official audio version</string>
+    <string name="search_words_hide_videos">videoları gizle filtre klip listeler hide videos filter clips lists</string>
+    <string name="search_words_hide_shorts">shorts gizle filtre klip listeler tiktok hide filter clips lists</string>
+    <string name="search_words_dim_disliked">beğenilmeyenleri soluklaştır gri beğenme dim disliked gray thumbs down</string>
+    <string name="search_words_show_podcasts">podcast göster bölümler şovlar gizle show podcasts episodes shows hide</string>
+    <string name="search_words_tell_releases">yeni çıkışları bildir bildirim uyarı takip edilen sanatçılar albüm single new releases notification alert follow followed subscribed artists album</string>
+    <string name="search_words_found_lately">son bulunanlar yeni çıkışlar takip edilen sanatçılar albümler found lately new releases followed artists albums</string>
+    <string name="search_words_app_language">uygulama dili çeviri yerel menüler butonlar kelimeler app language translation locale menus buttons words</string>
+    <string name="search_words_content_language">içerik dili bölge yerel youtube music content language region locale</string>
+    <string name="search_words_content_country">içerik ülkesi bölge konum listeler youtube music content country region location charts</string>
+    <string name="search_words_youtube_links">youtube bağlantıları paylaş url bağlantı music.youtube.com links share link</string>
+
+    <!-- Theme -->
+    <string name="search_words_set_theme">tema görünüm theme appearance</string>
+    <string name="search_words_look_mode">görünüm mod koyu açık sistem siyah amoled gece gündüz look mode dark light system black night day</string>
+    <string name="search_words_color_source">renk kaynağı vurgu albüm kapağı kapak duvar kağıdı material you dinamik renkler color source accent album art cover wallpaper dynamic colors</string>
+    <string name="search_words_color_wallpaper">renk duvar kağıdı material you monet dinamik renkler vurgu kaynak color wallpaper dynamic colors accent source</string>
+    <string name="search_words_color_cover">kapak rengi varsayılan aeri vurgu dinamik renkler kaynak color cover default accent dynamic colors source</string>
+    <string name="search_words_color_fixed">sabit renk seç kendi kırmızı vurgu renkler kaynak color fixed pick own red accent colors source</string>
+    <string name="search_words_community_themes">gözat galeri mağaza daha fazla tema topluluk browse gallery store more</string>
+    <string name="search_words_corner_size">görünüm yuvarlak köşe kare şekil appearance rounded square round shape</string>
+    <string name="search_words_text_size">yazı boyutu font büyüklük küçültme ölçek bigger smaller scale</string>
+    <string name="search_words_grp_background">görünüm arka plan yumuşak geçiş gradyan ışıklar bulanıklık kapak düz duvar kağıdı renk appearance backdrop soft fade gradient lights blur cover plain wallpaper color</string>
+    <string name="search_words_theme_motion">hareketli arka plan bulanıklık kapak akıcı animasyon moving background blurred cover flowing animation</string>
+    <string name="search_words_dim_bright">kapak sanat koyu beyaz resimler cover art darker white pictures</string>
+    <string name="search_words_hide_covers">kapak sanat resimler görseller yalnızca metin cover art pictures images text only</string>
+    <string name="search_words_player_cover">kapak tam ekran şu an çalan kare sanat büyük cover full screen now playing square art big large</string>
+    <string name="search_words_animated_covers">kapak hareketli video klipler albüm sanatı cover moving motion clips album art</string>
+    <string name="search_words_clips_on_wifi">animasyonlu kapaklar klipler video wifi mobil veri hücresel animated covers clips mobile data cellular</string>
+
+    <!-- Motion -->
+    <string name="search_words_animation_speed">animasyonlar daha hızlı yavaş kapalı animations faster slower off</string>
+    <string name="search_words_reduce_motion">animasyonlar erişilebilirlik daha az hareket animations accessibility less movement</string>
+    <string name="search_words_effects">hafif tam pil performans gecikme lite full battery performance lag</string>
+
+    <!-- The computer, and scrobbling -->
+    <string name="search_words_lastfm">scrobble scrobbling lastfm</string>
+    <string name="search_words_listenbrainz">scrobble scrobbling token</string>
+    <string name="search_words_discord_rich_presence">discord rich presence rpc</string>
+    <string name="search_words_discord_show_when_paused">discord rich presence rpc duraklat pause</string>
+    <string name="search_words_discord_hide_details">discord rich presence rpc gizlilik privacy</string>
+    <string name="search_words_discord_reset">discord rich presence rpc varsayılan sıfırla restore default</string>
+    <string name="search_words_discord_status_text">discord rich presence rpc durum status</string>
+    <string name="search_words_discord_app_name">discord rich presence rpc isim dinleniyor name listening to</string>
+    <string name="search_words_discord_card">discord rich presence rpc kart card</string>
+    <string name="search_words_discord_show_artwork">discord rich presence rpc kapak albüm sanatı cover album art</string>
+    <string name="search_words_discord_badge">discord rich presence rpc simge icon</string>
+    <string name="search_words_discord_show_timestamps">discord rich presence rpc zaman ilerleme çubuğu time progress bar</string>
+    <string name="search_words_discord_link">discord rich presence rpc bağlantı url link</string>
+    <string name="search_words_discord_show_buttons">discord rich presence rpc butonlar bağlantılar buttons links</string>
+    <string name="search_words_discord_button">discord rich presence rpc buton button</string>
+    <string name="search_words_link_page">aeri link masaüstü pc mac eşleştir uzaktan kontrol senkron unut kaldır desktop pair remote control sync forget unpair</string>
+    <string name="search_words_link_pair">aeri link masaüstü pc mac bağla kod adres desktop connect code address</string>
+    <string name="search_words_find_share_settings">aeri link masaüstü pc senkron ayarlar tercihler crossfade gapless autoplay desktop sync settings preferences</string>
+    <string name="search_words_find_share_sources">aeri link masaüstü pc senkron kaynaklar desktop sync sources</string>
+    <string name="search_words_find_share_plays">aeri link masaüstü pc senkron dinleme geçmişi çalmalar desktop sync listening history plays</string>
+
+    <!-- Storage -->
+    <string name="search_words_downloads_storage">kaldır sil tüm indirmeler alan çevrimdışı remove delete all downloads space offline</string>
+    <string name="search_words_download_wifi_only">wifi mobil veri hücresel çevrimdışı indirmeler mobile data cellular offline downloads</string>
+    <string name="search_words_download_format">aac opus codec çevrimdışı indirmeler offline downloads</string>
+    <string name="search_words_download_quality">bitrate kbps yüksek standart çevrimdışı indirmeler high standard offline downloads</string>
+    <string name="search_words_download_liked">otomatik çevrimdışı beğeniler indirmeler automatic offline likes downloads</string>
+    <string name="search_words_smart_downloads">otomatik çevrimdışı en çok çalınan geçmiş indirmeler automatic offline most played history downloads</string>
+    <string name="search_words_smart_downloads_count">akıllı indirmeler sayı kaç tane smart downloads number how many</string>
+    <string name="search_words_download_files">dışa aktar kaydet m4a mp3 klasör sd kart diğer oynatıcı kopyala indirmeler export save folder card other player copy downloads</string>
+    <string name="search_words_image_cache">önbellek temizle kapaklar resimler alan cache clear covers pictures space</string>
+    <string name="search_words_lyrics_cache">önbellek temizle alan cache clear space</string>
+
+    <!-- History and stats, and backups -->
+    <string name="search_words_keep_history">dinleme özel gizli çalmalar parça son aramalar listening private incognito plays track recent searches</string>
+    <string name="search_words_stats">istatistikler dakikalar en iyi şarkılar sanatçılar özet statistics minutes top songs artists recap</string>
+    <string name="search_words_history_data">temizle sil dinleme geçmişi history</string>
+    <string name="search_words_backup_save">dışa aktar dosya ayarlar zip export backup</string>
+    <string name="search_words_backup_sign_ins">hesaplar token şifreler dışa aktar dosya export</string>
+    <string name="search_words_backup_restore">içe aktar dosya ayarlar zip import restore</string>
+    <string name="search_words_backup_undo">geri önceki ayarlar back previous</string>
+    <string name="search_words_backup_auto">haftalık zamanlama klasör schedule folder</string>
+    <string name="search_words_backup_now">haftalık otomatik klasör automatic folder</string>
+    <string name="search_words_backup_change_folder">otomatik haftalık konum yer location place</string>
+
+    <!-- Updates -->
+    <string name="search_words_check_for_updates">yeni sürüm yükseltme indirme kurulum yenilikler atla update</string>
+    <string name="search_words_automatic_updates">yeni sürüm yükseltme indirme automatic update</string>
+    <string name="search_words_update_wifi_only">wifi güncellemeler mobil veri hücresel cellular</string>
+    <string name="search_words_update_channel">beta nightly önizleme test derlemeleri kanal kararlı alpha güncellemeler channel</string>
+
+    <!-- About -->
+    <string name="search_words_version">uygulama numara derleme version build</string>
+    <string name="search_words_license">gpl açık kaynak yasal license</string>
+    <string name="search_words_licenses">üçüncü taraf bildirimler emeği geçenler telif hakkı gpl apache mit</string>
+    <string name="search_words_source_code">github depo açık kaynak source code</string>
+    <string name="search_words_steps_again">öğretmen ipuçları tur yardım kılavuz öğren hareketler başlat tekrar göster tanıtım tutorial</string>
+    <string name="search_words_logs_share">log kayıtlar hata raporu çökme ayıklama gönder share</string>
+    <string name="search_words_logs_save">log kayıtlar hata raporu çökme ayıklama dosya dışa aktar github save</string>
+
+    <!-- Whole pages of Settings: words for everything on the page. -->
+    <string name="search_words_page_set_about">sürüm lisans kaynak github ilk adımlar about</string>
+    <string name="search_words_page_set_account">hesap giriş çıkış google kanal account</string>
+    <string name="search_words_page_audio_quality">ses oynatma kalitesi yüksek premium 256 veri tasarrufu mobil normalizasyon</string>
+    <string name="search_words_page_grp_backup">verileriniz yedekleme geri yükleme dışa aktarma içe dosya klasör haftalık backup</string>
+    <string name="search_words_page_link_page">bağlantılar bağlan aeri link bilgisayar masaüstü pc eşleştir senkronize uzaktan kumanda</string>
+    <string name="search_words_page_set_connections">bağlantılar last.fm lastfm listenbrainz scrobble scrobbling token sunucu bağlan connections</string>
+    <string name="search_words_page_set_content">içerik bölge açık sınırlı gizle müzik videoları shorts beğenilmeyen soluk yeni çıkışlar bildirim takip edilen sanatçılar dil ülke bağlantıları paylaş youtube kopyala podcastler podcast bölümler programlar content</string>
+    <string name="search_words_page_discord">discord rich presence rpc durum kartı düğmeleri sanat zamanı</string>
+    <string name="search_words_page_equalizer">ses ekolayzer bantlar bas orta tiz frekans ön ayar kulaklık modeli autoeq kırpma kulaklıklar crossfeed mono tek kulak denge sol sağ gece sessiz kompresör çıkış hoparlör bluetooth kablolu equalizer</string>
+    <string name="search_words_page_set_hidden">gizli şarkılar sanatçılar gizle göster engelle içerik hidden</string>
+    <string name="search_words_page_set_history">verileriniz dinleme geçmişi çalma koru temizle özel istatistikler özet history</string>
+    <string name="search_words_page_home_sections">ana sayfa bölümleri sıra taşı hızlı erişim içerik home</string>
+    <string name="search_words_page_set_lyrics">karaoke latin çeviri dil yedek zamanlama kayma kelime senkron kaynaklar sıra better lyrics unison lrclib netease görünüm boyut kalın hizala merkez sağ boşluk hareket animasyon soluk gizle kontroller</string>
+    <string name="search_words_page_set_motion">animasyon hız hareketi azalt efektler pil motion</string>
+    <string name="search_words_page_set_playback">ses atla sessiz soluk duraklat otomatik oynatma sıra diğer cihazlarda devam et aç dur müzik kapalı kaydır uzaklaştır son uygulamalar çalınmamış albüm akıllı bildirim kilit ekranı düğmeleri beğen tekrarla radyo kapat çalınan şarkılar önbellek alan veri temizle dışı kısımlar sponsorblock konuşma giriş kulaklıklar bluetooth araba takılı çıkarılmış arası arasız duraklatma crossfade atlanırken uzunluk stil doğrusal yumuşak çift dokun kapak arama ileri geri sar saniye playback</string>
+    <string name="search_words_page_nav_listen_together">jam birlikte dinle arkadaşlar oda kodu sahibi misafir listen together</string>
+    <string name="search_words_page_import_playlists">verileriniz içe aktar çalma listeleri spotify apple music csv m3u taşı dosya import</string>
+    <string name="search_words_page_sources">ses kaynakları kaynak ekleme adres sunucu kayıpsız flac alac hi-res kaynaklardan indirme oynatma sources</string>
+    <string name="search_words_page_speed_and_effects">ses hız perde yarı tonlar reverb oda salon yankı şarkıları hatırla speed effects</string>
+    <string name="search_words_page_set_storage">önbellek görseller sözler temizle indirmeler çevrimdışı wifi aac opus indirme kalitesi beğenilen şarkılar akıllı otomatik storage</string>
+    <string name="search_words_page_set_theme">temalar görünüm aeri klasik material you monet dinamik renk duvar kağıdı sıvı cam şeffaf renkler kaynağı mod sistem açık koyu siyah amoled vurgu albüm sanatı köşe boyutu yuvarlak kare metin yazı tipi arka plan efekt ışıklar bulanık hareketli hareket akışkan düz soluk parlak kapaklar gizle kapak resimler oynatıcı tam ekran şimdi çalıyor theme</string>
+    <string name="search_words_page_grp_updates">sürüm hakkında güncelleme güncellemeler kontrol otomatik indirme wifi test derlemeleri nightly beta önizleme kanal kararlı alpha atla yenilikler kurulum updates</string>
+</resources>

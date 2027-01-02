@@ -35,6 +35,7 @@
     <string name="community_themes">Topluluk temaları</string>
     <string name="community_themes_line">Başkaları tarafından yapılan temalar burada görünecek.</string>
     <string name="coming_soon">Yakında</string>
+
     <!-- Settings > Theme: shapes and text, background, covers -->
     <string name="grp_shapes">Şekiller ve metin</string>
     <string name="corner_size">Köşe boyutu</string>
@@ -68,6 +69,12 @@
     <string name="dim_bright_light">Açık modda parlak kapaklar zaten okunabilir.</string>
     <string name="hide_covers">Kapakları gizle</string>
     <string name="hide_covers_detail">Her kapak yerine düz bir karo gösterir. Renkler artık şarkıdan değil, görünümden gelir.</string>
+    <string name="player_cover">Oynatıcı kapağı</string>
+    <string name="player_cover_detail">Kapak resminin Şimdi oynatılıyor ekranında nasıl görüneceği.</string>
+    <string name="player_cover_light">Kapak resminin Şimdi oynatılıyor ekranında nasıl görüneceği. Tam ekran koyu bir görünüm gerektirir.</string>
+    <string name="player_cover_hidden">Kapak resimleri gizli.</string>
+    <string name="player_cover_square">Kare</string>
+    <string name="player_cover_full">Tam ekran</string>
     <string name="animated_covers">Animasyonlu kapaklar</string>
     <string name="animated_covers_detail">Apple Music bir albüm klibi sağladığında Şimdi oynatılıyor ekranında kapaklar hareket eder. Bulmak, her şarkının başlığını, sanatçısını ve albümünü Apple Music\'e gönderir. Pil tasarrufu modunda ya da Hareketi azalt açıkken çalışmaz.</string>
     <string name="animated_covers_hidden">Kapaklar gizliyken hareket edecek bir şey yok.</string>
