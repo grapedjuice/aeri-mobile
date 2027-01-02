@@ -68,7 +68,7 @@ Aeri isn't the YouTube Music website in a wrapper. Every page is drawn by the ap
 - **Songs, not music videos:** an official music video plays as its album recording when there is one. For the videos that are left, you can turn on skipping of the parts without music, as marked by SponsorBlock.
 - **Recognize a song:** the button in the search box listens for up to 12 seconds and finds what is playing around you.
 - **Explicit songs:** marked with an E. Hide explicit leaves them out of lists and autoplay, and YouTube's Restricted mode can be turned on as well. You can also hide any song or artist.
-- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days. Smart downloads, off at first, keeps the songs you play most on the phone.
+- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days. Smart downloads, off at first, keeps the songs you play most on the phone. Keep a playlist downloaded, and songs added to it later download too. Songs you download can also be saved as files in a folder you choose, by themselves or with **Save as file** in a song's menu.
 - **Comments:** read a song's comments and replies from Now Playing. Signed in, you can comment, reply and like.
 
 **Lyrics and looks**
@@ -166,7 +166,7 @@ Tap your picture at the top of Home to open **Settings**. The search box there f
 | **Play on a speaker or TV** | Tap the button with the headphones in Now Playing, then pick it from the list. Both need to be on the same Wi-Fi. |
 | **Import playlists** | **Library › Playlists › Import**, or **Settings › Import playlists**. Sign in to Spotify for your own playlists and Liked Songs, paste a link to a public Spotify playlist, or choose a file. |
 | **Upload your own songs** | **Library › Uploads › Upload**, signed in. Pick MP3, M4A, FLAC, OGG or WMA files of up to 300 MB each. |
-| **Download songs** | Hold a song and tap **Download**, or use the button on an album or playlist. They are in **Library › Downloaded**, and in the **Downloads** playlist. Format, quality and Smart downloads are in **Settings › Downloads and storage**. |
+| **Download songs** | Hold a song and tap **Download**, or use the button on an album or playlist. **Keep downloaded** in a playlist's **⋮** menu also gets the songs added to it later. They are in **Library › Downloaded**, and in the **Downloads** playlist. Format, quality and Smart downloads are in **Settings › Downloads and storage**. |
 | **Change the look** | **Settings › Theme**. Colors, corners, text size and the background are there too. |
 | **Shape the sound** | **Settings › Equalizer** has the equalizer and headphone presets, **Settings › Audio quality** normalization, **Settings › Speed and effects** speed and reverb, and **Settings › Playback** crossfade and gapless playback. |
 | **Tune the lyrics** | **Settings › Lyrics** sets the look, translation, timing offset and the order of the sources. |
@@ -240,7 +240,7 @@ Official releases have an access key for the lyrics proxy (`lyrics.aerimusic.app
 <summary><b>How a release is made</b></summary>
 
 1. Set `appVersion` in `app/build.gradle.kts` to the new version and commit it.
-2. Push a tag named for it, such as `v0.0.2`. The Release workflow builds the signed APK and creates a draft release, marked as a pre-release, with the APK, a SHA-256 checksum, and a build provenance attestation while the repository is public. A draft release made beforehand for the same tag is used instead, with its title and notes kept.
+2. Push a tag named for it, such as `v0.0.2`. The Release workflow builds the signed APKs and creates a draft release, marked as a pre-release, with each APK, its SHA-256 checksum and its `aeri-mobile-<version>-<abi>-mapping.txt.gz` (to turn the names in a crash's stack trace back), and a build provenance attestation while the repository is public. A draft release made beforehand for the same tag is used instead, with its title and notes kept.
 3. Review the draft, add the release notes, and publish it.
 
 The app updates itself from this repository's published releases. It reads the tag (`vX.Y.Z`, or a pre-release tagged like `v0.6.0-nightly.20261223`; the Nightly channel takes pre-releases of both kinds, Stable takes none), the release notes, the compatible `aeri-mobile-<version>-<abi>.apk` asset (`arm64-v8a` or `armeabi-v7a`), and the `.sha256` file beside it (or GitHub's own digest of the APK when there is no such file). It reads them without signing in, so the repository has to be public for the app to see its releases; until then it finds nothing newer. Every release must be signed with the same key: Android and the app both refuse an update signed with another one.
@@ -283,15 +283,17 @@ Running the workflow by hand from the Actions tab does a dry run: it builds and 
 - YouTube sometimes asks for a sign-in before it plays a song. Signing in under **Settings** usually gets it playing.
 - The 256 kbps streams, and picking up the queue from your other devices, need YouTube Premium.
 - Lyrics come from other services, so availability depends on the song. Machine translations and romanization can be rough.
-- Downloads stay inside the app. They are removed if you uninstall it.
+- Downloads stay inside the app. They are removed if you uninstall it. With **Save downloads as files** on, new ones are also saved in a folder you choose, and so are those you **Save as file** yourself. Those files stay.
 - No audio goes through the Listen together relay. It only passes along what's playing and where; everyone streams the song themselves. Music on a speaker, TV or computer has to come back to the phone before you start or join a jam.
 - Real glass in the Liquid Glass look needs Android 12 or later. Before that, its bars and sheets are nearly solid.
-- The app's own text is in English. The language and country of what YouTube Music shows can be changed in **Settings › Filters and language**.
+- The app's own text is written in English and [can be translated](TRANSLATING.md). On Android 13 or later you can pick its language in **Settings › Filters and language**, once there is a translation; older versions follow the phone's language. The language and country of what YouTube Music shows are set there too.
 - If the music stops by itself in the background, set Aeri's battery use to **Unrestricted** in Android's app info.
 
 ## Contributing
 
 Found a bug or have an idea? [Open an issue](https://github.com/grapedjuice/aeri-mobile/issues), or chat with us on [Discord](https://discord.gg/wj9ycNgHV6). What's planned is on the [roadmap](https://github.com/grapedjuice/aeri-mobile/discussions/1). For the desktop app, use [its own repository](https://github.com/grapedjuice/aeri).
+
+To put the app in your language, or fix a translation, see [TRANSLATING.md](TRANSLATING.md).
 
 > [!CAUTION]
 > **The lyrics proxy is for Aeri only**

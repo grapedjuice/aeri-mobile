@@ -391,6 +391,7 @@ class ChromecastLinkTest {
         val failure = expectFailure { link.connect() }
         assertEquals(LinkProblem.NOT_A_RECEIVER, failure.problem)
         assertEquals("Test TV would not open its media player (NOT_ALLOWED)", failure.message)
+        assertEquals(SongProblem.PlayerRefused("Test TV", "NOT_ALLOWED"), failure.songProblem)
         assertEquals(LinkState.LOST, link.status.value.link)
     }
 
@@ -736,6 +737,7 @@ class ChromecastLinkTest {
         receiver.sendMedia("""{"type":"LOAD_FAILED","requestId":${load.requestId},"detailedErrorCode":104}""")
         val failed = link.await { it.state == ReceiverState.FAILED }
         assertEquals("Test TV could not play it (error 104)", failed.error)
+        assertEquals(SongProblem.CouldNotPlay("Test TV", "error 104"), failed.songProblem)
         assertEquals(1, failed.load)
         receiver.mediaStatus(1, "PLAYING", 1.0, contentId = song.url + "?load=1")
         receiver.send(Chromecast.PLATFORM_RECEIVER, Chromecast.PLATFORM_SENDER, Chromecast.NS_HEARTBEAT, """{"type":"PING"}""")
@@ -745,6 +747,7 @@ class ChromecastLinkTest {
         receiver.answerLoads = true
         runBlocking { link.load(song, 0, play = true) }
         assertNull(link.status.value.error)
+        assertNull(link.status.value.songProblem)
         link.await { it.state == ReceiverState.PLAYING }
     }
 
@@ -753,7 +756,9 @@ class ChromecastLinkTest {
         val (receiver, link) = connected()
         playing(receiver, link)
         receiver.mediaStatus(1, "IDLE", idleReason = "ERROR")
-        assertEquals("Test TV could not play it", link.await { it.state == ReceiverState.FAILED }.error)
+        val failed = link.await { it.state == ReceiverState.FAILED }
+        assertEquals("Test TV could not play it", failed.error)
+        assertEquals(SongProblem.CouldNotPlay("Test TV"), failed.songProblem)
     }
 
     @Test
@@ -937,7 +942,9 @@ class ChromecastLinkTest {
         // The same when the device does not answer in the time it is given to open the player.
         receiver.refuseLaunch = null
         receiver.answerLaunches = false
-        assertEquals("Test TV did not open its media player", expectFailure { link.load(song, 0, play = true) }.message)
+        val unopened = expectFailure { link.load(song, 0, play = true) }
+        assertEquals("Test TV did not open its media player", unopened.message)
+        assertEquals(SongProblem.NoPlayer("Test TV"), unopened.songProblem)
         assertEquals(ReceiverState.LOADING, link.status.value.state)
         assertEquals(3, link.status.value.load)
         assertNull(link.status.value.error)
@@ -1005,7 +1012,9 @@ class ChromecastLinkTest {
         receiver.send(Chromecast.PLATFORM_RECEIVER, Chromecast.PLATFORM_SENDER, Chromecast.NS_CONNECTION, """{"type":"CLOSE"}""")
         val lost = link.await { it.link == LinkState.LOST }
         assertEquals(LinkProblem.HUNG_UP, lost.problem)
-        assertEquals("Not connected to Test TV", expectFailure { link.play() }.message)
+        val refused = expectFailure { link.play() }
+        assertEquals("Not connected to Test TV", refused.message)
+        assertEquals(SongProblem.NotConnected("Test TV"), refused.songProblem)
     }
 
     @Test

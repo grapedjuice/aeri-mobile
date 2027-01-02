@@ -139,6 +139,25 @@ class OfflineDownloadsTest {
         assertEquals(listOf(song, song), provider.asked.toList())
     }
 
+    @Test
+    fun `a song that can't be saved as a file is downloaded all the same`() {
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("")
+                .header("Content-Length", "$SIZE")
+                .body(file().asResponseBody("application/octet-stream".toMediaType(), SIZE)).build()
+        }.build()
+        phone.services.audio.add(Provider(http) { Resolved.External(PROVIDER, "file", "https://example.com/song") })
+        val files = phone.services.downloadFiles
+        // No app has this folder.
+        files.saveTo(android.provider.DocumentsContract.buildTreeDocumentUri("nobody.has.it", "root"))
+        val end = System.nanoTime() + 20_000_000_000L
+        while (!files.state.value.on && System.nanoTime() < end) Thread.sleep(5)
+        download("aaaaaaaaaaa")
+        until(DownloadStatus.Done, "aaaaaaaaaaa")
+        while (!files.state.value.failed && System.nanoTime() < end) Thread.sleep(5)
+        assertTrue(files.state.value.failed)
+    }
+
     /** The file as far as its middle, where reading it breaks. */
     private class Breaks : ForwardingSource(file()) {
         private var left = SIZE / 2

@@ -52,7 +52,11 @@ interface CastReader : Closeable {
  * network, YouTube backing off, a local file gone. The receiver then reports an error, and the
  * player's own skip-or-stop setting decides what happens next.
  */
-class CastUnavailableException(message: String, cause: Throwable? = null) : IOException(message, cause)
+class CastUnavailableException(
+    message: String,
+    cause: Throwable? = null,
+    override val songProblem: SongProblem? = null,
+) : IOException(message, cause), Explained
 
 /**
  * Reads from [start] to [end] (exclusive; -1 when the end is not known) through sources that may

@@ -45,7 +45,7 @@ internal object SettingsKinds {
         "library_view" to keys(Kind.Text to "chip", Kind.Switch to "grid"),
         "lists" to keys(Kind.Switch to "hide_videos hide_shorts dim_disliked play_songs"),
         "look" to keys(
-            Kind.Text to "mode style accent rounding text background",
+            Kind.Text to "mode style accent rounding text background player_cover",
             Kind.Switch to "theme_motion dim_bright hide_covers animated_covers animated_covers_wifi",
         ),
         "lyrics" to keys(

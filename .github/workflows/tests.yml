@@ -1,7 +1,7 @@
 name: Tests
 
-# Runs the unit tests and Android lint, makes release builds and checks that the source files
-# have area labels, on every pull request and on main. Not for changes only to the README,
+# Runs the unit tests and Android lint, makes release builds, and checks the translations and that
+# the source files have area labels, on every pull request and on main. Not for changes only to the README,
 # its pictures and the privacy policy, which the build doesn't use. The license files and
 # notices are not left out: they go into the APK.
 #
@@ -29,7 +29,7 @@ concurrency:
 jobs:
   # Area labels go by file path, so a file that no rule names would never get one.
   labeler:
-    name: Area label coverage
+    name: Area label coverage and translation progress
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -46,6 +46,12 @@ jobs:
         working-directory: .github/scripts
 
       - run: node .github/scripts/check-labeler.cjs
+
+      # Only the table: the tests job fails on mistakes. It runs even when a step above failed.
+      - name: Translation progress
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node .github/scripts/translations.cjs >> "$GITHUB_STEP_SUMMARY"
 
   test:
     name: Unit tests and lint
@@ -94,6 +100,18 @@ jobs:
             */build/reports/animalsniffer/
           if-no-files-found: ignore
           retention-days: 7
+
+      # In this job because a merge requires it. After Gradle, so that neither hides the other.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !cancelled() }}
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      # A missing entry is fine; one that Android or the app would trip over is not.
+      - name: Check the translations
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/translations.cjs --check
 
   # Shrinking with R8 and building the native code can break in ways the unit tests don't see.
   # There is no keystore here, so what it builds gets the debug key; it is thrown away.

@@ -17,10 +17,24 @@ import kotlinx.coroutines.withContext
 enum class SourceKind { Playlist, Album, Radio, Songs, Artist }
 
 /**
- * What the queue was started from; [browseId] opens its page (an album's or playlist's), when it
- * has one. [by] is an album's artists, while the app stays open.
+ * A list of Aeri's own, which "Playing from" names in the listener's language as it is now. Saved
+ * by name, with the queue.
  */
-data class PlaySource(val kind: SourceKind, val name: String, val browseId: String? = null, val by: List<Link> = emptyList())
+enum class OwnList { Liked, Downloads, Downloaded, Uploads, History, Recent, SpeedDial, TopSongs, TopSongsWeek, Charts, Forgotten, Recap }
+
+/**
+ * What the queue was started from; [browseId] opens its page (an album's or playlist's), when it
+ * has one. [by] is an album's artists, while the app stays open. [name] is as it was when the queue
+ * was started; [own] says which list of Aeri's it is, when it is one, and [year] a recap's.
+ */
+data class PlaySource(
+    val kind: SourceKind,
+    val name: String,
+    val browseId: String? = null,
+    val by: List<Link> = emptyList(),
+    val own: OwnList? = null,
+    val year: Int? = null,
+)
 
 /**
  * The queue's settings, shared by the UI and the playback service (one process): whether
@@ -42,6 +56,9 @@ class QueueSettings(context: Context) {
 
     /** What the current queue was started from; for this process only. */
     val source = MutableStateFlow<PlaySource?>(null)
+
+    /** Whether the current queue was picked up from another device. */
+    @Volatile var pickedUp: Boolean = false
 
     /** Done once the saved settings are read. */
     val loaded = CompletableDeferred<Unit>()

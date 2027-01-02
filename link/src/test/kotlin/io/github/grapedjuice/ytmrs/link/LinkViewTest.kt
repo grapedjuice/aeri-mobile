@@ -30,6 +30,15 @@ class LinkViewTest {
     }
 
     @Test
+    fun effectsShowAtOnceAndThePositionGoesOnAtTheNewSpeed() {
+        val v = LinkView(playing.copy(effects = LinkEffects(bass = 30)), at = 0).ask(4, LinkCmd.Effects(speed = 2f, reverb = 40), 1000)
+        assertEquals(LinkEffects(speed = 2f, bass = 30, reverb = 40), v.state.effects)
+        assertEquals(13_000, v.positionAt(2000))
+        assertEquals(LinkEffects(bass = 30), v.refused(4, 2000).state.effects)
+        assertNull(LinkView(playing, at = 0).ask(4, LinkCmd.Effects(speed = 2f), 0).state.effects)
+    }
+
+    @Test
     fun aTapShowsAtOnceAndDoesNotFlickerBack() {
         var v = LinkView(playing, at = 0).ask(4, LinkCmd.Pause, 1000)
         assertFalse(v.state.playing)

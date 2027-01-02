@@ -1,11 +1,11 @@
 package io.github.grapedjuice.ytmrs.ui
 
 import android.content.Context
-import android.content.res.Resources
 import androidx.core.content.edit
 import io.github.grapedjuice.ytmrs.innertube.InnerTube
 import io.github.grapedjuice.ytmrs.innertube.Podcasts
 import io.github.grapedjuice.ytmrs.innertube.YtLocale
+import io.github.grapedjuice.ytmrs.player.phoneLocale
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +59,7 @@ class ContentPrefs(context: Context, private val api: InnerTube) {
 
     /** The phone's own language and country, as YouTube Music codes. */
     fun system(): YtLocale {
-        val l = Resources.getSystem().configuration.locales[0]
+        val l = phoneLocale(app)
         return YtLocale.fromSystem(l.language, l.country, l.script)
     }
 

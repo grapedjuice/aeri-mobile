@@ -30,6 +30,7 @@ import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.Target
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.ui.ContentFilter
@@ -37,7 +38,6 @@ import io.github.grapedjuice.ytmrs.ui.Cover
 import io.github.grapedjuice.ytmrs.ui.CoverSpot
 import io.github.grapedjuice.ytmrs.ui.EqBars
 import io.github.grapedjuice.ytmrs.ui.ExplicitBadge
-import io.github.grapedjuice.ytmrs.ui.LinkLine
 import io.github.grapedjuice.ytmrs.ui.Load
 import io.github.grapedjuice.ytmrs.ui.LocalContentFilter
 import io.github.grapedjuice.ytmrs.ui.LocalListedId
@@ -47,7 +47,6 @@ import io.github.grapedjuice.ytmrs.ui.RowMore
 import io.github.grapedjuice.ytmrs.ui.SwipeRow
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
-import io.github.grapedjuice.ytmrs.ui.linkedText
 import io.github.grapedjuice.ytmrs.ui.lookWeight
 import io.github.grapedjuice.ytmrs.ui.playNext
 import io.github.grapedjuice.ytmrs.ui.routeFor
@@ -123,9 +122,11 @@ internal val topSongsSection = HomeSection { feed ->
     item(key = "top songs") {
         val listed = LocalListedId.current
         val tracks = remember(top) { top.songs.map { it.value } }
+        // A chart goes by its own name; the charts page's songs have Aeri's.
+        val source = PlaySource(SourceKind.Songs, title, own = OwnList.TopSongsWeek.takeIf { top.list == null })
         Column(m) {
             top.songs.take(TopSongs.SHOWN).forEachIndexed { i, (place, t) ->
-                RankRow(place + 1, t, live = t.id == feed.state.mediaId || t.id == listed, ui) { ui.player.play(tracks, i, PlaySource(SourceKind.Songs, title)) }
+                RankRow(place + 1, t, live = t.id == feed.state.mediaId || t.id == listed, ui) { ui.player.play(tracks, i, source) }
             }
         }
     }
@@ -171,8 +172,7 @@ private fun RankRow(place: Int, t: Track, live: Boolean, ui: Ui, onClick: () -> 
                         ExplicitBadge()
                     }
                 }
-                val line = linkedText(t.artistLine, t.artists)
-                if (line.isNotEmpty()) LinkLine(line, Ytm.dim, tight(13.sp, FontWeight.Normal))
+                if (t.artistLine.isNotEmpty()) Text(t.artistLine, color = Ytm.dim, style = tight(13.sp, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             RowMore { ui.openMenu(t) }
         }

@@ -241,6 +241,7 @@ class ChromecastLink(
                         speed = 1f,
                         reportedAt = now(),
                         error = null,
+                        songProblem = null,
                     )
                 }
             }
@@ -257,7 +258,7 @@ class ChromecastLink(
                 // would read as a stop. So the status is left as it is, and the throw fails the
                 // load, once, where it was asked for.
                 synchronized(stateLock) { if (current === loaded) current = null }
-                throw e as? CastLinkException ?: CastLinkException("Lost ${device.name}", e)
+                throw e as? CastLinkException ?: CastLinkException("Lost ${device.name}", e, songProblem = SongProblem.Lost(device.name))
             }
             val requestId = requestIds.incrementAndGet()
             synchronized(stateLock) {
@@ -501,7 +502,11 @@ class ChromecastLink(
     private suspend fun ensurePlayer(known: Chromecast.Device? = null): Player {
         synchronized(stateLock) { player?.takeIf { it.connected }?.let { return it } }
         val status = known ?: askDevice()
-            ?: throw CastLinkException("${device.name} stopped answering", problem = LinkProblem.STOPPED_ANSWERING)
+            ?: throw CastLinkException(
+                "${device.name} stopped answering",
+                problem = LinkProblem.STOPPED_ANSWERING,
+                songProblem = SongProblem.StoppedAnswering(device.name),
+            )
         val running = runningPlayer(status)
         val app = running ?: launchPlayer()
         val player = synchronized(stateLock) {
@@ -531,10 +536,18 @@ class ChromecastLink(
             }
         }) {
             send(toDevice(Chromecast.launch(requestId)))
-        } ?: throw CastLinkException("${device.name} did not open its media player", problem = LinkProblem.STOPPED_ANSWERING)
+        } ?: throw CastLinkException(
+            "${device.name} did not open its media player",
+            problem = LinkProblem.STOPPED_ANSWERING,
+            songProblem = SongProblem.NoPlayer(device.name),
+        )
         if (answer.type != Chromecast.RECEIVER_STATUS) {
             val reason = Chromecast.reasonOf(answer.body) ?: answer.type
-            throw CastLinkException("${device.name} would not open its media player ($reason)", problem = LinkProblem.NOT_A_RECEIVER)
+            throw CastLinkException(
+                "${device.name} would not open its media player ($reason)",
+                problem = LinkProblem.NOT_A_RECEIVER,
+                songProblem = SongProblem.PlayerRefused(device.name, reason.toString()),
+            )
         }
         return runningPlayer(Chromecast.parseDevice(answer.body))!!
     }
@@ -572,7 +585,9 @@ class ChromecastLink(
     // Sending
 
     private fun requireConnected() {
-        if (_status.value.link != LinkState.CONNECTED) throw CastLinkException("Not connected to ${device.name}")
+        if (_status.value.link != LinkState.CONNECTED) {
+            throw CastLinkException("Not connected to ${device.name}", songProblem = SongProblem.NotConnected(device.name))
+        }
     }
 
     private fun toDevice(payload: String) =
@@ -598,7 +613,7 @@ class ChromecastLink(
             write(outgoing)
         } catch (e: IOException) {
             lose("Lost ${device.name}", LinkProblem.LOST)
-            throw CastLinkException("Lost ${device.name}", e)
+            throw CastLinkException("Lost ${device.name}", e, songProblem = SongProblem.Lost(device.name))
         }
     }
 
@@ -818,6 +833,7 @@ class ChromecastLink(
                 speed = media.speed ?: it.speed,
                 reportedAt = now(),
                 error = if (state == ReceiverState.FAILED) "${device.name} could not play it" else it.error,
+                songProblem = if (state == ReceiverState.FAILED) SongProblem.CouldNotPlay(device.name) else it.songProblem,
             )
         }
     }
@@ -862,7 +878,9 @@ class ChromecastLink(
         }
         if (song !== current || _status.value.state == ReceiverState.FAILED) return false
         val message = "${device.name} could not play it" + (reason?.let { " ($it)" } ?: "")
-        _status.update { it.copy(state = ReceiverState.FAILED, error = message, reportedAt = now()) }
+        _status.update {
+            it.copy(state = ReceiverState.FAILED, error = message, songProblem = SongProblem.CouldNotPlay(device.name, reason), reportedAt = now())
+        }
         return false
     }
 
@@ -922,7 +940,17 @@ class ChromecastLink(
             if (link == LinkState.LOST || link == LinkState.CLOSED) return
             _status.update { it.copy(link = LinkState.LOST, error = reason, problem = problem) }
         }
-        val failure = CastLinkException(reason, problem = problem)
+        // Whoever waits on an answer may be sending a song.
+        val failure = CastLinkException(
+            reason,
+            problem = problem,
+            songProblem = when (problem) {
+                LinkProblem.LOST -> SongProblem.Lost(device.name)
+                LinkProblem.HUNG_UP -> SongProblem.HungUp(device.name)
+                LinkProblem.STOPPED_ANSWERING -> SongProblem.StoppedAnswering(device.name)
+                LinkProblem.UNREACHABLE, LinkProblem.NOT_A_RECEIVER -> null
+            },
+        )
         lostWith = failure
         failWaiting(failure)
         keepAlive?.cancel()

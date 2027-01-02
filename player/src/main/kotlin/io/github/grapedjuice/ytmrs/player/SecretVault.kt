@@ -3,7 +3,6 @@ package io.github.grapedjuice.ytmrs.player
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Log
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Credentials
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Stored
 import java.io.File
@@ -28,7 +27,7 @@ class SecretVault(context: Context) : Credentials {
     override fun get(name: String): Stored<ByteArray> {
         val file = file(name)
         if (!file.exists()) return Stored.None
-        return orWithoutKeystore(Stored.Unreadable, { Log.w(TAG, "a saved secret could not be read: $it") }) {
+        return orWithoutKeystore(Stored.Unreadable, { AppLog.w(TAG, "a saved secret could not be read: $it") }) {
             val bytes = file.readBytes()
             if (bytes.size <= IV) return Stored.None
             val cipher = Cipher.getInstance(TRANSFORM)
@@ -38,7 +37,7 @@ class SecretVault(context: Context) : Credentials {
         }
     }
 
-    override fun set(name: String, secret: ByteArray): Boolean = orWithoutKeystore(false, { Log.w(TAG, "a secret could not be saved: $it") }) {
+    override fun set(name: String, secret: ByteArray): Boolean = orWithoutKeystore(false, { AppLog.w(TAG, "a secret could not be saved: $it") }) {
         val cipher = Cipher.getInstance(TRANSFORM)
         cipher.init(Cipher.ENCRYPT_MODE, key(create = true))
         val sealed = cipher.iv + cipher.doFinal(secret)

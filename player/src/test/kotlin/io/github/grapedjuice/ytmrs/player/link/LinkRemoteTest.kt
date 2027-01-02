@@ -2,6 +2,7 @@ package io.github.grapedjuice.ytmrs.player.link
 
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.link.LinkCmd
+import io.github.grapedjuice.ytmrs.link.LinkEffects
 import io.github.grapedjuice.ytmrs.link.LinkIn
 import io.github.grapedjuice.ytmrs.link.LinkState
 import kotlinx.coroutines.CoroutineScope
@@ -91,6 +92,36 @@ class LinkRemoteTest {
         assertEquals(listOf("volume", "volume"), what())
         assertEquals(0.9, sent.last().getValue("value").jsonPrimitive.double)
         assertEquals(0.9f, r.view.playing?.state?.volume)
+    }
+
+    @Test
+    fun `two sliders moved at once both arrive`() = remote { r ->
+        r.hear(LinkIn.State(LinkState(track = songs[0], playing = true, effects = LinkEffects())))
+        r.effects(LinkCmd.Effects(speed = 1.1f))
+        r.effects(LinkCmd.Effects(speed = 1.2f))
+        r.effects(LinkCmd.Effects(bass = 30))
+        r.effects(LinkCmd.Effects(speed = 1.3f))
+        assertEquals(LinkEffects(speed = 1.3f, bass = 30), r.view.playing?.state?.effects)
+        delay(300)
+        assertEquals(listOf("effects", "effects"), what())
+        assertEquals("""{"t":"cmd","n":2,"k":"effects","speed":1.3,"bass":30}""", sent.last().toString())
+    }
+
+    @Test
+    fun `what waits to be sent stays shown when the computer answers the one before`() = remote { r ->
+        fun said(transpose: Int, cmd: Long) = LinkIn.State(LinkState(track = songs[0], playing = true, cmd = cmd, volume = 0.5f, effects = LinkEffects(transpose = transpose)))
+        r.hear(said(0, 0))
+        r.effects(LinkCmd.Effects(transpose = -1))
+        r.volume(0.6f)
+        r.effects(LinkCmd.Effects(transpose = -2))
+        r.volume(0.7f)
+        r.hear(said(-1, 2))
+        assertEquals(-2, r.view.playing?.state?.effects?.transpose)
+        assertEquals(0.7f, r.view.playing?.state?.volume)
+        delay(300)
+        r.hear(said(-2, 4))
+        assertEquals(-2, r.view.playing?.state?.effects?.transpose)
+        assertEquals(0.5f, r.view.playing?.state?.volume)
     }
 
     @Test

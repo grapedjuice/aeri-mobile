@@ -508,6 +508,17 @@ class BackupStoreTest {
     }
 
     @Test
+    fun thePlayerCoverComesBackAsTextOnly() {
+        fun look(json: String): Map<String, Any>? {
+            val new = empty()
+            restore(made("backup.json" to """{"app":"aeri-android","format":1,"parts":["settings/look.json"]}""", "settings/look.json" to json), new)
+            return new.settings.files["look"]
+        }
+        assertEquals(emptyMap(), look("""{"player_cover":{"bool":true}}"""))
+        assertEquals(mapOf<String, Any>("player_cover" to "Full"), look("""{"player_cover":{"text":"Full"}}"""))
+    }
+
+    @Test
     fun aPartOfALaterVersionIsLeftOut() {
         val bytes = made("backup.json" to """{"app":"aeri-android","format":1,"parts":["likes.json","moods.json"]}""", "likes.json" to json("l1"), "moods.json" to "[1]")
         val new = empty()

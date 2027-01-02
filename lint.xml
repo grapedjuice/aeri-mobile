@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every module's lint reads this. -->
+<lint>
+    <!-- A language can be partly translated: what it lacks shows in English. -->
+    <issue id="MissingTranslation" severity="informational" />
+    <!-- The translation check in .github looks at plurals with each language's own rules. -->
+    <issue id="ImpliedQuantity" severity="informational" />
+    <!-- Lint also asks Czech, Slovak, Lithuanian and others for the form only decimals use, which the
+         app never counts with. The same check looks for every form whole numbers need. -->
+    <issue id="MissingQuantity" severity="informational" />
+</lint>

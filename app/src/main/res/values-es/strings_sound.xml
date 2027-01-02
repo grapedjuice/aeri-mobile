@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Equalizer, and Settings > Speed and effects -->
+    <string name="set_sound">Sonido</string>
+    <string name="set_speed_detail">Velocidad, tono, reverberación</string>
+    <string name="reverb">Reverberación</string>
+    <string name="reverb_detail">Las canciones suenan como si se tocaran en una habitación o una sala. Solo tú lo oyes: las descargas no lo incluyen.</string>
+    <string name="less_reverb">Menos reverberación</string>
+    <string name="more_reverb">Más reverberación</string>
+    <string name="room_room">Habitación</string>
+    <string name="room_hall">Sala</string>
+    <string name="room_big_hall">Sala grande</string>
+    <string name="percent">%1$d%%</string>
+    <string name="grp_headphones">Auriculares</string>
+    <string name="crossfeed">Crossfeed de auriculares</string>
+    <string name="crossfeed_detail">Deja que cada oído oiga un poco del grave del otro lado, como con altavoces delante, para que las canciones paneadas fuerte a un lado sean más cómodas con auriculares.</string>
+    <string name="crossfeed_light">Ligero</string>
+    <string name="crossfeed_medium">Medio</string>
+    <string name="crossfeed_strong">Fuerte</string>
+    <string name="mono_audio">Audio mono</string>
+    <string name="mono_audio_detail">Reproduce ambos canales en cada oído: para un solo auricular o audición por un oído.</string>
+    <string name="balance">Balance</string>
+    <string name="balance_detail">Mueve el sonido hacia el oído izquierdo o derecho. El volumen general se mantiene.</string>
+    <string name="balance_center">Centro</string>
+    <string name="balance_left">Izquierda %1$d%%</string>
+    <string name="balance_right">Derecha %1$d%%</string>
+    <string name="more_left">Más a la izquierda</string>
+    <string name="more_right">Más a la derecha</string>
+
+    <!-- Settings > Equalizer > Headphone presets -->
+    <string name="headphone_presets">Preajustes de auriculares</string>
+    <string name="headphone_presets_detail">Ajusta las bandas para que tu modelo suene equilibrado</string>
+    <string name="search_headphones">Buscar auriculares</string>
+    <string name="headphones_unreachable">No se pudo obtener la lista</string>
+    <string name="headphones_unreachable_line">Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="headphones_count">%1$s auriculares. Busca los tuyos.</string>
+    <string name="headphones_none">No hay auriculares con ese nombre.</string>
+    <string name="connected_now">Conectado ahora</string>
+    <string name="measured_by">Medido por %1$s</string>
+    <string name="headphones_fetching">Obteniendo su curva…</string>
+    <string name="headphones_no_curve">No se pudo obtener la curva de este</string>
+    <string name="headphones_set">Ecualizador ajustado para %1$s</string>
+    <string name="headphones_note">Las curvas son de AutoEq, que las calcula a partir de mediciones publicadas. Un modelo puede aparecer más de una vez: cada una es una medición distinta.</string>
+
+    <!-- Settings > Equalizer > Your presets -->
+    <string name="grp_own_presets">Tus preajustes</string>
+    <string name="save_preset">Guardar como preajuste</string>
+    <string name="save_preset_detail">Guarda las bandas tal como están ahora con un nombre</string>
+    <string name="preset_name">Nombre del preajuste</string>
+    <string name="preset_saved">Guardado %1$s</string>
+    <string name="rename_preset">Renombrar preajuste</string>
+    <string name="preset_name_taken">Otro preajuste ya tiene ese nombre</string>
+    <string name="preset_more">Opciones para %1$s</string>
+    <string name="copy_as_text">Copiar como texto</string>
+    <string name="delete_preset">Eliminar</string>
+    <string name="preset_copied">Preajuste copiado</string>
+    <string name="preset_deleted">Eliminado %1$s</string>
+    <string name="paste_preset">Añadir desde el portapapeles</string>
+    <string name="paste_preset_detail">Un preajuste copiado como texto, o líneas GraphicEQ y de filtro de otro ecualizador</string>
+    <string name="paste_preset_none">No hay ningún preajuste en lo que copiaste</string>
+
+    <!-- A song's info: what normalization does to it. %1$s is a number of decibels. -->
+    <string name="turned_up">Subido %1$s dB</string>
+    <string name="turned_down">Bajado %1$s dB</string>
+    <string name="loudness_level">Ya está en el nivel</string>
+    <string name="loudness_unknown">No hay dato de volumen de YouTube, así que se reproduce tal cual</string>
+
+    <!-- Songs remembered with a sound of their own -->
+    <string name="grp_song_sounds">Canciones</string>
+    <string name="own_sound">Tiene su propio sonido</string>
+    <string name="remember_song">Recordar para esta canción</string>
+    <string name="remember_song_detail">«%1$s» conserva esta velocidad, tono, reverberación y ecualizador</string>
+    <string name="remembered_songs">Canciones recordadas</string>
+    <string name="remembered_songs_detail">Canciones con su propia velocidad, reverberación o ecualizador</string>
+    <string name="remembered_songs_none">Activa Recordar para esta canción mientras suena una, en el panel de velocidad o en la página del ecualizador.</string>
+    <plurals name="songs_remembered">
+        <item quantity="one">%1$d canción</item>
+        <item quantity="many">%1$d canciones</item>
+        <item quantity="other">%1$d canciones</item>
+    </plurals>
+    <plurals name="song_sounds_forgotten">
+        <item quantity="one">Se olvidó el sonido propio de esta canción</item>
+        <item quantity="many">Se olvidó el sonido de %1$d canciones</item>
+        <item quantity="other">Se olvidó el sonido de %1$d canciones</item>
+    </plurals>
+    <string name="forget_song">Olvidar %1$s</string>
+    <string name="forget_all">Olvidar todas</string>
+    <string name="forget_all_ask">Todas las canciones recordadas vuelven a tu sonido habitual.</string>
+    <string name="reverb_amount">Reverberación %1$d%%</string>
+    <string name="sound_plain">Plano</string>
+
+    <!-- One-tap sounds, on the speed sheet -->
+    <string name="slowed_reverb">Ralentizada + reverb</string>
+    <string name="sped_up">Acelerada</string>
+    <string name="night">Noche</string>
+    <string name="night_detail">Las partes fuertes se bajan y hay menos graves, para escuchar sin despertar a nadie</string>
+
+    <!-- The equalizer kept for an output: the phone's speaker, wired headphones, a Bluetooth device. %1$s is its name. -->
+    <string name="grp_outputs">Altavoz y auriculares</string>
+    <string name="output_speaker">Altavoz del teléfono</string>
+    <string name="output_wired">Auriculares con cable</string>
+    <string name="keep_for_output">Mantener para esta salida</string>
+    <string name="keep_for_output_detail">%1$s: la música ahí siempre suena con este ecualizador</string>
+    <string name="keep_for_output_song">%1$s: todas las canciones menos esta, que tiene su propio ecualizador</string>
+    <string name="equalizer_off">Ecualizador desactivado</string>
+    <string name="output_forgotten">Se olvidó el ecualizador de %1$s</string>
+
+    <!-- The sleep timer's sheet: how it ends -->
+    <string name="sleep_finish">Terminar la canción</string>
+    <string name="sleep_finish_detail">Cuando se acaben los minutos, la canción sigue hasta el final</string>
+    <string name="sleep_fade">Fundido de salida</string>
+    <string name="sleep_fade_detail">La música baja de volumen durante los últimos 20 segundos</string>
+</resources>

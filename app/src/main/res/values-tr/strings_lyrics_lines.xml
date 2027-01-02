@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Over lyrics without times. -->
+    <string name="lyrics_unsynced">Bu şarkı sözleri senkronize edilmiyor</string>
+    <!-- What a screen reader says for a break nobody sings over; its music note is all there is to see. -->
+    <string name="lyrics_break">Enstrümantal ara</string>
+    <!-- Under the lyrics: who wrote the song. -->
+    <string name="lyrics_written_by">%1$s tarafından yazıldı</string>
+    <!-- %1$s is all the names but the last, with commas between them; %2$s is the last. -->
+    <string name="lyrics_written_by_several">%1$s ve %2$s tarafından yazıldı</string>
+    <!-- After "Lyrics from Unison": the name of the person who sent them in there. -->
+    <string name="lyrics_submitted_by">%1$s tarafından gönderildi</string>
+</resources>

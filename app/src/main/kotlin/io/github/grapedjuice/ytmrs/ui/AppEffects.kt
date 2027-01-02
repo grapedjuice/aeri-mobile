@@ -48,7 +48,7 @@ class Notice private constructor(
     constructor(@StringRes id: Int, vararg args: Any, topic: String? = null, undo: (() -> Unit)? = null) : this(null, id, args, topic, undo)
 
     /** The toast's words. */
-    internal fun words(context: Context): String = text ?: context.getString(id, *args)
+    internal fun words(context: Context): String = text ?: if (args.isEmpty()) context.getString(id) else context.getString(id, *args)
 }
 
 /** What the listener is told when playback stopped by itself. Offline, it starts again by itself. */
@@ -109,6 +109,11 @@ internal fun AppEffects(model: AppModel, player: PlayerController, ui: Ui) {
     LaunchedEffect(Unit) { model.connections.notes.collect { ui.toast(it) } }
     // Whatever any other part of the app has to say.
     LaunchedEffect(Unit) { ui.toasts.follow(model.notices, ui.context) }
+
+    // Many songs joined a playlist kept downloaded: asked about first.
+    LaunchedEffect(Unit) { ui.askJoined() }
+    // Songs to save as files need a folder first.
+    FilesFolder(ui)
 
     // Something was played in place of a queue with songs the person had added: it can come back.
     LaunchedEffect(Unit) {

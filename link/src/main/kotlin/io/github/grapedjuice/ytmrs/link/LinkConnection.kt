@@ -61,6 +61,9 @@ enum class LinkFail {
 
     /** The phone could not read or save its pairings. */
     NotSaved,
+
+    /** The phone is on no network a computer could be on. */
+    NoNetwork,
 }
 
 /** [tried] is where the computer was not reached. */
@@ -72,9 +75,9 @@ class LinkException(val why: LinkFail, val tried: List<LinkAddress> = emptyList(
  */
 class Paired(val id: String, val name: String, val key: ByteArray, val address: LinkAddress? = null)
 
-/** Makes the socket a connection goes over, not connected yet: the app binds it to the Wi-Fi. */
+/** Makes the socket for one address, not connected yet: the app binds it to the Wi-Fi. An IOException leaves that address untried. */
 fun interface SocketMaker {
-    fun make(): Socket
+    fun make(to: LinkAddress): Socket
 }
 
 /**
@@ -169,7 +172,7 @@ private suspend fun <T> failing(why: LinkFail, block: suspend () -> T): T = try 
 
 /** Connects to [address] and greets; the socket is closed when that fails. */
 private suspend fun greet(sockets: SocketMaker, address: LinkAddress): PlainWire {
-    val socket = failing(LinkFail.Unreachable) { sockets.make() }
+    val socket = failing(LinkFail.Unreachable) { sockets.make(address) }
     var ok = false
     try {
         failing(LinkFail.Unreachable) {

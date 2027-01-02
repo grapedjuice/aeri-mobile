@@ -56,16 +56,22 @@ internal fun ReverbControls(enabled: Boolean, ring: Color) {
     val sound = YtmServices.get(LocalContext.current).soundPrefs
     val amount by sound.reverb.collectAsState()
     val room by sound.room.collectAsState()
+    ReverbLines(amount, room, enabled, ring, sound::setReverb, sound::setRoom)
+}
+
+/** The reverb's line and its rooms, the phone's own or a computer's. */
+@Composable
+internal fun ReverbLines(amount: Int, room: RoomSize, enabled: Boolean, ring: Color, setReverb: (Int) -> Unit, setRoom: (RoomSize) -> Unit) {
     Column(Modifier.padding(horizontal = 14.dp)) {
         Stepped(
             amount.toFloat(), 0f, 100f, 5f, 0f, enabled, stringResource(R.string.reverb),
             if (amount == 0) stringResource(R.string.off) else stringResource(R.string.percent, amount),
             stringResource(R.string.less_reverb), stringResource(R.string.more_reverb), ring,
-        ) { sound.setReverb(it.roundToInt()) }
+        ) { setReverb(it.roundToInt()) }
         if (enabled && amount > 0) {
             Box(Modifier.padding(top = 2.dp, bottom = 12.dp)) {
                 Segmented(listOf(stringResource(R.string.room_room), stringResource(R.string.room_hall), stringResource(R.string.room_big_hall)), room.ordinal) {
-                    sound.setRoom(RoomSize.entries[it])
+                    setRoom(RoomSize.entries[it])
                 }
             }
         }
@@ -100,7 +106,7 @@ internal fun LoudnessInfo(ui: Ui, track: Track) {
     if (norm == Normalization.Off || (loudness == null && state.mediaId != track.id)) return
     // To a tenth of a dB, as it is shown.
     val tenths = (norm.db(loudness) * 10f).roundToInt()
-    val db = NumberFormat.getNumberInstance().format(abs(tenths) / 10.0)
+    val db = NumberFormat.getNumberInstance(rememberNumberLocale()).format(abs(tenths) / 10.0)
     InfoLabel(stringResource(R.string.normalization))
     Text(
         when {

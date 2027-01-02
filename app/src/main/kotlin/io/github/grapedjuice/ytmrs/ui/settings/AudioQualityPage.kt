@@ -24,7 +24,7 @@ internal val audioQualitySection = SettingsSection(
     icon = SoundIcons.Quality,
     title = R.string.audio_quality,
     detail = { stringResource(R.string.set_quality_detail) },
-    words = "sound playback audio quality high premium 256 data saver mobile data normalization volume",
+    words = R.string.search_words_page_audio_quality,
 ) { AudioQualityPage(it) }
 
 /** The quality choices, best first. */

@@ -112,7 +112,10 @@ internal class QueueRules(private val services: YtmServices, private val main: H
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || mediaItem == null) return
-        if (mediaItem.origin == Origin.Auto && !services.queueSettings.autoplay.value) player.pause()
+        if (mediaItem.origin == Origin.Auto && !services.queueSettings.autoplay.value) {
+            AppLog.i(TAG, "${mediaItem.mediaId}: paused, autoplay is off")
+            player.pause()
+        }
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -135,7 +138,7 @@ internal class QueueRules(private val services: YtmServices, private val main: H
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "nothing to mix in for $seed: ${PlaybackServiceLog.redact(e.toString())}")
+                AppLog.w(TAG, "nothing to mix in for $seed: ${PlaybackServiceLog.redact(e.toString())}")
                 return@launch
             }
             main.post {
@@ -154,7 +157,7 @@ internal class QueueRules(private val services: YtmServices, private val main: H
                     // Put right behind it in the list, which the shuffle order plays right after it.
                     player.addMediaItem(before + 1, fresh[k].toMediaItem(origin = Origin.Context).withMixed(true))
                 }
-                if (slots.isNotEmpty()) Log.i(TAG, "smart shuffle mixed in ${slots.size} songs")
+                if (slots.isNotEmpty()) AppLog.i(TAG, "smart shuffle mixed in ${slots.size} songs")
                 logOrder(player, "mixed")
             }
         }

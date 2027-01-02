@@ -5,6 +5,8 @@ import io.github.grapedjuice.ytmrs.ui.Load
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,6 +80,7 @@ internal class HomePaging(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                stillWanted()
                 if (_page.value !is Load.Ready) _page.value = Load.Failed(message(e))
                 return@launch
             }
@@ -108,6 +111,7 @@ internal class HomePaging(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
+                    stillWanted()
                     then = HomeMore.Failed
                 }
                 // More of the old feed may be on its way: it has no place in the new one.
@@ -118,12 +122,16 @@ internal class HomePaging(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                stillWanted()
                 failed(message(e))
             }
             _refreshing.value = false
         }
         return true
     }
+
+    /** Ends a load that was stopped just as its failure came: it still gets that failure, not a CancellationException. */
+    private suspend fun stillWanted() = currentCoroutineContext().ensureActive()
 
     /** Whatever is on its way is not wanted any more. */
     private fun stop() {
@@ -159,6 +167,7 @@ internal class HomePaging(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            stillWanted()
             _more.value = HomeMore.Failed
         }
     }

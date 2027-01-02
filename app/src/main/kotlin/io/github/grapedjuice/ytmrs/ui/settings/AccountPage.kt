@@ -4,7 +4,6 @@ import android.accounts.AccountManager
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -58,7 +57,7 @@ internal val accountSection = SettingsSection(
     icon = Icons.User,
     title = R.string.set_account,
     detail = { stringResource(R.string.set_account_detail) },
-    words = "account sign in out google channel",
+    words = R.string.search_words_page_set_account,
 ) { AccountPage(it) }
 
 @Composable
@@ -77,7 +76,7 @@ private fun AccountPage(model: AppModel) {
                 Opt(stringResource(R.string.sign_in), stringResource(R.string.sign_in_explain)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SheetButton(stringResource(R.string.sign_in_with_google), filled = true, enabled = !busy) {
-                            context.startActivity(Intent(context, SignInActivity::class.java))
+                            context.startActivity(SignInActivity.intent(context, SignInSite.YouTube))
                         }
                     }
                 }
@@ -119,7 +118,7 @@ private fun PhoneAccount(enabled: Boolean) {
     if (!remember { hasGoogleAccounts(context) }) return
     val picked = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val email = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-        if (result.resultCode == Activity.RESULT_OK && email != null) context.startActivity(SignInActivity.intent(context, SignInSite.YouTube, email))
+        if (result.resultCode == Activity.RESULT_OK) context.startActivity(SignInActivity.intent(context, SignInSite.YouTube, email))
     }
     Divider()
     NavRow(Icons.User, stringResource(R.string.sign_in_phone_account), stringResource(R.string.sign_in_phone_account_detail)) {
@@ -127,6 +126,8 @@ private fun PhoneAccount(enabled: Boolean) {
         try {
             picked.launch(AccountManager.newChooseAccountIntent(null, null, arrayOf(GOOGLE), null, null, null, null))
         } catch (_: ActivityNotFoundException) {
+            context.startActivity(SignInActivity.intent(context, SignInSite.YouTube))
+        } catch (_: SecurityException) {
             context.startActivity(SignInActivity.intent(context, SignInSite.YouTube))
         }
     }
@@ -136,7 +137,11 @@ private fun PhoneAccount(enabled: Boolean) {
 private const val GOOGLE = "com.google"
 
 /** Whether this phone can hold Google accounts, with or without one on it. */
-private fun hasGoogleAccounts(context: Context): Boolean = AccountManager.get(context).authenticatorTypes.any { it.type == GOOGLE }
+private fun hasGoogleAccounts(context: Context): Boolean = try {
+    AccountManager.get(context).authenticatorTypes.any { it.type == GOOGLE }
+} catch (_: SecurityException) {
+    false
+}
 
 /** The account card at the top of Settings: avatar, name, and how it is signed in. */
 @Composable

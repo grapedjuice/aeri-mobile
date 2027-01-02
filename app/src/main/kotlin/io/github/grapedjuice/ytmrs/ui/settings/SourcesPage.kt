@@ -102,7 +102,7 @@ internal val sourcesSection = SettingsSection(
     title = R.string.sources,
     detail = { sourcesDetail(it) },
     hint = { sourcesWaiting(it) },
-    words = "audio sources source own add-on address server lossless flac alac hi-res download from sources playback",
+    words = R.string.search_words_page_sources,
 ) { SourcesPage(it) }
 
 /** The names of the sources that are asked. */

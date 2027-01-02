@@ -2,7 +2,6 @@ package io.github.grapedjuice.ytmrs.player
 
 import android.os.Handler
 import android.os.SystemClock
-import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -160,7 +159,7 @@ internal class SkipPart(private val services: YtmServices, private val main: Han
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "nothing known to skip in $id: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "nothing known to skip in $id: ${e.javaClass.simpleName}")
                 return@launch
             }
             main.post {
@@ -191,7 +190,7 @@ internal class SkipPart(private val services: YtmServices, private val main: Han
         ) {
             is PartRules.Step.Skip -> {
                 skippedAt = SystemClock.elapsedRealtime()
-                Log.i(TAG, "skipping ${step.segment.start}-${step.segment.end} s, not music")
+                AppLog.i(TAG, "skipping ${step.segment.start}-${step.segment.end} s, not music")
                 player.seekTo((step.to * 1000).toLong())
                 services.partSkips.said.tryEmit(SkippedPart(item.mediaId, step.segment))
                 main.postDelayed(again, SETTLE_MS)

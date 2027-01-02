@@ -5,6 +5,7 @@ import io.github.grapedjuice.ytmrs.innertube.LyricWord
 import io.github.grapedjuice.ytmrs.innertube.Lyrics
 import io.github.grapedjuice.ytmrs.innertube.LyricsProvider
 import io.github.grapedjuice.ytmrs.innertube.LyricsSync
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -70,9 +71,18 @@ class LyricsTimingTest {
 
     @Test
     fun offsetLabel() {
-        assertEquals("\u200E0.0 s", LyricsTiming.offsetLabel(0))
-        assertEquals("\u200E+0.3 s", LyricsTiming.offsetLabel(300))
-        assertEquals("\u200E−1.2 s", LyricsTiming.offsetLabel(-1200))
+        fun label(ms: Int) = LyricsTiming.offsetLabel(ms, Locale.US, "%1\$s s", rightToLeft = false)
+        assertEquals("\u200E0.0 s", label(0))
+        assertEquals("\u200E+0.3 s", label(300))
+        assertEquals("\u200E−1.2 s", label(-1200))
+    }
+
+    @Test
+    fun offsetLabelInAnotherLanguage() {
+        // Its decimal comma, and the unit where its words put it.
+        assertEquals("\u200E−1,2 Sek.", LyricsTiming.offsetLabel(-1200, Locale.GERMANY, "%1\$s Sek.", rightToLeft = false))
+        // Right to left, with its own digits: the sign stays with the number.
+        assertEquals("\u2066+\u0660\u066B\u0663\u2069 ث", LyricsTiming.offsetLabel(300, Locale.forLanguageTag("ar-EG-u-nu-arab"), "%1\$s ث", rightToLeft = true))
     }
 
     private val words = listOf(

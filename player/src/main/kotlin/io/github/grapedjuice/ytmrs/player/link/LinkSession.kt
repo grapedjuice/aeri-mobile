@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.Log
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Credentials
 import io.github.grapedjuice.ytmrs.innertube.scrobble.Stored
 import io.github.grapedjuice.ytmrs.link.LinkAddress
@@ -28,6 +27,8 @@ import io.github.grapedjuice.ytmrs.link.LinkSync
 import io.github.grapedjuice.ytmrs.link.LinkWire
 import io.github.grapedjuice.ytmrs.link.Paired
 import io.github.grapedjuice.ytmrs.link.SocketMaker
+import io.github.grapedjuice.ytmrs.player.AppLog
+import io.github.grapedjuice.ytmrs.player.OnChange
 import io.github.grapedjuice.ytmrs.player.readUntilKnown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -133,8 +134,9 @@ sealed interface LinkNews {
 
 /**
  * Aeri Link: the phone's connection to Aeri on the computers it is paired with, straight over
- * the home network and encrypted. It is up while the app is in view, on Wi-Fi or a cable, with a
- * computer paired; it goes a minute after the app does, and at once with the Wi-Fi. It comes up
+ * the home network and encrypted. It is up while the app is in view, on Wi-Fi, a cable or the
+ * phone's own hotspot, with a computer paired; it goes a minute after the app does, and at once
+ * with the network. It comes up
  * for as long when something is started outside the app while a computer is picked ([reach]).
  * While a computer shows and controls what the phone plays, it stays up for as long as Android
  * leaves the app its network: while music plays, and about ten minutes after it was paused.
@@ -214,6 +216,7 @@ class LinkSession internal constructor(
             awake = true
             scope.launch {
                 read()
+                reshare()
                 follow()
                 // Those given up on are tried again.
                 lines.values.forEach { it.wake() }
@@ -245,6 +248,8 @@ class LinkSession internal constructor(
     fun look() {
         scope.launch {
             read()
+            reshare()
+            follow()
             lines.values.forEach { it.wake() }
         }
     }
@@ -287,10 +292,33 @@ class LinkSession internal constructor(
             if (!watching) return
             networks += network
             follow()
+            lookAround()
         }
 
         override fun onLost(network: Network) {
             networks -= network
+            follow()
+            lookAround()
+        }
+    }
+
+    /** The phone's own hotspot or tether, as last read ([LinkShared]). */
+    @Volatile private var shared: List<Subnet> = emptyList()
+
+    /** What reads them; a test has its own. */
+    internal var sharedReader: (ConnectivityManager?) -> List<Subnet> = LinkShared::read
+
+    /** Reads them anew. Not for the main thread. */
+    private fun readShared(): List<Subnet> = sharedReader(app.getSystemService(ConnectivityManager::class.java)).also { shared = it }
+
+    private suspend fun reshare() {
+        withContext(Dispatchers.IO) { readShared() }
+    }
+
+    /** Nothing says when a hotspot comes or goes: it is read when something else is looked at. */
+    private fun lookAround() {
+        scope.launch {
+            reshare()
             follow()
         }
     }
@@ -311,15 +339,44 @@ class LinkSession internal constructor(
         val now = _now.value
         val held = (now.computers.any { it.watches } && controls?.up == true) || (cardUp && now.picked != null)
         val wanted = (awake || held) && kept.isNotEmpty()
-        if (wanted != watching) watchNetworks(wanted)
+        if (wanted != watching) {
+            watchNetworks(wanted)
+            if (watching) lookAround()
+        }
         // What is changed here is noted even while the app is away: its time counts.
         syncing.follow(kept.flatMapTo(HashSet()) { syncing.offers(it.computer) })
         for (id in lines.keys - kept.map { it.computer.id }.toSet()) lines.remove(id)?.follow(null)
-        val network = networks.lastOrNull()
+        val over = networks.lastOrNull()?.let { Over.Net(it) } ?: Over.Shared.takeIf { watching && shared.isNotEmpty() }
         for (k in kept) {
-            val line = lines[k.computer.id] ?: if (network == null) continue else Line(k.computer.id).also { lines[it.id] = it }
-            line.follow(network)
+            val line = lines[k.computer.id] ?: if (over == null) continue else Line(k.computer.id).also { lines[it.id] = it }
+            line.follow(over)
         }
+        followAlone(watching && over == null)
+    }
+
+    private var alone: Job? = null
+
+    /** With no network a computer could be on, that is said in the place of the last try's end. */
+    private fun followAlone(on: Boolean) {
+        if (!on) {
+            alone?.cancel()
+            alone = null
+            trouble { it.takeIf { t -> t != LinkFail.NoNetwork } }
+        } else if (alone?.isActive != true) {
+            alone = scope.launch {
+                // A network that is there is told a moment after it is asked for.
+                delay(ALONE_MS)
+                trouble { if (it == LinkFail.Unpaired) it else LinkFail.NoNetwork }
+            }
+        }
+    }
+
+    /** Changes why those that are not connected are not. */
+    private fun trouble(change: (LinkFail?) -> LinkFail?) = _now.update { now ->
+        now.copy(computers = now.computers.map { c ->
+            val new = if (c.on) c.trouble else change(c.trouble)
+            if (new == c.trouble) c else c.copy(trouble = new, tried = emptyList())
+        })
     }
 
     /** Wi-Fi and cable only: a computer at home is never on the other side of mobile data. */
@@ -360,22 +417,29 @@ class LinkSession internal constructor(
             return cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
         }
 
-    /** A socket on [network] itself, so neither a VPN nor mobile data takes it elsewhere. */
-    private fun sockets(network: Network?) = SocketMaker {
-        Socket().also {
-            try {
-                network?.bindSocket(it)
-            } catch (e: IOException) {
-                // Not allowed under some VPNs: it goes the way everything does. Else the network is gone.
-                if (!vpn) throw e
+    /**
+     * A socket on [network] itself, so neither a VPN nor mobile data takes it elsewhere. One into
+     * the phone's own hotspot is on no network ([LinkShared.way]).
+     */
+    private fun sockets(network: Network?, pairing: Boolean = false) = SocketMaker { to ->
+        when (LinkShared.way(to, readShared(), network != null, pairing)) {
+            Way.Unbound -> Socket()
+            Way.Bound -> Socket().also {
+                try {
+                    network?.bindSocket(it)
+                } catch (e: IOException) {
+                    // Not allowed under some VPNs: it goes the way everything does. Else the network is gone.
+                    if (!vpn) throw e
+                }
             }
+            Way.None -> throw IOException("not on this network")
         }
     }
 
     /** [addresses] as they are to be tried from [network]. [last] is where the computer was reached before. */
     private fun ordered(network: Network?, addresses: List<LinkAddress>, last: LinkAddress?): List<LinkAddress> {
         val own = app.getSystemService(ConnectivityManager::class.java)?.getLinkProperties(network)?.linkAddresses.orEmpty()
-        return LinkAddress.ordered(addresses, last) { a -> own.any { a.within(it.address.hostAddress.orEmpty(), it.prefixLength) } }
+        return LinkAddress.ordered(addresses, last) { a -> own.any { a.within(it.address.hostAddress.orEmpty(), it.prefixLength) } || shared.any { it.has(a) } }
     }
 
     /** Runs [block]: when that reaches nobody while a VPN is on, it says so. */
@@ -397,9 +461,10 @@ class LinkSession internal constructor(
         // Nothing is written over a list that could not be read.
         if (!read) throw LinkException(LinkFail.NotSaved)
         val network = networks.lastOrNull() ?: homeNetwork()
+        reshare()
         fun at() = found.value.firstOrNull { it.id == id }?.addresses ?: addresses
-        val paired: Paired = reaching { LinkPairing.pair(sockets(network), { ordered(network, at(), last = null) }, phoneId(), phoneName(), code) }
-        Log.i(TAG, "link: paired with a computer")
+        val paired: Paired = reaching { LinkPairing.pair(sockets(network, pairing = true), { ordered(network, at(), last = null) }, phoneId(), phoneName(), code) }
+        AppLog.i(TAG, "link: paired with a computer")
         val was = kept.firstOrNull { it.computer.id == paired.id }?.computer
         // Paired anew: what was switched on for it stays, and when it was shared since starts over.
         val computer = Computer(paired.id, paired.name, (listOfNotNull(paired.address) + at()).distinct(), System.currentTimeMillis(), was?.shareSources ?: false, 0, was?.sharePlays ?: false, 0, was?.shareSettings ?: false, 0)
@@ -417,7 +482,7 @@ class LinkSession internal constructor(
         scope.launch {
             val name = kept.firstOrNull { it.computer.id == id }?.computer?.name ?: return@launch
             if (!keep(kept.filter { it.computer.id != id })) {
-                Log.w(TAG, "link: forgetting a computer was not saved")
+                AppLog.w(TAG, "link: forgetting a computer was not saved")
                 _news.tryEmit(LinkNews.NotForgotten(name))
             }
             follow()
@@ -550,7 +615,8 @@ class LinkSession internal constructor(
         stayAwake()
         // Until it says what it plays, there is no telling whether it has anything to go on with.
         fun heard() = remote?.view?.playing != null
-        if (!heard() && homeNetwork() != null) {
+        if (!heard()) reshare()
+        if (!heard() && (homeNetwork() != null || shared.isNotEmpty())) {
             follow()
             lines.values.forEach { it.wake() }
             withTimeoutOrNull(REACH_MS) { now.first { it.chosen == null || heard() } }
@@ -587,6 +653,11 @@ class LinkSession internal constructor(
     /** Sets the picked computer's volume, 0 to 1. */
     fun volume(value: Float) {
         remote?.volume(value.coerceIn(0f, 1f))
+    }
+
+    /** Sets the picked computer's speed and effects, those [cmd] names. */
+    fun effects(cmd: LinkCmd.Effects) {
+        remote?.effects(cmd)
     }
 
     /** Now Playing is open: the volume keys are the picked computer's. */
@@ -656,7 +727,7 @@ class LinkSession internal constructor(
             _now.update { it.copy(moving = id) }
             try {
                 val end = run(host, remote)
-                Log.i(TAG, "link: moving the music: $end")
+                AppLog.i(TAG, "link: moving the music: $end")
                 // A jam's refusal is said as it comes in, as any command's is.
                 if (end == MoveEnd.Failed) _news.tryEmit(failed(name))
             } finally {
@@ -680,10 +751,24 @@ class LinkSession internal constructor(
 
     // ------------------------------------------------------------------ one computer
 
+    /** What a connection is to go over. */
+    private sealed interface Over {
+        data class Net(val network: Network) : Over
+
+        /** The phone's own hotspot or tether. */
+        data object Shared : Over
+    }
+
     /** The connection to one paired computer: it comes up, is kept up, and comes back when it is lost. */
     private inner class Line(val id: String) {
         private var job: Job? = null
-        private var network: Network? = null
+        private var over: Over? = null
+
+        /** Where it is connected, while it is. */
+        private var reached: LinkAddress? = null
+
+        /** The Wi-Fi or cable it goes by, if any. */
+        private val network: Network? get() = (over as? Over.Net)?.network
         private val again = Channel<Unit>(Channel.CONFLATED)
 
         /** Between two tries. */
@@ -699,6 +784,11 @@ class LinkSession internal constructor(
 
         /** It was lost while it controlled the phone: until when it is wanted back at once. */
         private var missedUntil = 0L
+
+        // Tries go on and on: what the log was told last on each of these lines isn't told again.
+        private val unreached = OnChange()
+        private val met = OnChange()
+        private val ended = OnChange()
 
         /** The place of the music, for this computer. */
         private val place = object : LinkPlace {
@@ -735,22 +825,30 @@ class LinkSession internal constructor(
         }
 
         /** It is to be up over [on], or not at all (null). */
-        fun follow(on: Network?) {
-            if (on != null && job != null && network in networks) return
+        fun follow(on: Over?) {
+            if (on != null && job != null) {
+                if (network?.let { it in networks } == true) return
+                // One into the hotspot holds whatever else comes or goes.
+                if (on == over || reached?.let { a -> shared.any { it.has(a) } } == true) {
+                    over = on
+                    return
+                }
+            }
             start(on)
         }
 
         /** Ends the connection for a new one, made with what is kept now. */
-        fun restart() = start(network)
+        fun restart() = start(over)
 
-        private fun start(on: Network?) {
+        private fun start(on: Over?) {
             val before = job
             before?.cancel()
-            network = on
+            over = on
+            reached = null
             job = if (on == null) null else scope.launch {
                 // What it shows as it ends must not come after what this one shows.
                 before?.join()
-                stay(on)
+                stay()
             }
         }
 
@@ -771,13 +869,13 @@ class LinkSession internal constructor(
             if (remote == null) show { it.copy(remote = RemoteView()) }
         }
 
-        private suspend fun stay(on: Network) {
+        private suspend fun stay() {
             var tries = 0
             // A search costs more than a try: it is for the first one, and when asked.
             var look = true
             while (true) {
                 val since = SystemClock.elapsedRealtime()
-                val was = once(on, look)
+                val was = once(look)
                 if (was && SystemClock.elapsedRealtime() - since > STEADY_MS) tries = 0
                 // One that says it does not know this phone will say so again.
                 val used = _now.value.picked == id || moves.waitsFor(id) || SystemClock.elapsedRealtime() < missedUntil
@@ -805,20 +903,29 @@ class LinkSession internal constructor(
         }
 
         /** One connection, from the first try to its end. False when there was none. */
-        private suspend fun once(on: Network, look: Boolean): Boolean {
-            show { it.copy(trying = true) }
+        private suspend fun once(look: Boolean): Boolean {
+            show { it.copy(trying = true, trouble = it.trouble.takeIf { t -> t != LinkFail.NoNetwork }) }
             val c = try {
-                connect(on, look)
+                connect(look)
             } catch (e: LinkException) {
-                Log.i(TAG, "link: no connection to a computer: ${e.why}")
+                if (unreached.changed(e.why)) AppLog.i(TAG, "link: no connection to a computer: ${e.why}")
+                met.reset()
                 show { it.copy(trying = false, trouble = e.why, tried = e.tried) }
+                // Nothing says when the hotspot goes: a try that failed on it looks whether it has.
+                if (over == Over.Shared) {
+                    reshare()
+                    if (shared.isEmpty()) lookAround()
+                }
                 return false
             } finally {
                 show { it.copy(trying = false) }
             }
+            unreached.reset()
+            reached = c.address
             try {
                 serve(c)
             } finally {
+                reached = null
                 c.close()
                 remote?.gone()
                 remote = null
@@ -838,10 +945,10 @@ class LinkSession internal constructor(
         }
 
         /** Where it last was, and then, if [look], where it says it is, or once more where it was. */
-        private suspend fun connect(on: Network, look: Boolean): LinkConnection {
+        private suspend fun connect(look: Boolean): LinkConnection {
             val last = kept.firstOrNull { it.computer.id == id }?.computer?.addresses ?: throw LinkException(LinkFail.Unreachable)
             val first = try {
-                return open(on, last)
+                return open(last)
             } catch (e: LinkException) {
                 e
             }
@@ -850,17 +957,18 @@ class LinkSession internal constructor(
             // One that answered would only say the same again.
             if (last.containsAll(at) && first.why != LinkFail.Unreachable && first.why != LinkFail.Vpn) throw first
             try {
-                return open(on, at)
+                return open(at)
             } catch (e: LinkException) {
                 throw LinkException(e.why, (first.tried + e.tried).distinct())
             }
         }
 
         /** Connects to it at one of [addresses]: they are kept, the one that worked first. */
-        private suspend fun open(on: Network, addresses: List<LinkAddress>): LinkConnection {
+        private suspend fun open(addresses: List<LinkAddress>): LinkConnection {
             val k = kept.firstOrNull { it.computer.id == id } ?: throw LinkException(LinkFail.Unreachable)
             offered = LinkCaps.FEATURES + syncing.offers(k.computer)
             val hello = LinkHello("mobile", version, phoneName(), System.currentTimeMillis(), offered)
+            val on = network
             val at = ordered(on, addresses, k.computer.addresses.firstOrNull())
             val c = reaching { LinkConnection.open(sockets(on), at, phoneId(), Paired(id, k.computer.name, k.key), LinkConnection.Timing(clock = SystemClock::elapsedRealtime), hello) }
             edit(id) { it.copy(addresses = (listOf(c.address) + addresses).distinct()) }
@@ -871,7 +979,9 @@ class LinkSession internal constructor(
         private suspend fun serve(c: LinkConnection) = coroutineScope {
             val k = kept.firstOrNull { it.computer.id == id } ?: return@coroutineScope
             val both = LinkCaps.both(c.hello.caps, offered)
-            Log.i(TAG, "link: connected to a computer, ${both.sorted()}")
+            val since = SystemClock.elapsedRealtime()
+            val hotspot = if (shared.any { it.has(c.address) }) " over the phone's own hotspot" else ""
+            if (met.changed(both)) AppLog.i(TAG, "link: connected to a computer$hotspot, ${both.sorted()}")
             show { it.copy(on = true, trouble = null, caps = both) }
             followPicked()
             val now = System.currentTimeMillis()
@@ -898,7 +1008,9 @@ class LinkSession internal constructor(
             launch { syncing.serve(peer, { state?.computer?.name ?: k.computer.name }, synced) }
             launch {
                 val why = c.run { inbox.trySendBlocking(it) }
-                Log.i(TAG, "link: the connection to a computer ended: $why")
+                // One that held is always told of; ones that drop right away only once.
+                val new = ended.changed(why)
+                if (new || SystemClock.elapsedRealtime() - since > STEADY_MS) AppLog.i(TAG, "link: the connection to a computer ended: $why")
                 inbox.close()
             }
             try {
@@ -921,6 +1033,7 @@ class LinkSession internal constructor(
                 inbox.cancel()
                 // Waits of the remote's own would hold the session open.
                 coroutineContext.cancelChildren()
+                if (SystemClock.elapsedRealtime() - since > STEADY_MS) met.reset()
             }
         }
     }
@@ -942,6 +1055,9 @@ class LinkSession internal constructor(
 
         /** How long the picked computer may be gone before the phone shows its own player again. */
         const val GIVE_UP_MS = 60_000L
+
+        /** How long without a network before that is said. */
+        const val ALONE_MS = 1_000L
 
         /** A connection that lasted this long was a good one: the waits start over. */
         const val STEADY_MS = 10_000L

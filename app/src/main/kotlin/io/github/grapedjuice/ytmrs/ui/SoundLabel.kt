@@ -24,7 +24,7 @@ internal fun SoundLabel(track: Track) {
         sound.codec,
         sound.bitDepth?.let { stringResource(R.string.sound_bits, it) },
         sound.kbps?.let { stringResource(R.string.sound_kbps, it) },
-        sound.khz?.let { stringResource(R.string.sound_khz, it) },
+        sound.khz(rememberNumberLocale())?.let { stringResource(R.string.sound_khz, it) },
     ).joinToString(" · ")
     val origin = when (val o = sound.origin) {
         is SoundOrigin.YouTube -> stringResource(if (o.premium) R.string.sound_premium else R.string.sound_stream)

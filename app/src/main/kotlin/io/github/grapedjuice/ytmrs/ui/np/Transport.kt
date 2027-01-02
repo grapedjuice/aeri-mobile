@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +56,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import io.github.grapedjuice.ytmrs.ui.dropShadow
 import io.github.grapedjuice.ytmrs.ui.Icons
+import io.github.grapedjuice.ytmrs.ui.LeftToRight
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.Seamless
 import io.github.grapedjuice.ytmrs.ui.Settle
@@ -64,6 +66,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.FILLED
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -73,11 +76,13 @@ import kotlin.math.roundToInt
  * the song ([jump]).
  */
 @Composable
-internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJump) {
+internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJump, onStep: (Int) -> Unit = {}) {
     val player = ui.player
     val scope = rememberCoroutineScope()
     var pending by remember { mutableIntStateOf(0) }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // Told of a single step, forward (1) or back (-1), as it is taken.
+    val step by rememberUpdatedState(onStep)
     fun skip(d: Int) {
         pending += d
         job?.cancel()
@@ -85,34 +90,38 @@ internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJum
             delay(140)
             val n = pending
             pending = 0
+            if (abs(n) == 1) step(n)
             player.jumpBy(n)
         }
     }
     val holds = !empty && state.durationMs > 0
     fun hold(dir: Int, pressed: Boolean) = if (pressed) jump.hold(dir) else jump.once(dir, state)
-    if (LocalSpec.current.style == LookStyle.Material) {
-        MaterialTransport(state, empty, holds, player::toggleShuffle, ::skip, ::hold, jump::letGo, player::togglePlayPause, player::cycleRepeat)
-        return
-    }
-    Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        ToggleIcon(Icons.ShuffleL, stringResource(R.string.shuffle), state.shuffle, enabled = !empty, onClick = player::toggleShuffle)
-        SkipButton(Icons.SkipBack, stringResource(R.string.previous), -1, enabled = !empty, holds, stringResource(R.string.go_back_secs, JUMP_SECS), { hold(-1, it) }, jump::letGo) { skip(-1) }
-        PlayPause(state.playWhenReady, enabled = !empty, onClick = player::togglePlayPause)
-        SkipButton(Icons.SkipForward, stringResource(R.string.next), 1, enabled = !empty && state.hasNext, holds, stringResource(R.string.go_ahead_secs, JUMP_SECS), { hold(1, it) }, jump::letGo) { skip(1) }
-        Box {
-            ToggleIcon(
-                Icons.Repeat,
-                stringResource(
-                    when (state.repeatMode) {
-                        androidx.media3.common.Player.REPEAT_MODE_ONE -> R.string.repeat_one
-                        androidx.media3.common.Player.REPEAT_MODE_ALL -> R.string.repeat_all
-                        else -> R.string.repeat
-                    },
-                ),
-                state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF, enabled = !empty, onClick = player::cycleRepeat,
-            )
-            if (state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE && !empty) {
-                Text("1", color = Ytm.accentText, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp))
+    val material = LocalSpec.current.style == LookStyle.Material
+    LeftToRight {
+        if (material) {
+            MaterialTransport(state, empty, holds, player::toggleShuffle, ::skip, ::hold, jump::letGo, player::togglePlayPause, player::cycleRepeat)
+            return@LeftToRight
+        }
+        Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            ToggleIcon(Icons.ShuffleL, stringResource(R.string.shuffle), state.shuffle, enabled = !empty, onClick = player::toggleShuffle)
+            SkipButton(Icons.SkipBack, stringResource(R.string.previous), -1, enabled = !empty, holds, stringResource(R.string.go_back_secs, JUMP_SECS), { hold(-1, it) }, jump::letGo) { skip(-1) }
+            PlayPause(state.playWhenReady, enabled = !empty, onClick = player::togglePlayPause)
+            SkipButton(Icons.SkipForward, stringResource(R.string.next), 1, enabled = !empty && state.hasNext, holds, stringResource(R.string.go_ahead_secs, JUMP_SECS), { hold(1, it) }, jump::letGo) { skip(1) }
+            Box {
+                ToggleIcon(
+                    Icons.Repeat,
+                    stringResource(
+                        when (state.repeatMode) {
+                            androidx.media3.common.Player.REPEAT_MODE_ONE -> R.string.repeat_one
+                            androidx.media3.common.Player.REPEAT_MODE_ALL -> R.string.repeat_all
+                            else -> R.string.repeat
+                        },
+                    ),
+                    state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF, enabled = !empty, onClick = player::cycleRepeat,
+                )
+                if (state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE && !empty) {
+                    Text("1", color = Ytm.accentText, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp))
+                }
             }
         }
     }

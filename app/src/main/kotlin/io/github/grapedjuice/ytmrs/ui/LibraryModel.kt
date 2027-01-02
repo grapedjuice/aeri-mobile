@@ -87,6 +87,17 @@ internal suspend fun loadRemoteParts(
     if (there.history !is Load.Ready) launch { val l = history(); into.update { it.copy(history = l) } }
 }
 
+/** Asks for the account's history again. A list that is there stays until the new one is, and when that fails. */
+internal suspend fun reloadHistoryPart(
+    into: MutableStateFlow<RemoteLibrary>,
+    history: suspend () -> Load<List<HistoryShelf>>,
+    stillWanted: () -> Boolean,
+) {
+    into.update { it.copy(history = it.history.retrying()) }
+    val l = history()
+    if (stillWanted()) into.update { if (l is Load.Ready || it.history !is Load.Ready) it.copy(history = l) else it }
+}
+
 /** The waits before each look for songs that were uploaded, in ms. */
 private val ARRIVAL_WAITS = listOf(10_000L, 20_000L, 40_000L, 60_000L)
 
@@ -114,6 +125,7 @@ class LibraryModel(
     context: Context,
     private val services: YtmServices,
     private val account: AccountModel,
+    private val content: ContentPrefs,
     private val scope: CoroutineScope,
 ) {
     private val app = context.applicationContext
@@ -138,6 +150,7 @@ class LibraryModel(
     private var remoteJob: Job? = null
     private var remoteLoaded = false
     private var podcastsJob: Job? = null
+    private var historyJob: Job? = null
 
     val signedIn: Boolean get() = account.signedIn
 
@@ -188,11 +201,7 @@ class LibraryModel(
         // Another account or channel: its library is another one.
         scope.launch {
             account.epoch.drop(1).collect { epoch ->
-                remoteJob?.cancel()
-                podcastsJob?.cancel()
-                likedPages = LikedPages()
-                remoteLoaded = false
-                _remote.value = RemoteLibrary()
+                clearRemote()
                 likes.accountChanged(sameAccount = epoch == account.lateEpoch)
                 uploadsJob?.cancel()
                 _uploads.value = null
@@ -200,6 +209,13 @@ class LibraryModel(
                 stopDeleting()
                 uploader.accountChanged()
                 if (account.signedIn) loadRemote()
+            }
+        }
+        // Another language, country or Restricted mode: the lists are worded otherwise. The likes and uploads are the same ones.
+        scope.launch {
+            content.epoch.drop(1).collect {
+                clearRemote()
+                loadRemote()
             }
         }
         scope.launch {
@@ -231,6 +247,15 @@ class LibraryModel(
                 }
             }
         }
+    }
+
+    private fun clearRemote() {
+        remoteJob?.cancel()
+        podcastsJob?.cancel()
+        historyJob?.cancel()
+        likedPages = LikedPages()
+        remoteLoaded = false
+        _remote.value = RemoteLibrary()
     }
 
     private suspend fun <T> io(block: suspend CoroutineScope.() -> T): T = withContext(Dispatchers.IO, block)
@@ -267,14 +292,32 @@ class LibraryModel(
         remoteJob?.cancel()
         _remote.update { it.retrying() }
         remoteJob = scope.launch {
+            // Asked for sooner, the lists would come in the phone's language, not the picked one.
+            content.loaded.await()
             loadRemoteParts(
                 _remote,
                 liked = ::loadLiked,
                 playlists = { loadOf { noted(api.savedPlaylists()) } },
                 albums = { loadOf { noted(api.savedAlbums()) } },
                 artists = { loadOf { api.subscribedArtists() } },
-                history = { loadOf { api.history() } },
+                history = {
+                    // One that is being asked for already is waited for, not asked for twice.
+                    val running = historyJob?.takeIf { it.isActive }
+                    if (running == null) loadOf { api.history() } else { running.join(); _remote.value.history }
+                },
             )
+        }
+    }
+
+    /** Asks for the account's history alone again: songs have been played since, here or elsewhere. */
+    fun refreshHistory() {
+        if (!account.signedIn || historyJob?.isActive == true) return
+        // The library's own load has not brought it yet.
+        if (remoteJob?.isActive == true && _remote.value.history is Load.Loading) return
+        val asked = askedAs()
+        historyJob = scope.launch {
+            content.loaded.await()
+            reloadHistoryPart(_remote, { loadOf { api.history() } }) { askedAs() == asked }
         }
     }
 
@@ -283,18 +326,21 @@ class LibraryModel(
         _remote.update(f)
     }
 
+    /** For whom and in which language the lists are asked for: an answer that comes after a change is dropped. */
+    private fun askedAs() = account.epoch.value to content.epoch.value
+
     /** Asks for the saved playlists again, quietly: the lists keep what they show until the answer is there. */
     fun reloadPlaylists() {
         if (!account.signedIn) return
-        val asked = account.epoch.value
-        scope.launch { val l = loadOf { noted(api.savedPlaylists()) }; if (l is Load.Ready && account.epoch.value == asked) _remote.update { it.copy(playlists = l) } }
+        val asked = askedAs()
+        scope.launch { val l = loadOf { noted(api.savedPlaylists()) }; if (l is Load.Ready && askedAs() == asked) _remote.update { it.copy(playlists = l) } }
     }
 
     /** Asks for the saved albums again, quietly. */
     fun reloadAlbums() {
         if (!account.signedIn) return
-        val asked = account.epoch.value
-        scope.launch { val l = loadOf { noted(api.savedAlbums()) }; if (l is Load.Ready && account.epoch.value == asked) _remote.update { it.copy(albums = l) } }
+        val asked = askedAs()
+        scope.launch { val l = loadOf { noted(api.savedAlbums()) }; if (l is Load.Ready && askedAs() == asked) _remote.update { it.copy(albums = l) } }
     }
 
     /** Loads the saved podcasts when they are not there yet, or again with [again]; what is there stays until the answer. */
@@ -447,7 +493,7 @@ class LibraryModel(
      * song already adds nothing and [duplicate] is called instead, for the listener to choose
      * ([addAnyway]); without [duplicate] the song is left out and the toast says so.
      */
-    fun addTo(to: PlaylistChoice, t: Track, duplicate: (() -> Unit)? = null, done: (String) -> Unit) {
+    fun addTo(to: PlaylistChoice, t: Track, duplicate: (() -> Unit)? = null, added: () -> Unit = {}, done: (String) -> Unit) {
         if (to.local) {
             val added = playlists.add(to.id, t)
             done(app.getString(if (added) R.string.toast_added_to_playlist else R.string.toast_already_in_playlist, to.name))
@@ -457,7 +503,10 @@ class LibraryModel(
             try {
                 val how = if (duplicate != null) Dedupe.Check else Dedupe.Drop
                 when (io { api.addToPlaylist(to.id, listOf(t.id), how) }) {
-                    AddResult.Added -> done(app.getString(R.string.toast_added_to_playlist, to.name))
+                    AddResult.Added -> {
+                        added()
+                        done(app.getString(R.string.toast_added_to_playlist, to.name))
+                    }
                     AddResult.HasDuplicates -> duplicate?.invoke() ?: done(app.getString(R.string.toast_already_in_playlist, to.name))
                 }
             } catch (e: CancellationException) {
@@ -472,7 +521,7 @@ class LibraryModel(
      * Adds [tracks] to every one of [to], leaving out the ones a playlist has already; [done]
      * gets the toast's words: what went in, or why nothing did.
      */
-    fun addAll(to: List<PlaylistChoice>, tracks: List<Track>, done: (String) -> Unit) {
+    fun addAll(to: List<PlaylistChoice>, tracks: List<Track>, onAdded: (PlaylistChoice) -> Unit = {}, done: (String) -> Unit) {
         val songs = tracks.distinctBy { it.id }
         if (to.isEmpty() || songs.isEmpty()) return
         scope.launch {
@@ -486,6 +535,7 @@ class LibraryModel(
                     try {
                         // YouTube Music does not say how many it had.
                         io { api.addToPlaylist(p.id, songs.map { it.id }, Dedupe.Drop) }
+                        onAdded(p)
                         songs.size
                     } catch (e: CancellationException) {
                         throw e
@@ -511,10 +561,11 @@ class LibraryModel(
     }
 
     /** Adds [t] to [to] again, though it has it (the listener said to). */
-    fun addAnyway(to: PlaylistChoice, t: Track, done: (String) -> Unit) {
+    fun addAnyway(to: PlaylistChoice, t: Track, added: () -> Unit = {}, done: (String) -> Unit) {
         scope.launch {
             try {
                 io { api.addToPlaylist(to.id, listOf(t.id), Dedupe.Add) }
+                added()
                 done(app.getString(R.string.toast_added_to_playlist, to.name))
             } catch (e: CancellationException) {
                 throw e

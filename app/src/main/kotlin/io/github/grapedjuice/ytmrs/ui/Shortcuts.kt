@@ -3,6 +3,7 @@ package io.github.grapedjuice.ytmrs.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.ui.home.HomeLayout
@@ -68,7 +69,7 @@ private suspend fun Ui.shuffleAll(model: AppModel) {
     val lists = model.services.lists
     val filter = ContentFilter(model.services.playbackPrefs.hideExplicit.value, model.services.hidden.state.value, lists.hideVideos.on.value, lists.hideShorts.on.value)
     val songs = (home as? Load.Ready)?.let { HomeLayout(filter.home(it.value)).dial }.orEmpty()
-    if (songs.isNotEmpty()) return player.playAll(songs.shuffled(), PlaySource(SourceKind.Songs, string(R.string.speed_dial)))
+    if (songs.isNotEmpty()) return player.playAll(songs.shuffled(), PlaySource(SourceKind.Songs, string(R.string.speed_dial), own = OwnList.SpeedDial))
     val queued = withTimeoutOrNull(QUEUE_MS) { player.state.first { it.queueSize > 0 } }
     if (queued == null) toast(string(R.string.error_offline)) else if (!queued.playWhenReady) player.togglePlayPause()
 }

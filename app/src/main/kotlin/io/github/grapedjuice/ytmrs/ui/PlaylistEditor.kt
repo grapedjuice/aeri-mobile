@@ -83,6 +83,25 @@ class PlaylistEditor(
         }
     }
 
+    /**
+     * Songs were added to the playlist: its page loads again, in place when it is on screen, else the
+     * next time it is opened. An edit made meanwhile stays on the page, and is sent after that.
+     */
+    fun refresh(playlistId: String) {
+        val pid = id(playlistId)
+        val src = pages.shownPlaylist(pid) ?: return pages.forgetPlaylist(pid)
+        if (src.state.value is Load.Failed) return src.load()
+        val p = opened(pid)
+        scope.launch {
+            p.turn.withLock {
+                src.reload { now ->
+                    val items = p.edits.reloaded(now.items)
+                    now.copy(items = items, head = now.head.copy(count = now.head.count?.plus(items.size - now.items.size)))
+                }
+            }
+        }
+    }
+
     /** Takes [track] out of the playlist [playlistId]'s page; [onError] hears a refusal, which puts it back. */
     fun remove(playlistId: String, track: Track, onError: (Int) -> Unit) {
         val p = opened(id(playlistId))

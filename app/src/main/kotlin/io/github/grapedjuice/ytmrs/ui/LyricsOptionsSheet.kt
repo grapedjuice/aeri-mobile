@@ -103,7 +103,7 @@ fun LyricsOptionsSheet(ui: Ui, state: PlayerState) {
                 SmallButton(stringResource(R.string.earlier), "−", enabled = offset > -max, repeat = true) { nudge(-1) }
                 // A tap on the number puts it back to 0.
                 Text(
-                    LyricsTiming.offsetLabel(offset), color = Ytm.text, textAlign = TextAlign.Center,
+                    lyricsOffsetLabel(offset), color = Ytm.text, textAlign = TextAlign.Center,
                     style = tight(15.sp, FontWeight.Bold).copy(fontFeatureSettings = "tnum"),
                     modifier = Modifier.clip(Ytm.corners.thumb(10))
                         .clickable(enabled = offset != 0, onClickLabel = stringResource(R.string.lyrics_offset_reset), role = Role.Button) { lyr.setOffset(id, lyrics.provider, 0) }
@@ -141,7 +141,7 @@ fun LyricsOptionsSheet(ui: Ui, state: PlayerState) {
         val sources = set?.let { order.available(it) }.orEmpty()
         val around = Modifier.padding(top = 12.dp, bottom = 4.dp)
         if (LocalSpec.current.style == LookStyle.Material) SheetGroupTitle(stringResource(R.string.source), around) else Text(
-            stringResource(R.string.source).uppercase(java.util.Locale.US), color = Ytm.dim, style = tight(12.sp, FontWeight.Bold),
+            stringResource(R.string.source).uppercase(rememberNumberLocale()), color = Ytm.dim, style = tight(12.sp, FontWeight.Bold),
             letterSpacing = 0.06.em, modifier = around,
         )
         if (sources.isNotEmpty()) {

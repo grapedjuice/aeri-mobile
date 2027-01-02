@@ -66,6 +66,7 @@ class SettingsIndexTest {
         "HeadphonesPage.kt" to listOf("h.name"), // headphone_presets
         "LicensesPage.kt" to listOf("Icons.Shield"), // licenses: the license texts' rows
         "OwnPresets.kt" to listOf("p.name"), // save_preset
+        "StoragePage.kt" to listOf("name"), // download_files
         "UpdatesGroup.kt" to listOf("if (new != null) stringResource(R.string.update_name"), // check_for_updates
     )
 
@@ -119,13 +120,57 @@ class SettingsIndexTest {
     @Test
     fun entriesAreListedOnceAndTheirWordsAreLowercase() {
         assertEquals(settingEntries.map { it.page to it.title }.distinct().size, settingEntries.size)
-        for (e in settingEntries) assertEquals(e.words.lowercase(), e.words)
+        // A search looks for lowercase text in them, and in the pages' own.
+        for (id in settingEntries.map { it.words } + sections.mapNotNull { it.words }) {
+            val name = names.getValue(id)
+            val words = strings.getValue(name)
+            assertTrue(name, words.isNotBlank())
+            assertEquals(name, words.lowercase(), words)
+        }
         for (e in settingEntries) assertTrue(names.getValue(e.title), '%' !in strings.getValue(names.getValue(e.title)))
     }
 
-    private val finder = SettingsFinder(sections, settingEntries, { strings.getValue(names.getValue(it)) }) { "" }
+    private fun english(id: Int): String = strings.getValue(names.getValue(id))
 
-    private fun first(query: String): Pair<SettingsPage?, String?>? = finder.find(query).firstOrNull()?.let { it.section.page to it.entry?.let { e -> names.getValue(e.title) } }
+    private val finder = SettingsFinder(sections, settingEntries, ::english) { "" }
+
+    private fun SettingsFinder.best(query: String): Pair<SettingsPage?, String?>? = find(query).firstOrNull()?.let { it.section.page to it.entry?.let { e -> names.getValue(e.title) } }
+
+    private fun first(query: String): Pair<SettingsPage?, String?>? = finder.best(query)
+
+    /** A finder in a language that has only [translated], and English for the rest, as Android fills it in. */
+    private fun translated(vararg translated: Pair<Int, String>): SettingsFinder {
+        val own = translated.toMap()
+        return SettingsFinder(sections, settingEntries, { own[it] ?: english(it) }) { "" }
+    }
+
+    @Test
+    fun aWordThatIsOnlyInTheWordsFindsItsSetting() {
+        assertTrue("sponsorblock" !in english(R.string.skip_parts).lowercase())
+        assertEquals(SettingsPage.Playback to "skip_parts", first("sponsorblock"))
+        assertTrue("chipmunk" !in english(R.string.keep_pitch).lowercase())
+        assertEquals(SettingsPage.Speed to "keep_pitch", first("chipmunk"))
+    }
+
+    @Test
+    fun translatedWordsFindTheirSetting() {
+        assertEquals(null, first("lücken"))
+        val german = translated(R.string.search_words_skip_silence to "stille lücken", R.string.search_words_page_nav_listen_together to "gemeinsam hören")
+        assertEquals(SettingsPage.Playback to "skip_silence", german.best("lücken"))
+        assertEquals(R.string.nav_listen_together, german.find("gemeinsam").first().section.title)
+        // What is not translated is still found in English.
+        assertEquals(SettingsPage.Playback to "skip_parts", german.best("sponsorblock"))
+        // The translated words take the English ones' place.
+        assertTrue(german.find("trim").none { it.entry?.title == R.string.skip_silence })
+    }
+
+    @Test
+    fun translatedWordsAreFoundHoweverTheyAreTyped() {
+        val other = translated(R.string.search_words_skip_silence to "ışık indirme égalité lärm große")
+        for (query in listOf("ışık", "Işık", "isik", "IŞIK", "İndirme", "indirme", "egalite", "ÉGALITÉ", "larm", "Lärm", "grosse", "GROSSE")) {
+            assertEquals(query, SettingsPage.Playback to "skip_silence", other.best(query))
+        }
+    }
 
     @Test
     fun aSettingIsFoundByItsNameAndByWhatPeopleCallIt() {
@@ -141,6 +186,7 @@ class SettingsIndexTest {
         assertEquals(SettingsPage.Hidden to "set_hidden", first("hidden artists"))
         assertEquals(SettingsPage.Theme to "animated_covers", first("animated"))
         assertEquals(SettingsPage.Theme to "clips_on_wifi", first("only on wi"))
+        assertEquals(SettingsPage.Theme to "player_cover", first("full screen"))
     }
 
     @Test

@@ -260,4 +260,84 @@ class HomePagingTest {
         assertEquals(listOf("z"), (paging.page.value as Load.Ready).value.shelves.map { it.title })
         assertEquals(HomeMore.Idle, paging.more.value)
     }
+
+    /** A feed whose every answer is given by hand, in the order they were asked for. */
+    private inner class Held(scope: CoroutineScope) {
+        val asked = ArrayList<CompletableDeferred<HomePage>>()
+        val said = ArrayList<Int>()
+        private suspend fun answer() = CompletableDeferred<HomePage>().also { asked += it }.await()
+        val paging = HomePaging(scope, first = { answer() }, next = { answer() }, message = { 7 }, failed = { said += it })
+        val titles: List<String> get() = (paging.page.value as Load.Ready).value.shelves.map { it.title }
+
+        suspend fun answered(page: HomePage) {
+            asked.last().complete(page)
+            settle()
+        }
+
+        /** The last answer is a failure, and [then] happens before the one who waits for it goes on. */
+        suspend fun failsJustBefore(then: () -> Unit) {
+            asked.last().completeExceptionally(IOException())
+            then()
+            settle()
+        }
+    }
+
+    @Test
+    fun aLoadThatFailsAsAnotherBeginsDoesNotShowIt() = runBlocking<Unit> {
+        val f = Held(this)
+        f.paging.load()
+        settle()
+        f.failsJustBefore { f.paging.load() }
+        assertEquals(Load.Loading, f.paging.page.value)
+        f.failsJustBefore { f.paging.clear() }
+        assertEquals(Load.Loading, f.paging.page.value)
+        f.paging.load()
+        settle()
+        f.answered(page(null, "a"))
+        assertEquals(listOf("a"), f.titles)
+    }
+
+    @Test
+    fun morePagesThatFailTooLateAreNotTheNewFeeds() = runBlocking<Unit> {
+        val f = Held(this)
+        f.paging.load()
+        settle()
+        f.answered(page("1", "a"))
+        assertEquals(HomeMore.Busy, f.paging.more.value)
+        f.failsJustBefore { f.paging.load("mood") }
+        assertEquals(HomeMore.Idle, f.paging.more.value)
+        f.answered(page("1", "a", "b", "c", "d", "e", "f", "g", "h"))
+        // A refresh is there just as more of the old feed fails.
+        f.paging.refresh()
+        settle()
+        val refreshed = f.asked.last()
+        f.paging.more()
+        settle()
+        refreshed.complete(page(null, "z"))
+        f.failsJustBefore {}
+        assertEquals(listOf("z"), f.titles)
+        assertEquals(HomeMore.Idle, f.paging.more.value)
+    }
+
+    @Test
+    fun aRefreshThatFailsAsAnotherFeedBeginsSaysNothing() = runBlocking<Unit> {
+        val f = Held(this)
+        f.paging.load()
+        settle()
+        f.answered(page(null, "a"))
+        f.paging.refresh()
+        settle()
+        f.failsJustBefore { f.paging.load("mood") }
+        assertEquals(emptyList<Int>(), f.said)
+        f.answered(page(null, "mood"))
+        // Its second page fails: what it has by then is not put over the new feed.
+        f.paging.refresh()
+        settle()
+        f.answered(page("1", "b"))
+        f.failsJustBefore { f.paging.load("other") }
+        assertEquals(Load.Loading, f.paging.page.value)
+        assertEquals(HomeMore.Idle, f.paging.more.value)
+        f.answered(page(null, "other"))
+        assertEquals(listOf("other"), f.titles)
+    }
 }

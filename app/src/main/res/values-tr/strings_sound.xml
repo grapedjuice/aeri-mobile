@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Equalizer, and Settings > Speed and effects -->
+    <string name="set_sound">Ses</string>
+    <string name="set_speed_detail">Hız, transpoze, yankı</string>
+    <string name="reverb">Yankı</string>
+    <string name="reverb_detail">Şarkılar bir odada veya salonda çalınıyormuş gibi duyulur. Bunu sadece siz duyarsınız: indirilenlerde yoktur.</string>
+    <string name="less_reverb">Daha az yankı</string>
+    <string name="more_reverb">Daha fazla yankı</string>
+    <string name="room_room">Oda</string>
+    <string name="room_hall">Salon</string>
+    <string name="room_big_hall">Büyük salon</string>
+    <string name="percent">%%%1$d</string>
+    <string name="grp_headphones">Kulaklıklar</string>
+    <string name="crossfeed">Kulaklık çapraz beslemesi</string>
+    <string name="crossfeed_detail">Her kulak diğer tarafın biraz basını duyacak, sanki önünüzdeki hoparlörlerden geliyormuş gibi, böylece bir tarafa yoğunlaştırılmış şarkılar kulaklarınızı yormaz.</string>
+    <string name="crossfeed_light">Hafif</string>
+    <string name="crossfeed_medium">Orta</string>
+    <string name="crossfeed_strong">Güçlü</string>
+    <string name="mono_audio">Mono ses</string>
+    <string name="mono_audio_detail">Her iki kanalı her iki kulakta da oynatın: tek kulaklık için veya tek kulakta işitme için.</string>
+    <string name="balance">Denge</string>
+    <string name="balance_detail">Sesleri sol veya sağ kulağa kaydırın. Genel ses seviyesi aynı kalır.</string>
+    <string name="balance_center">Merkez</string>
+    <string name="balance_left">Sol %%%1$d</string>
+    <string name="balance_right">Sağ %%%1$d</string>
+    <string name="more_left">Daha sola</string>
+    <string name="more_right">Daha sağa</string>
+    <!-- Settings > Equalizer > Headphone presets -->
+    <string name="headphone_presets">Kulaklık ön ayarları</string>
+    <string name="headphone_presets_detail">Bantları ayarlayın, modeliniz düz ses versin</string>
+    <string name="search_headphones">Kulaklık ara</string>
+    <string name="headphones_unreachable">Liste alınamadı</string>
+    <string name="headphones_unreachable_line">Bağlantınızı kontrol edin ve tekrar deneyin.</string>
+    <string name="headphones_count">%1$s kulaklık. Kendi modelinizi arayın.</string>
+    <string name="headphones_none">Bu isimde kulaklık yok.</string>
+    <string name="connected_now">Şu an bağlı</string>
+    <string name="measured_by">%1$s tarafından ölçüldü</string>
+    <string name="headphones_fetching">Eğrisi alınıyor…</string>
+    <string name="headphones_no_curve">Bu cihazın eğrisi alınamadı</string>
+    <string name="headphones_set">Ekolayzer %1$s için ayarlandı</string>
+    <string name="headphones_note">Eğriler AutoEq\'den geliyor; bu, yayınlanmış ölçümlerden hesaplanıyor. Bir model birden fazla kez listelenebilir: her biri farklı bir ölçüm.</string>
+    <!-- Settings > Equalizer > Your presets -->
+    <string name="grp_own_presets">Ön ayarlarınız</string>
+    <string name="save_preset">Ön ayar olarak kaydedin</string>
+    <string name="save_preset_detail">Bantları şu anki hâliyle bir ad altında tutun</string>
+    <string name="preset_name">Ön ayar adı</string>
+    <string name="preset_saved">%1$s ön ayarı kaydedildi</string>
+    <string name="rename_preset">Ön ayarı yeniden adlandırın</string>
+    <string name="preset_name_taken">Bu adda başka bir ön ayar var</string>
+    <string name="preset_more">%1$s ön ayarı için seçenekler</string>
+    <string name="copy_as_text">Metin olarak kopyalayın</string>
+    <string name="delete_preset">Sil</string>
+    <string name="preset_copied">Ön ayar kopyalandı</string>
+    <string name="preset_deleted">%1$s ön ayarı silindi</string>
+    <string name="paste_preset">Panodan ekleyin</string>
+    <string name="paste_preset_detail">Metin olarak kopyalanmış bir ön ayar ya da başka bir ekolayzerdan GraphicEQ ve filtre satırları</string>
+    <string name="paste_preset_none">Kopyaladığınızda ön ayar bulunamadı</string>
+    <!-- A song's info: what normalization does to it. %1$s is a number of decibels. -->
+    <string name="turned_up">Ses %1$s dB artırıldı</string>
+    <string name="turned_down">Ses %1$s dB azaltıldı</string>
+    <string name="loudness_level">Zaten bu seviyede</string>
+    <string name="loudness_unknown">YouTube\'dan ses seviyesi bilgisi alınamadı, bu yüzden olduğu gibi çalınır</string>
+    <!-- Songs remembered with a sound of their own -->
+    <string name="grp_song_sounds">Şarkılar</string>
+    <string name="own_sound">Kendi ses ayarı var</string>
+    <string name="remember_song">Bu şarkı için hatırla</string>
+    <string name="remember_song_detail">“%1$s” şarkısı bu hızı, perdeyi, yankıyı ve ekolayzeri korur</string>
+    <string name="remembered_songs">Hatırlanan şarkılar</string>
+    <string name="remembered_songs_detail">Kendi hızı, yankısı ya da ekolayzeri olan şarkılar</string>
+    <string name="remembered_songs_none">Bir şarkı çalarken, hız sayfasında ya da ekolayzer sayfasında “Bu şarkı için hatırla” seçeneğini açın.</string>
+    <plurals name="songs_remembered">
+        <item quantity="one">%1$d şarkı</item>
+        <item quantity="other">%1$d şarkı</item>
+    </plurals>
+    <plurals name="song_sounds_forgotten">
+        <item quantity="one">Bu şarkının özel ses ayarları sıfırlandı</item>
+        <item quantity="other">%1$d şarkının özel ses ayarları sıfırlandı</item>
+    </plurals>
+    <string name="forget_song">%1$s şarkısını unutun</string>
+    <string name="forget_all">Tümünü unut</string>
+    <string name="forget_all_ask">Hatırlanan her şarkı, normal sesinize döner.</string>
+    <string name="reverb_amount">Yankı %%%1$d</string>
+    <string name="sound_plain">Düz</string>
+    <!-- One-tap sounds, on the speed sheet -->
+    <string name="slowed_reverb">Yavaşlatılmış + yankı</string>
+    <string name="sped_up">Hızlandırılmış</string>
+    <string name="night">Gece</string>
+    <string name="night_detail">Yüksek sesli kısımlar alçaltılır, bas azaltılır; kimseyi uyandırmadan dinlemek için</string>
+    <!-- The equalizer kept for an output: the phone's speaker, wired headphones, a Bluetooth device. %1$s is its name. -->
+    <string name="grp_outputs">Hoparlör ve kulaklık</string>
+    <string name="output_speaker">Telefon hoparlörü</string>
+    <string name="output_wired">Kablolu kulaklık</string>
+    <string name="keep_for_output">Bu çıkış için sakla</string>
+    <string name="keep_for_output_detail">%1$s çıkışı: orada müzik her zaman bu ekolayzerle çalar</string>
+    <string name="keep_for_output_song">%1$s çıkışı: kendi ekolayzeri olan bu şarkı dışında her şarkı</string>
+    <string name="equalizer_off">Ekolayzer kapalı</string>
+    <string name="output_forgotten">%1$s çıkışı için ekolayzer unutuldu</string>
+    <!-- The sleep timer's sheet: how it ends -->
+    <string name="sleep_finish">Şarkıyı bitir</string>
+    <string name="sleep_finish_detail">Süre dolduğunda şarkı sonuna kadar çalar</string>
+    <string name="sleep_fade">Kademeli sessizleşme</string>
+    <string name="sleep_fade_detail">Müzik son 20 saniyede kademeli olarak sessizleşir</string>
+</resources>

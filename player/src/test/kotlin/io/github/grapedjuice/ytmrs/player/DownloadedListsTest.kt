@@ -37,6 +37,58 @@ class DownloadedListsTest {
     }
 
     @Test
+    fun onlyTheSongsThatJoinedAListKeptDownloadedAreNew() {
+        val kept = record.copy(keep = true)
+        val now = record.copy(id = "VLPLmade", tracks = listOf("c", "new", "a", "newer", "new"))
+        assertEquals(setOf("new", "newer"), DownloadedListsJson.joined(listOf(album, kept), now))
+        // Not kept downloaded, not loaded whole, or never downloaded.
+        assertEquals(emptySet(), DownloadedListsJson.joined(listOf(record), now))
+        assertEquals(emptySet(), DownloadedListsJson.joined(listOf(kept), now.copy(tracks = emptyList())))
+        assertEquals(emptySet(), DownloadedListsJson.joined(listOf(album), now))
+    }
+
+    @Test
+    fun aListStaysKeptDownloadedUntilItIsTurnedOff() = runBlocking {
+        val file = newFile()
+        val store = DownloadedLists { file }
+        val new = mutableListOf<Pair<String, Set<String>>>()
+        store.put(record.copy(keep = true))
+        // Downloaded again, and seen with a new song, twice: it is new once.
+        store.put(record)
+        repeat(2) { store.seen(listOf(record.copy(tracks = record.tracks + "d")), emptyList()) { id, ids -> new += id to ids } }
+        store.loaded()
+        assertEquals(listOf("PLmade" to setOf("d")), new)
+        val again = DownloadedLists { file }
+        again.loaded()
+        assertTrue(again.entries.value.single().keep)
+        again.stopKeeping("VLPLmade")
+        again.seen(listOf(record.copy(tracks = listOf("e"))), emptyList()) { id, ids -> new += id to ids }
+        again.loaded()
+        assertFalse(again.entries.value.single().keep)
+        assertEquals(1, new.size)
+        file.delete()
+        Unit
+    }
+
+    @Test
+    fun aSongIsNewOnceWhateverOldPageIsSeenInBetween() {
+        val full = record.copy(tracks = record.tracks + "d", keep = false)
+        var list = DownloadedListsJson.put(emptyList(), record.copy(keep = true))
+        assertEquals(setOf("d"), DownloadedListsJson.joined(list, full))
+        list = DownloadedListsJson.seen(list, full, emptyList())
+        // The page from before is opened, then the list is loaded again: "d" was taken off the phone meanwhile.
+        list = DownloadedListsJson.seen(list, record, emptyList())
+        assertEquals(emptySet(), DownloadedListsJson.joined(list, full))
+        // It is remembered in the file, and when the list is downloaded again.
+        list = DownloadedListsJson.put(read(TrackJson.write(DownloadedListsJson.encode(list))), record)
+        assertEquals(emptySet(), DownloadedListsJson.joined(list, full))
+        // One added here doesn't come a second time once YouTube Music lists it.
+        list = DownloadedListsJson.added(list, "VLPLmade", listOf("e"))
+        assertEquals(emptySet(), DownloadedListsJson.joined(list, full.copy(tracks = full.tracks + "e")))
+        assertEquals("e", list.single().tracks.last())
+    }
+
+    @Test
     fun aMissingOrBrokenFileReadsAsNothing() {
         assertEquals(emptyList(), DownloadedListsJson.decode(null))
         assertEquals(emptyList(), read(""))

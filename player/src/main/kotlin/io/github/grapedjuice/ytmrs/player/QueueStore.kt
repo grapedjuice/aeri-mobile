@@ -36,6 +36,7 @@ data class SavedQueue(
     val repeatMode: Int = 0,
     val source: PlaySource? = null,
     val order: List<Int>? = null,
+    val pickedUp: Boolean = false,
 ) {
     /**
      * The shuffle order to put back with the queue, or null with shuffle off: the saved one,
@@ -82,6 +83,8 @@ object QueueJson {
                         put("kind", s.kind.name)
                         put("name", s.name)
                         s.browseId?.let { put("browseId", it) }
+                        s.own?.let { put("own", it.name) }
+                        s.year?.let { put("year", it) }
                     },
                 )
             }
@@ -97,6 +100,7 @@ object QueueJson {
                     },
                 ),
             )
+            if (q.pickedUp) put("pickedUp", true)
         }
     }
 
@@ -112,7 +116,8 @@ object QueueJson {
         val source = v["source"].let { s ->
             val kind = SourceKind.entries.firstOrNull { it.name == s["kind"].str }
             val name = s["name"].str
-            if (kind != null && name != null) PlaySource(kind, name, s["browseId"].str) else null
+            val own = OwnList.entries.firstOrNull { it.name == s["own"].str }
+            if (kind != null && name != null) PlaySource(kind, name, s["browseId"].str, own = own, year = s["year"].long?.toInt()) else null
         }
         val shuffle = v["shuffle"].bool ?: false
         // Only when every song came back: the indices are the saved list's.
@@ -126,6 +131,7 @@ object QueueJson {
             repeatMode = (v["repeat"].long?.toInt() ?: 0).coerceIn(0, 2),
             source = source,
             order = order,
+            pickedUp = v["pickedUp"].bool ?: false,
         )
     }
 }

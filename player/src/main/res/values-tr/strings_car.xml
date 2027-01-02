@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Android Auto lists: the four tabs, then the lists in the Library. -->
+    <string name="car_home">Ana sayfa</string>
+    <string name="car_library">Kitaplık</string>
+    <string name="car_liked">Beğenilen şarkılar</string>
+    <string name="car_downloads">İndirilenler</string>
+    <string name="car_recent">Son oynatılanlar</string>
+    <string name="car_playlists">Çalma listeleri</string>
+    <string name="car_albums">Albümler</string>
+    <string name="car_artists">Sanatçılar</string>
+    <!-- Above the songs of an artist or a search. -->
+    <string name="car_songs">Şarkılar</string>
+    <!-- The first row of a list of songs: plays them mixed. -->
+    <string name="car_shuffle">Hepsini karıştır</string>
+</resources>

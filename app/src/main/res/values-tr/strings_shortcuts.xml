@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the icons of the app icon's shortcuts. -->
+    <!-- The app icon's shortcut to the downloaded songs. -->
+    <string name="shortcut_downloads">İndirilenler</string>
+</resources>

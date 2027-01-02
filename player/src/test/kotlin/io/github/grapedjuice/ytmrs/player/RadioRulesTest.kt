@@ -28,5 +28,7 @@ class RadioRulesTest {
         assertFalse(wants(repeat = true), "the queue starts over")
         assertFalse(wants(guest = true), "the host's queue")
         assertFalse(wants(lastIsAuto = false), "an album ends where it ends")
+        assertTrue(RadioRules.wants(autoplay = true, repeat = false, guest = false, toCome = RadioRules.LOW, lastIsAuto = false, pickedUp = true))
+        assertFalse(RadioRules.wants(autoplay = false, repeat = false, guest = false, toCome = RadioRules.LOW, lastIsAuto = false, pickedUp = true))
     }
 }

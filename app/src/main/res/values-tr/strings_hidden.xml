@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hide song and Hide artist, and Settings › Hidden songs and artists. -->
+    <string name="hide_song">Şarkıyı gizle</string>
+    <string name="unhide_song">Şarkıyı yeniden göster</string>
+    <string name="hide_artist">Sanatçıyı gizle</string>
+    <string name="unhide_artist">Sanatçıyı yeniden göster</string>
+    <string name="unhide">Gizlemeyi kaldır</string>
+    <string name="unhide_name">%1$s gizlemesini kaldır</string>
+    <string name="toast_hidden">%1$s gizlendi</string>
+    <string name="toast_unhidden">%1$s artık gizli değil</string>
+    <string name="set_hidden">Gizli şarkılar ve sanatçılar</string>
+    <string name="set_hidden_detail">Hiçbir şey gizli değil</string>
+    <string name="hidden_artists">Gizli sanatçılar</string>
+    <string name="hidden_artists_none">Gizli sanatçı yok. Birini gizlemek için sanatçı sayfasında veya bir şarkının menüsünde Sanatçıyı gizle seçeneğini kullanın.</string>
+    <string name="hidden_songs">Gizli şarkılar</string>
+    <string name="hidden_songs_none">Gizli şarkı yok. Birini gizlemek için menüsünde Şarkıyı gizle seçeneğini kullanın.</string>
+    <string name="hidden_note">Oynatma gizli şarkıları atlar, radyo ve otomatik oynatma da onları dışlar. Gizli bir sanatçının şarkıları listelerde ve aramada da dışlanır, ancak sanatçının kendi sayfasında değil. Gizli bir şarkıya dokunduğunuzda yine de çalar.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="artist_latest">Son yayın</string>
+    <string name="artist_and_you">Siz ve bu sanatçı</string>
+    <plurals name="artist_plays" tools:ignore="ImpliedQuantity">
+        <item quantity="one">çalma</item>
+        <item quantity="other">çalma</item>
+    </plurals>
+    <string name="artist_listened">Dinlediniz</string>
+    <string name="artist_first_play">İlk çalma</string>
+    <plurals name="artist_most_played">
+        <item quantity="one">En çok çaldığınız, %1$s kez</item>
+        <item quantity="other">En çok çaldığınız, %1$s kez</item>
+    </plurals>
+</resources>

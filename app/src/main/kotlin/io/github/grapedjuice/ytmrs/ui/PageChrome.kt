@@ -356,7 +356,7 @@ sealed interface Lead {
 
 /**
  * A song row as the mockup draws them: a 48 cover (or the track number), the title with its
- * explicit mark, a dim line whose artist and album names open their pages, and a ⋯ button
+ * explicit mark, a dim line, and a ⋯ button
  * for the menu. Tap plays, long-press opens the menu, swipe right plays it next.
  */
 @Composable
@@ -365,7 +365,7 @@ fun SongRow(
     playing: Boolean,
     onClick: () -> Unit,
     lead: Lead = Lead.Cover,
-    sub: AnnotatedString? = null,
+    sub: String? = null,
     /** Swiping left takes the song out of the list. */
     onRemove: (() -> Unit)? = null,
     /** A grip at the end to drag the song elsewhere. */
@@ -385,7 +385,7 @@ fun SongRow(
     val ui = LocalUi.current
     // A music video that plays as its song goes by the song's id there.
     val lit = playing || (t.musicVideo && t.id == LocalListedId.current)
-    val line = if (pick != null) AnnotatedString(sub?.text ?: t.artistLine) else sub ?: linkedText(t.artistLine, t.artists)
+    val line = sub ?: t.artistLine
     // Only this row's download: rows don't redraw for every other song's progress.
     val downloads = ui.offline.states.collectAsState()
     val dl by remember(t.id) { derivedStateOf { downloads.value[t.id] } }
@@ -440,7 +440,7 @@ fun SongRow(
                             DownloadMark(mark, Modifier.size(14.dp))
                             Spacer(Modifier.width(5.dp))
                         }
-                        LinkLine(line, Ytm.dim, tight(13.sp, FontWeight.Normal))
+                        Text(line, color = Ytm.dim, style = tight(13.sp, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

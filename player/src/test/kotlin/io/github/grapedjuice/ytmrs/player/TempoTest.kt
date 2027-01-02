@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.player
 
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,12 +69,16 @@ class TempoTest {
 
     @Test
     fun shownAsTheDesktopShowsThem() {
-        assertEquals("1×", Tempo.times(1f))
-        assertEquals("1.5×", Tempo.times(1.5f))
-        assertEquals("1.25×", Tempo.times(1.25f))
-        assertEquals("0.55×", Tempo.times(0.55f))
-        assertEquals("1.05×", Tempo.times(1.05f))
-        assertEquals("2×", Tempo.times(2f))
+        fun times(v: Float) = Tempo.times(v, Locale.US)
+        assertEquals("1×", times(1f))
+        assertEquals("1.5×", times(1.5f))
+        assertEquals("1.25×", times(1.25f))
+        assertEquals("0.55×", times(0.55f))
+        assertEquals("1.05×", times(1.05f))
+        assertEquals("2×", times(2f))
+        // Another language's decimals.
+        assertEquals("1,25×", Tempo.times(1.25f, Locale.GERMANY))
+        assertEquals("2×", Tempo.times(2f, Locale.GERMANY))
         assertEquals("0", Tempo.semitones(0))
         assertEquals("+2", Tempo.semitones(2))
         assertEquals("−3", Tempo.semitones(-3))

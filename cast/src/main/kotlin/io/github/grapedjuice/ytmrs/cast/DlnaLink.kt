@@ -159,7 +159,8 @@ class DlnaLink(
         } catch (e: IOException) {
             synchronized(stateLock) {
                 if (current === loaded) {
-                    _status.update { it.copy(state = ReceiverState.FAILED, error = e.message, reportedAt = now()) }
+                    val problem = (e as? Explained)?.songProblem
+                    _status.update { it.copy(state = ReceiverState.FAILED, error = e.message, songProblem = problem, reportedAt = now()) }
                 }
             }
             throw e
@@ -269,8 +270,8 @@ class DlnaLink(
     }
 
     private fun connected(): DlnaRenderer {
-        if (_status.value.link != LinkState.CONNECTED) throw CastLinkException("Not connected to ${device.name}")
-        return renderer ?: throw CastLinkException("Not connected to ${device.name}")
+        return renderer?.takeIf { _status.value.link == LinkState.CONNECTED }
+            ?: throw CastLinkException("Not connected to ${device.name}", songProblem = SongProblem.NotConnected(device.name))
     }
 
     private suspend fun call(service: UpnpService, action: String, args: List<Pair<String, String>> = emptyList()): Map<String, String> =
@@ -375,6 +376,7 @@ class DlnaLink(
                 speed = 1f,
                 reportedAt = now(),
                 error = view.error,
+                songProblem = view.songProblem,
             )
         }
     }

@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
@@ -40,9 +39,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /** Where a song's download is. */
 enum class DownloadStatus { Queued, Downloading, Done, Failed }
@@ -87,9 +88,40 @@ class Offline internal constructor(private val context: Context, private val ser
      */
     val leftOut = LikedIds { File(dir, "smart_left_out.json") }
 
-    /** Lists as loaded from the account: their records follow ([DownloadedListsJson.seen]). */
-    fun seenLists(seen: List<DownloadedList>) {
-        if (seen.isNotEmpty()) index.whenLoaded { lists.seen(seen, it) }
+    /**
+     * Lists as loaded from the account: their records follow ([DownloadedListsJson.seen]). With
+     * their [tracks], the songs that joined a list kept downloaded are downloaded ([joined]). Only
+     * those: one taken off the phone stays off.
+     */
+    fun seenLists(seen: List<DownloadedList>, tracks: List<Track> = emptyList()) {
+        if (seen.isEmpty()) return
+        index.whenLoaded { downloads ->
+            lists.seen(seen, downloads) { listId, joined ->
+                val new = tracks.filter { it.id in joined }
+                main.post { joined(listId, new) }
+            }
+        }
+    }
+
+    /** Songs that joined the list [listId], kept downloaded: too many to download without a word. */
+    class Joined(val listId: String, val tracks: List<Track>)
+
+    private val _askJoined = MutableStateFlow<List<Joined>>(emptyList())
+
+    /** What to ask about before it is downloaded, until it is [asked]. Its songs are not new again, whatever the answer. */
+    val askJoined: StateFlow<List<Joined>> = _askJoined.asStateFlow()
+
+    fun asked(joined: Joined) = _askJoined.update { it - joined }
+
+    /**
+     * Downloads [tracks], new in the list [listId], which is kept downloaded; [ASK_JOINED] and more
+     * ask first. The listener's own are here already; what Smart downloads has becomes theirs.
+     */
+    @MainThread
+    fun joined(listId: String, tracks: List<Track>) {
+        val (auto, new) = tracks.filter { index[it.id]?.auto != false }.partition { index[it.id] != null }
+        download(auto, listId)
+        if (new.size < ASK_JOINED) download(new, listId) else _askJoined.update { it + Joined(listId, new) }
     }
 
     private fun pruneLists() = index.whenLoaded { lists.prune { index.entries.value.mapTo(HashSet()) { it.id } } }
@@ -128,6 +160,9 @@ class Offline internal constructor(private val context: Context, private val ser
     /** The songs that played, or were made ready to, since the app started: one of them may be playing now. */
     val inUse: Set<String> get() = services.sounds.keys.toSet()
 
+    /** The downloads whose audio is asked of an audio source: what goes wrong with them can say where it is. */
+    internal val fromSource: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     private var managerMade: DownloadManager? = null
 
     private val _smartHeld = MutableStateFlow(false)
@@ -165,7 +200,7 @@ class Offline internal constructor(private val context: Context, private val ser
                             while (c.moveToNext()) stateOf(c.download)?.let { all[c.download.request.id] = it }
                         }
                     } catch (e: IOException) {
-                        Log.w(TAG, "could not read the downloads: $e")
+                        AppLog.w(TAG, "could not read the downloads: $e")
                     }
                     main.post {
                         _states.value = all + _states.value
@@ -180,7 +215,14 @@ class Offline internal constructor(private val context: Context, private val ser
                 val s = stateOf(download)
                 _states.value = if (s == null) _states.value - id else _states.value + (id to s)
                 showWaiting()
-                if (finalException != null) Log.w(TAG, "download of $id failed: ${finalException.toString().replace(URL, "<url>")}")
+                if (finalException != null) {
+                    val why = if (id in fromSource) {
+                        generateSequence<Throwable>(finalException) { it.cause }.take(5).joinToString(" <- ") { it.javaClass.simpleName }
+                    } else {
+                        finalException.toString().replace(URL, "<url>")
+                    }
+                    AppLog.w(TAG, "download of $id failed: $why")
+                }
                 pollSoon()
             }
 
@@ -290,7 +332,7 @@ class Offline internal constructor(private val context: Context, private val ser
     @MainThread
     fun own(tracks: List<Track>) {
         val ids = tracks.mapTo(HashSet()) { it.id }
-        index.own(ids)
+        index.own(ids, services.downloadFiles::add)
         leftOut.remove(ids)
     }
 
@@ -379,7 +421,7 @@ class Offline internal constructor(private val context: Context, private val ser
                     DownloadService.start(context, DownloadsService::class.java)
                 } catch (e: IllegalStateException) {
                     // Not allowed from the background: they resume when the app is next opened.
-                    Log.w(TAG, "could not start the downloads service: $e")
+                    AppLog.w(TAG, "could not start the downloads service: $e")
                 }
             }
         }
@@ -417,6 +459,9 @@ class Offline internal constructor(private val context: Context, private val ser
         /** Songs downloaded at once, as the desktop app does. */
         const val AT_ONCE = 2
         private const val POLL_MS = 700L
+
+        /** So many songs new at once in a list kept downloaded ask first ([joined]). */
+        const val ASK_JOINED = 50
 
         /** Why Media3 holds a download of Smart downloads: no unmetered network. */
         private const val HELD = 1
@@ -492,6 +537,11 @@ internal class ResolvingDownloader(
     private var askedAgain = 0
 
     override fun download(progressListener: Downloader.ProgressListener?) {
+        fetch(progressListener)
+        services.downloadFiles.add(request.id)
+    }
+
+    private fun fetch(progressListener: Downloader.ProgressListener?) {
         val id = request.id
         val (format, quality) = Offline.parseRequestData(String(request.data))
         // The list may still be being read, after a restart.
@@ -588,7 +638,12 @@ internal class ResolvingDownloader(
         if (services.audio.none || track == null) return false
         val cache = offline.cache
         while (true) {
-            val audio = runBlocking { services.audio.download(AudioRequest(track, AudioRequest.Purpose.Download, quality)) } ?: return false
+            offline.fromSource.add(request.id)
+            val audio = runBlocking { services.audio.download(AudioRequest(track, AudioRequest.Purpose.Download, quality)) }
+            if (audio == null) {
+                offline.fromSource.remove(request.id)
+                return false
+            }
             // Only the very same file goes on where it stopped.
             val from = "${audio.provider}:${audio.key}"
             if (cache.getContentMetadata(id).get(FROM, null as String?) != from) startOver(cache, id, from)

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Podcasts: a show is a list of episodes. Only there while "Show podcasts" is on. -->
+    <string name="podcasts">Pódcasts</string>
+    <string name="episodes">Episodios</string>
+    <string name="kind_podcast">Pódcast</string>
+    <string name="kind_episode">Episodio</string>
+    <string name="show_podcasts">Mostrar pódcasts</string>
+    <string name="show_podcasts_detail">En Inicio, en la búsqueda y en los programas que guardaste en tu biblioteca</string>
+    <string name="no_podcasts">Los pódcasts que guardes aparecen aquí.</string>
+    <string name="go_to_podcast">Ir al pódcast</string>
+    <string name="remember_podcast">Recordar para este pódcast</string>
+    <string name="remember_podcast_detail">Cada episodio de «%1$s» conserva esta velocidad, tono, reverberación y ecualizador</string>
+    <plurals name="episodes_count">
+        <item quantity="one">%d episodio</item>
+        <item quantity="many">%d episodios</item>
+        <item quantity="other">%d episodios</item>
+    </plurals>
+</resources>

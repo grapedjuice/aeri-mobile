@@ -138,7 +138,8 @@ internal fun MiniPlayer(state: PlayerState, queue: QueueView, ui: Ui, geo: Playe
     // A computer's song says where it plays, and one that is gone that it is looked for.
     val computerText = computer?.let {
         val by = state.artist
-        if (!it.connected) stringResource(R.string.link_reconnecting, it.name) else if (by.isNullOrEmpty()) it.name else stringResource(R.string.link_song, by, it.name)
+        val name = computerName(it.name)
+        if (!it.connected) stringResource(R.string.link_reconnecting, name) else if (by.isNullOrEmpty()) name else stringResource(R.string.link_song, by, name)
     }
     val link by player.link.now.collectAsState()
     // With nothing to open Now Playing for, the way to the paired computers.
@@ -266,9 +267,8 @@ internal fun MiniPlayer(state: PlayerState, queue: QueueView, ui: Ui, geo: Playe
                 }
                 val r = CornerRadius(h / 2f)
                 drawRoundRect(theme.color { it.ov2 }, Offset(inset, top), Size(w, h), r, alpha = left)
-                // From the side the seek bar starts at.
-                val from = if (rtl) inset + w * (1f - fraction) else inset
-                if (fraction > 0f) drawRoundRect(theme.color { if (glass) it.accentText else it.accent }, Offset(from, top), Size(w * fraction, h), r, alpha = left)
+                // From the left in every language, as on the seek bar.
+                if (fraction > 0f) drawRoundRect(theme.color { if (glass) it.accentText else it.accent }, Offset(inset, top), Size(w * fraction, h), r, alpha = left)
             },
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 8.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -278,7 +278,7 @@ internal fun MiniPlayer(state: PlayerState, queue: QueueView, ui: Ui, geo: Playe
                 contentAlignment = Alignment.CenterStart,
             ) {
                 val o = shownOverride
-                val nothing = if (computer != null) stringResource(R.string.link_nothing_on, computer.name) else stringResource(R.string.nothing_playing)
+                val nothing = if (computer != null) stringResource(R.string.link_nothing_on, computerName(computer.name)) else stringResource(R.string.nothing_playing)
                 val main = if (o != null) {
                     MiniInfo(o.title, o.artist, o.artwork)
                 } else {

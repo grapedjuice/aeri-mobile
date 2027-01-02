@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A song's comments, from Now Playing. -->
+    <string name="comments">Comentarios</string>
+    <string name="comments_top">Populares</string>
+    <string name="comments_newest">Más recientes</string>
+    <string name="comments_failed">No se pudieron cargar los comentarios.</string>
+    <string name="comments_off">YouTube no permite comentarios aquí.</string>
+    <string name="comments_none">Aún no hay comentarios</string>
+    <string name="comments_of_video">Del videoclip de la canción</string>
+    <string name="comments_read_more">Leer más</string>
+    <string name="comments_more_replies">Mostrar más respuestas</string>
+    <string name="comments_replies">Respuestas</string>
+    <string name="comments_reply">Responder</string>
+    <!-- Writing one. -->
+    <string name="comments_add">Añade un comentario…</string>
+    <string name="comments_add_reply">Responder…</string>
+    <string name="comments_replying_to">Respondiendo a %s</string>
+    <string name="comments_reply_cancel">Cancelar respuesta</string>
+    <string name="comments_send">Enviar comentario</string>
+    <string name="comments_send_reply">Enviar respuesta</string>
+    <string name="comments_sign_in">Inicia sesión para comentar</string>
+    <string name="comments_cant">No puedes comentar aquí</string>
+    <string name="comments_again">YouTube no cargó esto con tu cuenta. Inténtalo de nuevo</string>
+    <string name="comments_posted">Comentario publicado</string>
+    <string name="comments_reply_posted">Respuesta publicada</string>
+    <string name="comments_held">YouTube tiene tu comentario, pero aún no lo muestra.</string>
+    <string name="comments_post_failed">No se pudo publicar el comentario. Tu texto sigue aquí.</string>
+    <string name="comments_reply_failed">No se pudo publicar la respuesta. Tu texto sigue aquí.</string>
+    <string name="comments_unsure">YouTube no respondió. Comprueba si se publicó antes de enviarlo de nuevo.</string>
+    <string name="comments_like">Me gusta</string>
+    <string name="comments_like_failed">No se pudo cambiar ese «Me gusta».</string>
+    <string name="comments_sign_in_like">Inicia sesión para dar «Me gusta» a comentarios</string>
+    <plurals name="n_replies">
+        <item quantity="one">%s respuesta</item>
+        <item quantity="many">%s respuestas</item>
+        <item quantity="other">%s respuestas</item>
+    </plurals>
+    <plurals name="comments_likes">
+        <item quantity="one">%s me gusta</item>
+        <item quantity="many">%s me gusta</item>
+        <item quantity="other">%s me gusta</item>
+    </plurals>
+    <string name="comments_hearted">Le gusta al canal</string>
+    <string name="comments_by_channel">El canal</string>
+</resources>

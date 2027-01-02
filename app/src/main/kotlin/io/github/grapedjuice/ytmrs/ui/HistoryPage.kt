@@ -46,6 +46,7 @@ import io.github.grapedjuice.ytmrs.player.DayName
 import io.github.grapedjuice.ytmrs.player.HistoryDay
 import io.github.grapedjuice.ytmrs.player.HistoryDays
 import io.github.grapedjuice.ytmrs.player.HistoryRow
+import io.github.grapedjuice.ytmrs.player.OwnList
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.player.toTrack
@@ -81,6 +82,8 @@ fun HistoryPage(model: AppModel) {
     var accountSide by rememberSaveable { mutableStateOf(false) }
     val remote by model.library.remote.collectAsState()
     val onAccount = signedIn && accountSide
+    // Each look at the account's side asks for it again.
+    LaunchedEffect(onAccount) { if (onAccount) model.library.refreshHistory() }
 
     val find = rememberTextFieldState()
     val query = find.text.toString().trim()
@@ -115,7 +118,7 @@ fun HistoryPage(model: AppModel) {
     val clock = remember(context) { DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone("UTC") } }
 
     val title = stringResource(R.string.history)
-    val source = PlaySource(SourceKind.Songs, title)
+    val source = PlaySource(SourceKind.Songs, title, own = OwnList.History)
     val play = { from: Int -> ui.player.play(HistoryDays.playFrom(rows, from), 0, source) }
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.headerScroll() > 6f } }
@@ -192,7 +195,7 @@ private fun LazyListScope.historyRows(
                 if (times > 1) ui.plural(R.plurals.plays_times, times, times) else null,
             ).joinToString(" · ")
             Box(Modifier.arrive(arrival, first + i + 1)) {
-                SongRow(t, first + i == playingAt, onClick = { play(first + i) }, sub = linkedText(line, t.artists), onRemove = remove?.let { r -> { r(row) } })
+                SongRow(t, first + i == playingAt, onClick = { play(first + i) }, sub = line, onRemove = remove?.let { r -> { r(row) } })
             }
         }
     }

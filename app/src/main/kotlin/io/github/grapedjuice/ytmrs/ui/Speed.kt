@@ -153,18 +153,26 @@ internal fun SpeedControls(enabled: Boolean, ring: Color) {
     val speed by prefs.speed.collectAsState()
     val keep by prefs.keepPitch.collectAsState()
     val transpose by prefs.transpose.collectAsState()
+    SpeedLines(speed, keep, transpose, enabled, ring, prefs::setSpeed, prefs::setTranspose)
+}
+
+/** The speed's line and the transpose's, the phone's own or a computer's. */
+@Composable
+internal fun SpeedLines(
+    speed: Float, keepPitch: Boolean, transpose: Int, enabled: Boolean, ring: Color, setSpeed: (Float) -> Unit, setTranspose: (Int) -> Unit,
+) {
     Column(Modifier.padding(horizontal = 14.dp)) {
         Stepped(
             speed, Tempo.MIN_SPEED, Tempo.MAX_SPEED, Tempo.STEP, 1f, enabled,
-            stringResource(R.string.speed), Tempo.times(speed), stringResource(R.string.slower), stringResource(R.string.faster), ring,
-        ) { prefs.setSpeed(Tempo.snap(it)) }
+            stringResource(R.string.speed), Tempo.times(speed, rememberNumberLocale()), stringResource(R.string.slower), stringResource(R.string.faster), ring,
+        ) { setSpeed(Tempo.snap(it)) }
         Spacer(Modifier.height(6.dp))
         // Fast with the pitch kept, the transpose only goes so low.
-        val lowest = Tempo.lowestSemitones(speed, keep).toFloat()
+        val lowest = Tempo.lowestSemitones(speed, keepPitch).toFloat()
         Stepped(
             transpose.toFloat(), -Tempo.MAX_SEMITONES.toFloat(), Tempo.MAX_SEMITONES.toFloat(), 1f, 0f, enabled,
             stringResource(R.string.transpose), Tempo.semitones(transpose), stringResource(R.string.lower), stringResource(R.string.higher), ring,
-        ) { prefs.setTranspose(it.coerceAtLeast(lowest).roundToInt()) }
+        ) { setTranspose(it.coerceAtLeast(lowest).roundToInt()) }
     }
 }
 
@@ -174,12 +182,14 @@ internal fun SpeedMenuItem(ui: Ui, track: Track) {
     val prefs = YtmServices.get(LocalContext.current).playbackPrefs
     val on by prefs.tempoOn.collectAsState()
     val state by ui.player.state.collectAsState()
-    if (!on || state.mediaId != track.id || state.computer != null) return
+    if (state.mediaId != track.id) return
+    if (state.computer != null) return ComputerSpeedMenuItem(ui)
+    if (!on) return
     val speed by prefs.speed.collectAsState()
     val jam by ui.player.jam.state.collectAsState()
     MenuItem(
         Icons.Gauge, stringResource(R.string.speed_and_effects),
-        trailing = { Text(Tempo.times(if (jam.active) 1f else speed), color = Ytm.dim, style = tight(14.sp, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")) },
+        trailing = { Text(Tempo.times(if (jam.active) 1f else speed, rememberNumberLocale()), color = Ytm.dim, style = tight(14.sp, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")) },
     ) {
         ui.closeAll()
         ui.openSheet { SpeedSheet(ui) }

@@ -6,6 +6,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,7 +32,7 @@ class SwapNewsTest {
         assertTrue(SwapPlayer.tellsTracks(newSong = true, first, second))
         // So the audio is looked at again, and is the new song's.
         val sound = SoundInfoPart.soundOf("b", SoundStart(SoundOrigin.YouTube(premium = false), 126), second)
-        assertEquals(listOf("b", "Opus", 126, "48"), listOf(sound?.videoId, sound?.codec, sound?.kbps, sound?.khz))
+        assertEquals(listOf("b", "Opus", 126, "48"), listOf(sound?.videoId, sound?.codec, sound?.kbps, sound?.khz(Locale.US)))
     }
 
     @Test

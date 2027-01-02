@@ -79,9 +79,36 @@ internal class LinkRemote(
     private val heard = MutableSharedFlow<LinkIn>(extraBufferCapacity = 64)
     private var settling: Job? = null
 
-    /** The volume to send next; the last one sent went out a moment ago. */
-    private var volume: Float? = null
-    private var volumeJob: Job? = null
+    /** What a slider asks for many times a second: only some of it is sent, and always the end. [join]: two that wait, in one. */
+    private inner class Drag<C : LinkCmd>(private val join: (C, C) -> C) {
+        /** The one to send next; the last one sent went out a moment ago. */
+        private var next: C? = null
+        private var job: Job? = null
+
+        /** [v] with the one that waits: the computer has not heard of it yet. */
+        fun withNext(v: LinkView): LinkView = next?.let { v.show(it, now()) } ?: v
+
+        fun ask(cmd: C) {
+            if (over) return
+            if (job?.isActive == true) {
+                next = next?.let { join(it, cmd) } ?: cmd
+                view = view.copy(playing = view.playing?.show(cmd, now()))
+                return
+            }
+            this@LinkRemote.ask(cmd)
+            job = scope.launch {
+                while (true) {
+                    delay(DRAG_EVERY_MS)
+                    val c = next ?: break
+                    next = null
+                    this@LinkRemote.ask(c)
+                }
+            }
+        }
+    }
+
+    private val volumes = Drag<LinkCmd.Volume> { _, later -> later }
+    private val effects = Drag<LinkCmd.Effects> { first, later -> first + later }
 
     /** A number for the next thing asked for. */
     fun next(): Long = ++n
@@ -116,23 +143,10 @@ internal class LinkRemote(
     }
 
     /** Sets the volume; a slider asks for many a second, and only some of them are sent. */
-    fun volume(value: Float) {
-        if (over) return
-        if (volumeJob?.isActive == true) {
-            volume = value
-            view = view.copy(playing = view.playing?.let { it.copy(state = it.state.copy(volume = value)) })
-            return
-        }
-        ask(LinkCmd.Volume(value))
-        volumeJob = scope.launch {
-            while (true) {
-                delay(VOLUME_EVERY_MS)
-                val v = volume ?: break
-                volume = null
-                ask(LinkCmd.Volume(v))
-            }
-        }
-    }
+    fun volume(value: Float) = volumes.ask(LinkCmd.Volume(value))
+
+    /** Sets the speed and effects [cmd] names, as sparingly as the volume. */
+    fun effects(cmd: LinkCmd.Effects) = effects.ask(cmd)
 
     /** What it plays can't come here ([LinkIn.Come]). */
     fun stay() {
@@ -144,7 +158,7 @@ internal class LinkRemote(
         when (m) {
             is LinkIn.State -> {
                 val before = view.playing
-                val after = before?.hear(m.state, at) ?: LinkView(m.state, at = at)
+                val after = effects.withNext(volumes.withNext(before?.hear(m.state, at) ?: LinkView(m.state, at = at)))
                 view = view.copy(playing = after, jumps = view.jumps + if (before != null && jumped(before, after, at)) 1 else 0)
                 askQueue()
             }
@@ -204,6 +218,6 @@ internal class LinkRemote(
 
         /** Off by more than this, the position was moved: less is the network's doing. */
         private const val JUMP_MS = 1_000L
-        private const val VOLUME_EVERY_MS = 80L
+        private const val DRAG_EVERY_MS = 80L
     }
 }

@@ -42,11 +42,11 @@ class YtmServices private constructor(context: Context) {
     val api: InnerTube = InnerTube(http, FileCache { File(context.filesDir, "ytmapi.json") })
 
     /** The player script's current version, solved with in QuickJS: for the signed-in clients whose URLs need it. */
-    val scripts: PlayerScript = PlayerScript(http, QuickJsSolver(context))
-    val resolver: StreamResolver = StreamResolver(api, scripts = scripts, log = { android.util.Log.i("aeri", it) })
+    val scripts: PlayerScript = PlayerScript(http, QuickJsSolver(context, log = { AppLog.i("aeri", it) }), log = { AppLog.i("aeri", it) })
+    val resolver: StreamResolver = StreamResolver(api, scripts = scripts, log = { AppLog.i("aeri", it) })
 
     /** Where songs' audio is looked for before YouTube. Nowhere, until something adds itself. */
-    internal val audio: AudioProviders = AudioProviders(log = { android.util.Log.w("aeri", it) })
+    internal val audio: AudioProviders = AudioProviders(log = { AppLog.w("aeri", it) })
     val queueSettings: QueueSettings = QueueSettings(context)
     val playbackPrefs: PlaybackPrefs = PlaybackPrefs(context)
     val notificationPrefs: NotificationPrefs by lazy { NotificationPrefs(context) }
@@ -91,6 +91,9 @@ class YtmServices private constructor(context: Context) {
 
     /** Songs downloaded for offline play. */
     val offline: Offline = Offline(context, this)
+
+    /** Copies of them as files, in a folder of the listener's. */
+    val downloadFiles: DownloadFiles = DownloadFiles(context, this)
 
     /** The listener's library, when the app gave one ([libraryOf]). */
     val library: AppLibrary? by lazy { libraryOf?.invoke(context) }
@@ -223,7 +226,7 @@ class YtmServices private constructor(context: Context) {
     @Volatile var onJamChanged: (() -> Unit)? = null
 
     /** Listen together: the room this phone is in, if any. */
-    val jam: JamSession = JamSession(http, { playbackPrefs.hideExplicit.value }, { onJamChanged?.invoke() }, { queueSettings.source.value = null }, { casting.active })
+    val jam: JamSession = JamSession(http, { playbackPrefs.hideExplicit.value }, { onJamChanged?.invoke() }, { queueSettings.source.value = null; queueSettings.pickedUp = false }, { casting.active })
 
     /** Playing on speakers and TVs. */
     val casting: Casting by lazy { Casting(context, this) }
@@ -236,7 +239,8 @@ class YtmServices private constructor(context: Context) {
 
     init {
         watchNetwork(context)
-        val l = context.resources.configuration.locales[0]
+        // The phone's, also where the app has a language of its own.
+        val l = phoneLocale(context)
         api.locale = YtLocale.fromSystem(l.language, l.country, l.script)
         // Before the account is read: that may already ask whether it has Premium.
         resolver.premiumByHand = { playbackPrefs.musicPremium.value }

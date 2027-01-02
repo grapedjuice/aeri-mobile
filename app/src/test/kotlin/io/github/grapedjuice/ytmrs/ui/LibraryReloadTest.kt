@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import io.github.grapedjuice.ytmrs.innertube.ApiError
 import io.github.grapedjuice.ytmrs.innertube.Card
+import io.github.grapedjuice.ytmrs.innertube.HistoryShelf
 import io.github.grapedjuice.ytmrs.innertube.InnerTube
 import io.github.grapedjuice.ytmrs.innertube.NotSignedIn
 import io.github.grapedjuice.ytmrs.innertube.OtherAccount
@@ -15,9 +16,11 @@ import io.github.grapedjuice.ytmrs.innertube.Uploads
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -330,6 +333,105 @@ class LibraryReloadTest {
         assertEquals(listOf("one-second-upload"), ids(uploads))
     }
 
+    // ------------------------------------------------------------------ the history again
+
+    /** A list that tells itself apart from the server's, which has no history. */
+    private val played: Load<List<HistoryShelf>> = Load.Ready(listOf(HistoryShelf("Earlier", listOf(Track("old", "Old")))))
+
+    private val none: Load<List<HistoryShelf>> = Load.Ready(emptyList())
+
+    private fun showPlayed() = flow<RemoteLibrary>(library, "_remote").update { it.copy(history = played) }
+
+    @Test
+    fun theHistoryIsReplacedOnceTheNewOneIsThereAndAskedForOnce() {
+        openLoaded()
+        showPlayed()
+        server.hold("history/one")
+        library.refreshHistory()
+        until("The history was not asked for") { server.times("history/one") == 2 }
+        library.refreshHistory()
+        assertEquals(played, remote.history)
+        server.release("history/one")
+        loaded("historyJob")
+        assertEquals(none, remote.history)
+        assertEquals(2, server.times("history/one"))
+        // The rest of the library is not asked for.
+        for (part in listOf("liked", "playlists", "albums", "artists")) assertEquals(part, 1, server.times("$part/one"))
+    }
+
+    @Test
+    fun aHistoryThatCannotBeReadAgainStays() {
+        openLoaded()
+        showPlayed()
+        server.refused += "history"
+        library.refreshHistory()
+        loaded("historyJob")
+        assertEquals(played, remote.history)
+    }
+
+    @Test
+    fun aHistoryThatIsNotThereShowsTheLoadingAndHowItWent() {
+        server.refused += "history"
+        openLoaded()
+        assertTrue(remote.history is Load.Failed)
+
+        server.hold("history/one")
+        library.refreshHistory()
+        assertEquals(Load.Loading, remote.history)
+        server.release("history/one")
+        loaded("historyJob")
+        assertTrue(remote.history is Load.Failed)
+
+        // A retry of the library meanwhile waits for the one on its way.
+        server.refused.clear()
+        server.hold("history/one")
+        library.refreshHistory()
+        until("The history was not asked for") { server.times("history/one") == 3 }
+        library.loadRemote()
+        server.release("history/one")
+        loaded("historyJob", "remoteJob")
+        assertEquals(none, remote.history)
+        assertEquals(3, server.times("history/one"))
+    }
+
+    @Test
+    fun theHistoryIsNotAskedForTwiceDuringTheFirstLoad() {
+        server.hold("history/one")
+        open()
+        until("The history was not asked for") { server.times("history/one") == 1 }
+        library.refreshHistory()
+        assertNull(job("historyJob"))
+        server.release("history/one")
+        loaded("remoteJob")
+        assertEquals(1, server.times("history/one"))
+    }
+
+    /** Asks for the history again and holds the answer back while [meanwhile] changes who is signed in. */
+    private fun lateHistory(meanwhile: () -> Unit) {
+        openLoaded()
+        server.hold("history/one")
+        library.refreshHistory()
+        until("The history was not asked for") { server.times("history/one") == 2 }
+        val late = job("historyJob")!!
+        meanwhile()
+        showPlayed()
+        server.release("history/one")
+        ended(listOf(late))
+        assertEquals(played, remote.history)
+    }
+
+    @Test
+    fun aHistoryThatComesAfterAnotherChannelIsDropped() = lateHistory {
+        switchChannel()
+        loaded("remoteJob")
+    }
+
+    @Test
+    fun aHistoryThatComesAfterSigningOutIsDropped() = lateHistory {
+        model.account.signOut()
+        until("The library was not cleared") { remote == RemoteLibrary() }
+    }
+
     // ------------------------------------------------------------------ deleting uploads
 
     /** Deletes [songs], which are what Library › Uploads lists and are on the phone too, and waits for the answer: how many went. [meanwhile] runs once the second is asked for. */
@@ -582,6 +684,79 @@ class LibraryReloadTest {
         assertEquals(listOf("two first album"), titles(remote.albums))
     }
 
+    /** Picks Ukrainian for what YouTube Music answers with; its answers are other ones from now on. */
+    private fun switchLanguage() {
+        server.edition = "second"
+        model.contentPrefs.setLanguage("uk")
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun anotherLanguageLoadsTheListsAgainAndKeepsTheLikesAndUploads() {
+        openLoaded()
+        loadPodcasts()
+        loadUploads()
+
+        server.hold("liked/one", "playlists/one", "albums/one", "artists/one", "history/one")
+        switchLanguage()
+        assertEquals("nothing in the old language stays", RemoteLibrary(), remote)
+        assertEquals(setOf("one-first-liked"), likes.onAccount.value)
+        assertEquals(listOf("one-first-liked"), keptLiked())
+        assertEquals(listOf("one-first-upload"), ids(uploads))
+
+        server.releaseAll()
+        loaded("remoteJob")
+        loadPodcasts()
+        assertEquals(listOf("one second playlist"), titles(remote.playlists))
+        assertEquals(listOf("one second album"), titles(remote.albums))
+        assertEquals(listOf("one second show"), titles(remote.podcasts))
+        assertEquals(listOf("one-second-liked"), ids(remote.liked))
+        assertEquals(1, server.times("uploads/one"))
+    }
+
+    @Test
+    fun aLateQuietReloadInTheOldLanguageIsNotShown() {
+        openLoaded()
+        server.hold("playlists/one", "albums/one")
+        val reloads = started(scopeOf(model)) {
+            library.reloadPlaylists()
+            library.reloadAlbums()
+        }
+        until("Not asked for") { server.times("playlists/one") == 2 && server.times("albums/one") == 2 }
+        // Lets those two wait on, and the ones after them through.
+        val old = server.take("playlists/one", "albums/one")
+
+        switchLanguage()
+        loaded("remoteJob")
+        flow<RemoteLibrary>(library, "_remote").value = remote.copy(playlists = Load.Ready(kept), albums = Load.Ready(kept))
+        old.forEach { it.countDown() }
+        ended(reloads)
+        assertEquals(listOf("Kept"), titles(remote.playlists))
+        assertEquals(listOf("Kept"), titles(remote.albums))
+    }
+
+    @Test
+    fun theLibraryWaitsForThePickedLanguage() {
+        open(signedIn = false)
+        val read = CompletableDeferred<Unit>()
+        field(model.contentPrefs, "loaded").set(model.contentPrefs, read)
+        model.services.api.account = Session(cookie = "SAPISID=made-up")
+        flow<Int>(model.services, "_accountFound").value++
+        until("The library was not asked for") { job("remoteJob") != null }
+        assertEquals(0, server.times("playlists/one"))
+        read.complete(Unit)
+        loaded("remoteJob")
+        assertEquals(1, server.times("playlists/one"))
+    }
+
+    @Test
+    fun anotherLanguageAsksForNoLibrarySignedOut() {
+        open(signedIn = false)
+        switchLanguage()
+        assertNull(job("remoteJob"))
+        assertEquals(emptyList<String>(), server.asked.toList())
+    }
+
     // ------------------------------------------------------------------ liked songs
 
     @Test
@@ -745,6 +920,50 @@ class LibraryReloadTest {
         assertEquals(setOf("two-first-liked"), likes.onAccount.value)
     }
 
+    // ------------------------------------------------------------------ a playlist's page
+
+    private fun songsOf(page: PagedSource<*, Track>) = (page.state.value as? Load.Ready)?.value?.items?.map { it.id }
+
+    /** A check of the playlists kept downloaded found new songs, or one was added from its own page. */
+    @Test
+    fun aPlaylistOnScreenLoadsAgainInPlace() {
+        openLoaded()
+        server.songs = listOf("a", "b", "c")
+        val page = model.pages.playlist("PLroad")
+        val screen = CoroutineScope(Dispatchers.Unconfined)
+        screen.launch { page.state.collect {} }
+        until("The playlist did not load") { songsOf(page) == listOf("a", "b", "c") }
+
+        server.songs = listOf("a", "b", "c", "d")
+        server.hold("road/one")
+        val again = started(scopeOf(model)) { model.editor.refresh("PLroad") }
+        until("It was not asked for again") { server.times("road/one") == 2 }
+        assertEquals("It went off the screen", listOf("a", "b", "c"), songsOf(page))
+        // Taken out meanwhile, with an answer on its way that still has it.
+        val removal = started(scopeOf(model)) { model.editor.remove("PLroad", Track("a", "A")) {} }
+        assertEquals(listOf("b", "c"), songsOf(page))
+        server.release("road/one")
+        ended(again + removal)
+        assertEquals(listOf("b", "c", "d"), songsOf(page))
+        assertEquals("The removal was not sent", 1, server.times("edit/one"))
+
+        // The page still is the one that edits go to.
+        ended(started(scopeOf(model)) { model.editor.remove("PLroad", Track("d", "D")) {} })
+        assertEquals(listOf("b", "c"), songsOf(page))
+        assertEquals(2, server.times("edit/one"))
+
+        server.refused += "road"
+        ended(started(scopeOf(model)) { model.editor.refresh("PLroad") })
+        assertEquals("A failed try took the list away", listOf("b", "c"), songsOf(page))
+
+        // Closed, it loads when it is next opened.
+        screen.cancel()
+        val asked = server.times("road/one")
+        model.editor.refresh("PLroad")
+        assertEquals(asked, server.times("road/one"))
+        assertTrue(model.pages.playlist("PLroad") !== page)
+    }
+
     @Test
     fun aSavedSessionReadLateKeepsTheLikedIds() {
         open(signedIn = false)
@@ -860,6 +1079,7 @@ internal class MadeUpServer : Interceptor {
     @Volatile var offline = false
     @Volatile var extraPages = 0
     @Volatile var edition = "first"
+    @Volatile var songs = emptyList<String>()
 
     private val gates = ConcurrentHashMap<String, CountDownLatch>()
 
@@ -877,6 +1097,9 @@ internal class MadeUpServer : Interceptor {
     fun release(vararg keys: String) {
         for (k in keys) gates.remove(k)?.countDown()
     }
+
+    /** The gates of [keys], for the test to open: what is asked for from now on goes through. */
+    fun take(vararg keys: String): List<CountDownLatch> = keys.mapNotNull { gates.remove(it) }
 
     fun releaseAll() = release(*gates.keys.toTypedArray())
 
@@ -916,12 +1139,14 @@ internal class MadeUpServer : Interceptor {
     private fun part(path: String, body: String): String? = when {
         path.endsWith("/next") && "one-first-liked" in body -> "lookup"
         path.endsWith("/like/dislike") -> "dislike"
+        path.endsWith("/edit_playlist") -> "edit"
         path.endsWith("/like/like") || path.endsWith("/like/removelike") -> "like"
         path.endsWith("/delete_privately_owned_entity") -> "delete " + body.substringAfter("\"entityId\":\"").substringBefore('"')
         !path.endsWith("/browse") -> null
         "4qmFsgIrEhdGRW11c2ljX2xpa2VkX3BsYXlsaXN0cx" in body -> "playlists"
         "4qmFsgIoEhRGRW11c2ljX2xpa2VkX2FsYnVtcx" in body -> "albums"
         "\"VLLM\"" in body -> "liked"
+        "\"VLPLroad\"" in body -> "road"
         "liked-more" in body -> "more"
         "\"FEmusic_library_corpus_artists\"" in body -> "artists"
         "\"FEmusic_history\"" in body -> "history"
@@ -937,6 +1162,9 @@ internal class MadeUpServer : Interceptor {
         return when (part) {
             "lookup" -> """{"playerOverlays":{"playerOverlayRenderer":{"actions":[{"likeButtonRenderer":{"target":{"videoId":"one-first-liked"},"likeStatus":"INDIFFERENT"}}]}}}"""
             "more" -> """{"continuationContents":{"musicPlaylistShelfContinuation":{"contents":[${row("$id-liked")},${row("$id-last")}]}}}"""
+            "road" -> """{"contents":{"twoColumnBrowseResultsRenderer":{""" +
+                tabs("""{"musicResponsiveHeaderRenderer":{"title":${runs("Road trip")}}}""") +
+                ""","secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"contents":[${songs.joinToString(",", transform = ::row)}]}}]}}}}}"""
             "liked" -> """{"contents":{"twoColumnBrowseResultsRenderer":{""" +
                 tabs("""{"musicResponsiveHeaderRenderer":{"title":${runs("Liked Music")}}}""") +
                 ""","secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"contents":[${row("$id-liked")}]$next}}]}}}}}"""

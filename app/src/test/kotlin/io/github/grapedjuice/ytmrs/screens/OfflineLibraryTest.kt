@@ -439,7 +439,7 @@ class OfflineLibraryTest : OfflineScreens() {
         keep(Track("Attic Tape", "Attic Tape", thumbs = art("attic"), uploadEntity = "made-up-entity"))
         uploads()
         selectAll()
-        screen.onNodeWithContentDescription("Download").assertExists()
+        screen.onNodeWithContentDescription("Save as files").assertExists()
         screen.onNodeWithContentDescription("Remove").assertDoesNotExist()
     }
 

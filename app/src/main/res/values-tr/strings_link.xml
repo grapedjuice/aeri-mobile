@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aeri on the computers this phone is paired with. -->
+<resources>
+    <!-- In the "Play on" sheet: the paired computers, and what each plays. -->
+    <string name="link_computers">Bilgisayarlar</string>
+    <string name="link_connecting">Bağlanıyor</string>
+    <string name="link_off">Bağlı değil</string>
+    <!-- A song and who it is by, or who it is by and the computer it plays on. -->
+    <string name="link_song">%1$s · %2$s</string>
+    <string name="link_paused">Duraklatıldı: %1$s</string>
+    <string name="play_here">Burada çal</string>
+    <string name="link_leave">Orada çalmaya bırak</string>
+    <!-- Plays the song that is paused on the phone on the computer. -->
+    <string name="link_send">“%1$s” şarkısını orada çal</string>
+    <string name="link_volume_label">%1$s cihazında ses</string>
+    <!-- After a volume key: the computer, and how loud it is now. -->
+    <string name="link_volume">%1$s cihazında ses %%%2$d</string>
+    <!-- In Now Playing, the mini player and Up next while a computer's player is shown. -->
+    <string name="playing_on">Şurada çalınıyor</string>
+    <string name="playing_on_name">%1$s cihazında çalınıyor</string>
+    <string name="link_nothing_on">%1$s cihazında hiçbir şey çalmıyor</string>
+    <string name="link_reconnecting">%1$s cihazına yeniden bağlanılıyor…</string>
+    <string name="link_coming_up">Sırada</string>
+    <string name="link_unreachable">%1$s cihazına ulaşılamıyor. Kapalı olabilir, başka bir ağda olabilir veya güvenlik duvarı engelliyor olabilir.</string>
+    <!-- After link_unreachable: a VPN is on, and the addresses that were tried. -->
+    <string name="link_vpn">Bu telefondaki VPN engel oluyor olabilir.</string>
+    <string name="link_tried">%1$s denendi.</string>
+    <string name="link_unpaired">%1$s artık bu telefonu tanımıyor. Tekrar eşleştirilsin mi?</string>
+    <string name="link_not_there">%1$s cihazında çalınamadı. Hâlâ burada çalıyor.</string>
+    <string name="link_not_here">Burada çalınamadı. Hâlâ %1$s cihazında çalıyor.</string>
+    <string name="link_not_played">%1$s cihazında bu çalınamadı.</string>
+    <string name="link_in_jam">%1$s bir Jam oturumunda.</string>
+    <string name="link_lost">%1$s cihazıyla bağlantı kesildi. Bu telefona dönüldü.</string>
+    <!-- Audio sources that came from a computer: how many, and its name. -->
+    <plurals name="link_sources_added">
+        <item quantity="one">%2$s cihazından %1$d kaynak eklendi. Açık, ama indirmeler için kullanılmıyor.</item>
+        <item quantity="other">%2$s cihazından %1$d kaynak eklendi. Açık, ama indirmeler için kullanılmıyor.</item>
+    </plurals>
+    <!-- Settings › Computer: the row and its page. -->
+    <string name="link_page">Bilgisayar</string>
+    <!-- What the search in Settings calls the switch "Same settings as (computer)". -->
+    <string name="find_share_settings">Bilgisayar ile aynı ayarlar</string>
+    <!-- What the search in Settings calls the switch "Share my sources with (computer)". -->
+    <string name="find_share_sources">Kaynaklarımı bir bilgisayarla paylaş</string>
+    <!-- What the search in Settings calls the switch "Share my listening history with (computer)". -->
+    <string name="find_share_plays">Dinleme geçmişimi bir bilgisayarla paylaş</string>
+    <string name="link_row">Bilgisayarınızdaki Aeri\'yi kontrol edin ve ikisini senkronize tutun</string>
+    <string name="link_page_note">Bilgisayarınızdaki Aeri\'yi kontrol edin, müzikleri aralarında taşıyın ve senkronize tutun. İkisi de aynı ağda olmalı.</string>
+    <string name="link_connected">Bağlandı</string>
+    <string name="link_try_again">Tekrar dene</string>
+    <string name="link_in_sync">Senkronize</string>
+    <!-- What is in sync, in one line with commas between: lowercase. -->
+    <string name="link_kind_sound">ekolayzer ve ses dengeleme</string>
+    <string name="link_kind_hidden">gizli şarkılar ve sanatçılar</string>
+    <string name="link_kind_sources">kaynaklar</string>
+    <string name="link_kind_plays">dinleme geçmişi</string>
+    <string name="link_kind_settings">oynatma ve liste ayarları</string>
+    <string name="link_sync_now">Şimdi eşitle</string>
+    <string name="link_synced">%1$s cihazıyla eşitlenen her şey incelendi</string>
+    <string name="link_syncs_note">Ekolayzer, ses dengeleme ve gizli şarkılar ile sanatçılar, ikisi bağlıyken aynı tutulur: son değişiklik geçerli olur. Dinleme geçmişi de, burada ve bilgisayarda paylaşım açıldığında öyledir.</string>
+    <string name="link_share_settings">%1$s cihazıyla aynı ayarlar</string>
+    <string name="link_share_settings_detail">Otomatik oynatma, arasız oynatma, çapraz geçiş, sessizlikleri atlama, açık içerikli şarkıları gizleme ve benzerleri: birinde birini değiştirirseniz diğerinde de değişir. Bunu açan bilgisayarlar bunları bu telefon üzerinden paylaşır.</string>
+    <string name="link_share_settings_off">Açarsanız, bu telefon %1$s cihazının ayarlarını alır.</string>
+    <string name="link_share_settings_there">%1$s cihazındaki Aeri bu özellik için çok eski: güncelleyin.</string>
+    <string name="link_share_sources">Kaynaklarımı %1$s cihazıyla paylaş</string>
+    <string name="link_share_sources_detail">Kaynaklarınızın adreslerini, içerdikleri anahtarlarla birlikte, şifreli bağlantı üzerinden %1$s cihazına gönderir.</string>
+    <string name="link_share_sources_off">Burada ve %1$s cihazında açana kadar kapalı kalır, çünkü adresi olan herkes o kaynağı kullanabilir.</string>
+    <string name="link_share_sources_there">%1$s cihazındaki Aeri\'de de açın.</string>
+    <string name="link_share_plays">Dinleme geçmişimi %1$s cihazıyla paylaş</string>
+    <string name="link_share_plays_detail">Geçmişinizdeki çalmaları şifreli bağlantı üzerinden %1$s cihazına gönderir ve oradakileri alır.</string>
+    <string name="link_share_plays_off">Burada ve %1$s cihazında açana kadar kapalı kalır, çünkü birleştirilmiş bir geçmişi tekrar ayırmak zordur.</string>
+    <string name="link_share_plays_there">%1$s cihazındaki Aeri\'de de açın.</string>
+    <string name="link_share_plays_keep_off">Dinleme geçmişini tut kapalı, bu yüzden buraya hiçbir şey kaydedilmez ve hiçbir şey gelmez.</string>
+    <plurals name="link_share_sources_left_out">
+        <item quantity="one">%1$d kaynak (bu telefonun kendisindekiler) dışarıda bırakıldı.</item>
+        <item quantity="other">%1$d kaynak (bu telefonun kendisindekiler) dışarıda bırakıldı.</item>
+    </plurals>
+    <string name="link_forget">Unut</string>
+    <string name="link_not_forgotten">%1$s cihazı kalıcı olarak unutulamadı, bu yüzden Aeri bir sonraki açılışta tekrar gelecek.</string>
+    <string name="link_forget_ask">%1$s cihazını unutmak istiyor musunuz?</string>
+    <string name="link_forget_body">Bu telefon, tekrar eşleştirene kadar %1$s cihazına bağlanmayacak. Eşitleşen veriler her ikisinde de kalır. Telefonu bilgisayarın listesinden kaldırmak için orada da Unut\'u seçin.</string>
+    <!-- Pairing with a computer. -->
+    <string name="link_pair">Bilgisayar eşleştir</string>
+    <string name="link_pair_do">Eşleştir</string>
+    <string name="link_pairing">Eşleştiriliyor</string>
+    <string name="link_allow_detail">Aeri, ağınızdaki bilgisayarınızı arar. Android buna izin vermenizi ister.</string>
+    <string name="link_looking">Bilgisayarlar aranıyor</string>
+    <string name="link_none_found">Bilgisayar bulunamadı. Bilgisayarınızdaki Aeri\'de Ayarlar › Bağlantılar › Telefonunuzdaki Aeri seçeneğini açın. Misafir ağları genellikle cihazları birbirinden ayırır.</string>
+    <string name="link_no_other_found">Başka bilgisayar bulunamadı.</string>
+    <string name="link_address">Veya adresini yazın</string>
+    <string name="link_address_wrong">Bu bir adres değil. 192.168.1.20 gibi görünür.</string>
+    <string name="link_pair_with">%1$s cihazıyla eşleştir</string>
+    <string name="link_type_code">%1$s cihazında gösterilen kodu yazın. Kod almak için orada Ayarlar › Bağlantılar bölümünden Kodu göster seçeneğini kullanın.</string>
+    <string name="link_type_code_there">Bilgisayarın gösterdiği kodu yazın. Kod almak için orada Ayarlar › Bağlantılar bölümünden Kodu göster seçeneğini kullanın.</string>
+    <string name="link_code">Kod</string>
+    <string name="link_paired">%1$s cihazıyla eşleştirildi.</string>
+    <string name="link_wrong_code">Bu kod değil.</string>
+    <string name="link_no_code">%1$s cihazı kod göstermiyor ya da kodun süresi dolmuş. Orada Kodu göster seçeneğini kullanın.</string>
+    <string name="link_tries">Çok fazla deneme. %1$s cihazında yeni bir kod alın.</string>
+    <string name="link_busy">%1$s cihazında şu anda çok fazla bağlantı var. Biraz sonra tekrar deneyin.</string>
+    <string name="link_not_saved">Bu telefon üzerinde kaydedilemedi. Tekrar deneyin.</string>
+    <string name="link_not_paired">%1$s cihazıyla eşleştirilemedi. Tekrar deneyin.</string>
+    <string name="link_no_jam">Birlikte dinle için müzik bu telefonda çalmalı. Bilgisayarda çalmak için oturumdan ayrılın.</string>
+</resources>

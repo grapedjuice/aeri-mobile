@@ -260,6 +260,13 @@
     <string name="sign_in">Sign in</string>
     <string name="sign_in_title">Sign in to YouTube Music</string>
     <string name="sign_in_loading">Loading…</string>
+    <string name="sign_in_page_closed">The sign-in page closed unexpectedly. Try again to open a new page.</string>
+    <string name="sign_in_checking">Checking your account…</string>
+    <string name="sign_in_finish">Finish sign-in</string>
+    <string name="sign_in_continue">Complete the Google prompts first. Aeri can check your account when YouTube Music opens here.</string>
+    <string name="sign_in_missing_session">YouTube Music opened, but no sign-in session was available. Check that your profile appears on the page, then try again.</string>
+    <string name="sign_in_redirected">YouTube redirected the account check. Complete any prompts on the page, then try again.</string>
+    <string name="sign_in_retry">Aeri could not confirm your account. Make sure you are signed in to YouTube Music, then try again here.</string>
     <string name="sign_in_with_google">Sign in with Google</string>
     <string name="sign_in_phone_account">Use an account on this phone</string>
     <string name="sign_in_phone_account_detail">Pick it from the list, and its address is filled in on Google\'s page.</string>
@@ -329,6 +336,12 @@
     <string name="content_country">Country</string>
     <string name="phone_default">Phone\'s</string>
     <string name="region_note">What YouTube Music shows: its words, charts and suggestions. The app\'s own words follow the phone.</string>
+    <!-- In place of region_note when the App language row is there too. -->
+    <string name="region_note_app_language">App language changes the app\'s own words. Language and Country change what YouTube Music shows: its words, charts and suggestions.</string>
+    <!-- The language of the app's own menus and buttons, not of the music or of what YouTube Music shows. -->
+    <string name="app_language">App language</string>
+    <!-- Under a language in the App language list: how much of the app is in it. -->
+    <string name="app_language_percent">%1$d%% translated</string>
     <string name="lyrics_text_size">Text size</string>
     <string name="lyrics_text_size_detail">Also in Lyrics options, on the Lyrics screen.</string>
     <string name="word_sync">Word sync</string>
@@ -365,6 +378,13 @@
     <string name="license_text_failed">This text couldn\'t be read.</string>
     <string name="source_code">Source code</string>
     <string name="about_note">Aeri is free software, made by its contributors. It isn\'t made by or connected to Google or YouTube.</string>
+    <string name="log_group">Logs</string>
+    <string name="logs_share">Share logs</string>
+    <string name="logs_share_detail">To send with a bug report. Shows which songs played, never your sign-in</string>
+    <string name="logs_save">Save logs</string>
+    <string name="logs_save_detail">As a file, to attach to a GitHub issue</string>
+    <string name="toast_logs_saved">Logs saved</string>
+    <string name="toast_logs_failed">Couldn\'t make the log file</string>
     <string name="counting_downloads">Counting downloads…</string>
     <plurals name="downloads_and_counting">
         <item quantity="one">%1$s download and counting</item>
@@ -405,6 +425,11 @@
     <string name="downloaded">Downloaded</string>
     <string name="downloading_n_of_m">Downloading %1$d of %2$d</string>
     <string name="all_downloaded">All songs are on this phone</string>
+    <string name="keep_downloaded">Keep downloaded</string>
+    <string name="stop_keeping_downloaded">Stop keeping downloaded</string>
+    <string name="toast_playlist_kept">Kept downloaded: songs added to this playlist are downloaded too</string>
+    <string name="toast_playlist_not_kept">Songs added from now on aren\'t downloaded. The ones here stay</string>
+    <string name="kept_many_joined_body">These songs are new in %1$s, which is kept downloaded. They take about %2$s on this phone. If you cancel, they aren\'t asked about again.</string>
     <string name="remove_downloads">Remove downloads</string>
     <string name="remove_downloads_title">Remove downloads?</string>
     <string name="remove_downloads_body">The songs of “%1$s” are taken off this phone. They still play online.</string>
@@ -427,6 +452,22 @@
     </plurals>
     <string name="toast_download_removed">Download removed</string>
     <string name="toast_download_canceled">Download canceled</string>
+    <string name="save_as_file">Save as file</string>
+    <string name="save_as_files">Save as files</string>
+    <!-- Save as files, with only songs picked that are still downloading or failed -->
+    <string name="toast_no_files">These songs aren\'t downloaded yet</string>
+    <plurals name="toast_saving_files">
+        <item quantity="one">Saving %d song as a file</item>
+        <item quantity="other">Saving %d songs as files</item>
+    </plurals>
+    <plurals name="toast_files_saved">
+        <item quantity="one">%d song saved as a file</item>
+        <item quantity="other">%d songs saved as files</item>
+    </plurals>
+    <plurals name="toast_files_failed">
+        <item quantity="one">Couldn\'t save %d song in the folder</item>
+        <item quantity="other">Couldn\'t save %d songs in the folder</item>
+    </plurals>
     <string name="cancel_download">Cancel download</string>
     <string name="no_downloads">Songs you download play without a connection.</string>
     <string name="offline_notice">Can\'t reach YouTube Music. Songs on this phone still play.</string>
@@ -444,7 +485,7 @@
     <string name="download_format_detail">AAC plays everywhere. Opus sounds a little better for its size; songs without it come as AAC.</string>
     <string name="format_aac">AAC</string>
     <string name="format_opus">Opus</string>
-    <string name="downloads_note">Downloads stay in the app and play without a connection, signed in or not. They are removed if you uninstall the app.</string>
+    <string name="downloads_note">Downloads stay in the app and play without a connection, signed in or not. They are removed if you uninstall the app; songs saved as files stay.</string>
     <!-- Listen together (a jam). -->
     <string name="jam">Jam</string>
     <string name="nav_listen_together">Listen together</string>
@@ -538,6 +579,12 @@
     <string name="smart_downloads_detail">Keeps the songs you play most on this phone, picked from your listening history. As you open the app, new ones are downloaded and the ones you play less are removed. On Wi-Fi only. Songs you download yourself always stay.</string>
     <string name="smart_downloads_count">Songs to keep</string>
     <string name="smart_downloads_count_detail">About 4 MB a song. Your own downloads don\'t count.</string>
+    <string name="download_files">Save downloads as files</string>
+    <string name="download_files_detail">Songs you download from now on are also saved in a folder you choose, for other apps to play. That takes up twice the space, and the files stay when you remove a download. AAC works best: Opus files have no title or cover in them, and many music apps don\'t list them. Smart downloads aren\'t saved.</string>
+    <string name="download_files_folder">Folder for files</string>
+    <string name="download_files_status">New downloads are saved here.</string>
+    <string name="download_files_by_hand">Songs you save as files go here.</string>
+    <string name="download_files_failed">The last song couldn\'t be saved here. Check that the folder is still there and there is room.</string>
     <string name="smart_downloads_off_title">Delete the songs too?</string>
     <plurals name="smart_downloads_off_body">
         <item quantity="one">Smart downloads will be turned off. It downloaded %d song, which you can keep.</item>

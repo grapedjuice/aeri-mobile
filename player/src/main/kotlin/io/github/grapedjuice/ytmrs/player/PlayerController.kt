@@ -291,7 +291,7 @@ class PlayerController(context: Context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w(TAG, "no queue from other devices: ${e.javaClass.simpleName}")
+                AppLog.w(TAG, "no queue from other devices: ${e.javaClass.simpleName}")
                 return@launch
             } ?: return@launch
             // What is up now decides, as the answer may have come late.
@@ -301,11 +301,12 @@ class PlayerController(context: Context) {
             if (!QueueAdopt.adopts(q, prefs.pickUpQueue.value, idle(), hide, prefs.listenedAt, currentId)) return@launch
             val (list, start) = QueuePlan.withoutExplicit(q.tracks, q.index, hide)
             val track = list.getOrNull(start) ?: return@launch
-            android.util.Log.i(TAG, "picking up ${track.id} from another device (${q.tracks.size} in its queue)")
+            AppLog.i(TAG, "picking up ${track.id} from another device (${q.tracks.size} in its queue)")
             services.queueSettings.source.value = null
             services.hidden.playing(list, null)
             QueueStarts.next()
             // Paused at its start, not prepared: nothing loads until Play, as a queue put back at launch.
+            services.queueSettings.pickedUp = true
             c.setMediaItems(list.map { it.toMediaItem() }, start, 0)
             if (c.shuffleModeEnabled) {
                 c.shuffleModeEnabled = false
@@ -330,7 +331,7 @@ class PlayerController(context: Context) {
             withTimeoutOrNull(RESTORE_WAIT_MS) { state.first { it.queueSize > 0 } } ?: return@launch
             val c = controller ?: return@launch
             if (away.on || services.jam.active || c.playWhenReady) return@launch
-            android.util.Log.i(TAG, "resuming last session's song on open")
+            AppLog.i(TAG, "resuming last session's song on open")
             togglePlayPause()
         }
     }
@@ -425,6 +426,7 @@ class PlayerController(context: Context) {
         if (guest) return services.jam.guestPlay(item.toTrack())
         val number = QueueStarts.next()
         val c = controller ?: return
+        services.queueSettings.pickedUp = false
         services.jam.queueReplaced()
         c.setMediaItem(item.withStart(number), startMs.coerceAtLeast(0))
         c.prepare()
@@ -450,13 +452,38 @@ class PlayerController(context: Context) {
             c.play()
             return
         }
-        startRadio(track, startMs)
+        playWithRadio(track, startMs)
     }
 
-    /** Plays [track] now (from [startMs] in it) with its radio after it, in the queue's place (Start radio). */
-    fun startRadio(track: Track, startMs: Long = 0) {
-        if (away.on) return away.play(track, startMs)
+    /** Start radio: [track] plays with its radio after it, in the queue's place. The song playing goes on where it is ([radioInPlace]). */
+    fun startRadio(track: Track) {
+        if (away.on) return away.play(track, 0)
         if (guest) return services.jam.request(io.github.grapedjuice.ytmrs.jam.Cmd.Add(track))
+        if (!radioInPlace(track)) playWithRadio(track, 0)
+    }
+
+    /**
+     * Whether [track] is the song this phone's own player is on, so that its radio can take the
+     * place of the rest of the queue without a break in it. Not an upload, which has no radio.
+     */
+    fun goesOnWithRadio(track: Track): Boolean =
+        !away.on && !guest && !track.uploaded && controller?.currentMediaItem?.goesBy(track.id) == true
+
+    /**
+     * Starts the radio of [track] while it plays on, as the notification's Radio does; paused, it
+     * plays from where it was. False, and nothing is done, when it is not the current song or
+     * there is no network to get a radio with.
+     */
+    fun radioInPlace(track: Track): Boolean {
+        if (!goesOnWithRadio(track) || !services.online.value) return false
+        val c = controller ?: return false
+        c.sendCustomCommand(SessionCommand(SessionActions.RADIO, Bundle.EMPTY), Bundle.EMPTY)
+        c.playOn()
+        return true
+    }
+
+    /** Plays [track] from [startMs] in it, with its radio after it, in the queue's place. */
+    private fun playWithRadio(track: Track, startMs: Long) {
         // An episode has no radio after it: it plays from its show.
         services.queueSettings.source.value = track.show?.let { PlaySource(SourceKind.Playlist, it.name, it.id) } ?: PlaySource(SourceKind.Radio, track.title)
         services.hidden.playing(emptyList(), null)
@@ -498,6 +525,7 @@ class PlayerController(context: Context) {
         val c = controller ?: return
         val (list, start) = QueuePlan.withoutExplicit(tracks, index, services.playbackPrefs.hideExplicit.value)
         if (list.isEmpty()) return
+        services.queueSettings.pickedUp = false
         // Hosting a jam, the songs people queued that have not played yet stay next, after the
         // song that starts; a radio replaces them.
         val queued = if (source?.kind == SourceKind.Radio) emptyList() else services.jam.toCome(c)

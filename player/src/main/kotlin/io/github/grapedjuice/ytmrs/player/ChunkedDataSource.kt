@@ -33,7 +33,9 @@ class FileStream(
     /** Gets a fresh URL for the same file (same size), on a 403. */
     private val refreshUrl: () -> String,
 ) {
-    private var refreshes = 0
+    /** How many fresh URLs were fetched. */
+    @Volatile var refreshes = 0
+        private set
 
     /**
      * A fresh URL, at most [MAX_REFRESHES] times per song; a 403 after that means the
@@ -44,14 +46,20 @@ class FileStream(
     fun refresh(seen: String) {
         if (url != seen) return
         if (refreshes >= MAX_REFRESHES) throw StreamRefused(videoId, source)
+        // Without an address yet, a file kept from before is only now asked for one.
+        val refused = seen.isNotEmpty()
         url = try {
-            refreshUrl().also { refreshes++ }
+            refreshUrl().also {
+                refreshes++
+                if (refused) AppLog.i("aeri", "$videoId ($source): HTTP 403, fresh address $refreshes of $MAX_REFRESHES")
+            }
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             throw InterruptedIOException("interrupted")
         } catch (e: InterruptedIOException) {
             throw e
         } catch (e: Exception) {
+            AppLog.w("aeri", "$videoId ($source): no fresh address after ${if (refused) "HTTP 403" else "a kept part"}: ${e.javaClass.simpleName}: ${e.message}")
             throw SongIOException(videoId, "could not refresh the stream of $videoId", e)
         }
     }
@@ -118,23 +126,36 @@ class ChunkedDataSource(private val http: OkHttpClient, private val stream: File
         if (length == 0) return 0
         if (position >= end) return C.RESULT_END_OF_INPUT
         var attempt = 0
+        var broke = ""
         while (true) {
             try {
                 if (body == null || position >= chunkEnd) openChunk()
                 val want = minOf(length.toLong(), chunkEnd - position).toInt()
                 val n = body!!.read(buffer, offset, want)
                 if (n < 0) throw IOException("short read at $position of ${stream.videoId}")
+                if (attempt > 0) {
+                    AppLog.i("aeri", "${stream.videoId} (${stream.source}): reading goes on at byte $position of ${stream.size} after $attempt failed tries, the last $broke")
+                }
                 position += n
                 bytesTransferred(n)
                 return n
             } catch (e: StreamRefused) {
+                AppLog.w("aeri", "${stream.videoId} (${stream.source}): refused, HTTP 403 at byte $position of ${stream.size} after ${stream.refreshes} fresh addresses")
                 throw e
             } catch (e: InterruptedIOException) {
                 throw e
             } catch (e: IOException) {
                 closeChunk()
                 attempt++
-                if (attempt >= ATTEMPTS) throw e as? SongIOException ?: SongIOException(stream.videoId, "reading ${stream.videoId} failed", e)
+                broke = e.javaClass.simpleName
+                if (attempt >= ATTEMPTS) {
+                    AppLog.w(
+                        "aeri",
+                        "${stream.videoId} (${stream.source}): reading failed at byte $position of ${stream.size} after ${stream.refreshes} fresh addresses: " +
+                            "${e.javaClass.simpleName}: ${e.message}",
+                    )
+                    throw e as? SongIOException ?: SongIOException(stream.videoId, "reading ${stream.videoId} failed", e)
+                }
                 pause(400L * attempt * attempt)
             }
         }

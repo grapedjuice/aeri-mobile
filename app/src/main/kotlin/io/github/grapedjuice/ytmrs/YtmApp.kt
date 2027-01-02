@@ -3,8 +3,10 @@ package io.github.grapedjuice.ytmrs
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.LocaleList
 import androidx.annotation.OptIn
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
@@ -22,10 +24,12 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import io.github.grapedjuice.ytmrs.discord.DiscordRpcService
 import io.github.grapedjuice.ytmrs.innertube.scrobble.LastFm
+import io.github.grapedjuice.ytmrs.player.AppLog
 import io.github.grapedjuice.ytmrs.player.Backups
 import io.github.grapedjuice.ytmrs.player.PlayingNowStore
 import io.github.grapedjuice.ytmrs.player.SafeSettings
 import io.github.grapedjuice.ytmrs.player.YtmServices
+import io.github.grapedjuice.ytmrs.player.renameNotificationChannels
 import io.github.grapedjuice.ytmrs.ui.Likes
 import io.github.grapedjuice.ytmrs.widget.Widgets
 import java.util.concurrent.CancellationException
@@ -35,9 +39,15 @@ import java.util.concurrent.CancellationException
  * without the activity) and the UI share it and its disk cache.
  */
 class YtmApp : Application(), SingletonImageLoader.Factory {
+    /** The languages the channels and widgets were last said in. */
+    private var locales: LocaleList? = null
+
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        locales = resources.configuration.locales
+        // First of all, so that a crash in anything below is in the log.
+        AppLog.start(this)
         // A backup made ready to restore takes its place first, before anything has read what it replaces.
         Backups.finishRestore(this)
         YtmServices.artworkLoader = { context, direct -> CoverBitmapLoader(context, direct) }
@@ -56,6 +66,17 @@ class YtmApp : Application(), SingletonImageLoader.Factory {
         )
         // The backup can have brought another look with it.
         if (Backups.outcome.value != null) Widgets.refresh(this)
+        // Another language while the app was away (the playback channel is only named when made).
+        renameNotificationChannels(this)
+    }
+
+    /** Another language, the phone's or the app's own: what Android keeps for the app is said again. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.locales == locales) return
+        locales = newConfig.locales
+        renameNotificationChannels(this)
+        Widgets.refresh(this)
     }
 
     // Settings are only read through the application, never an activity or service: this covers all of them.

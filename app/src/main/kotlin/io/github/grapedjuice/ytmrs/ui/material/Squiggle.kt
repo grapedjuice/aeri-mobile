@@ -48,9 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.np.SeekWay
@@ -124,6 +122,7 @@ internal fun rememberSquiggle(waving: Boolean, runs: Boolean): Squiggle {
  * A song's progress: a wave as far as it has played ([share], 0 to 1), then a flat [track] with the
  * part that has [loaded] in [more]. The line is [stroke] thick around [y], from [inset] to as far
  * from the other end; with a [thumb] so tall there is an upright one at the place. All in px.
+ * It runs from the left in every language.
  */
 internal fun DrawScope.drawSquiggle(
     wave: Squiggle,
@@ -141,43 +140,40 @@ internal fun DrawScope.drawSquiggle(
     val from = inset + stroke / 2f
     val to = size.width - from
     if (to <= from) return
-    val x = if (thumb > 0f) SeekWay.knob(share, size.width, stroke / 2f, rtl = false).coerceIn(from, to) else from + (to - from) * share
+    val x = if (thumb > 0f) SeekWay.knob(share, size.width, stroke / 2f).coerceIn(from, to) else from + (to - from) * share
     val tall = wave.height * HEIGHT * stroke
     val length = stroke * LENGTH
-    // Drawn from the left, and turned around where the language runs from the right.
-    scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
-        if (x < to) drawLine(track, Offset(x, y), Offset(to, y), stroke, StrokeCap.Round, alpha = alpha)
-        val ready = from + (to - from) * loaded
-        if (ready > x) drawLine(more, Offset(x, y), Offset(ready, y), stroke, StrokeCap.Round, alpha = alpha)
-        if (x > from) {
-            if (tall < 0.05f) {
-                drawLine(played, Offset(from, y), Offset(x, y), stroke, StrokeCap.Round, alpha = alpha)
-            } else {
-                val path = wave.path
-                path.rewind()
-                var at = -wave.phase * length - length / 2f
-                var side = 1f
-                path.moveTo(at, y + tall)
-                while (at < x) {
-                    val next = at + length / 2f
-                    val middle = at + length / 4f
-                    path.cubicTo(middle, y + side * tall, middle, y - side * tall, next, y - side * tall)
-                    side = -side
-                    at = next
-                }
-                // Cut where the line starts, so that its round end is there wherever the wave is.
-                wave.measure.setPath(path, false)
-                val whole = wave.measure.length
-                wave.shown.rewind()
-                wave.measure.getSegment(alongTo(from, whole) { wave.measure.getPosition(it).x }, whole, wave.shown, true)
-                clipRect(0f, y - tall - stroke, x, y + tall + stroke) {
-                    drawPath(wave.shown, played, alpha = alpha, style = Stroke(stroke, cap = StrokeCap.Round))
-                }
+    if (x < to) drawLine(track, Offset(x, y), Offset(to, y), stroke, StrokeCap.Round, alpha = alpha)
+    val ready = from + (to - from) * loaded
+    if (ready > x) drawLine(more, Offset(x, y), Offset(ready, y), stroke, StrokeCap.Round, alpha = alpha)
+    if (x > from) {
+        if (tall < 0.05f) {
+            drawLine(played, Offset(from, y), Offset(x, y), stroke, StrokeCap.Round, alpha = alpha)
+        } else {
+            val path = wave.path
+            path.rewind()
+            var at = -wave.phase * length - length / 2f
+            var side = 1f
+            path.moveTo(at, y + tall)
+            while (at < x) {
+                val next = at + length / 2f
+                val middle = at + length / 4f
+                path.cubicTo(middle, y + side * tall, middle, y - side * tall, next, y - side * tall)
+                side = -side
+                at = next
+            }
+            // Cut where the line starts, so that its round end is there wherever the wave is.
+            wave.measure.setPath(path, false)
+            val whole = wave.measure.length
+            wave.shown.rewind()
+            wave.measure.getSegment(alongTo(from, whole) { wave.measure.getPosition(it).x }, whole, wave.shown, true)
+            clipRect(0f, y - tall - stroke, x, y + tall + stroke) {
+                drawPath(wave.shown, played, alpha = alpha, style = Stroke(stroke, cap = StrokeCap.Round))
             }
         }
-        if (thumb > 0f) {
-            drawRoundRect(played, Offset(x - stroke / 2f, y - thumb / 2f), Size(stroke, thumb), CornerRadius(stroke / 2f), alpha = alpha)
-        }
+    }
+    if (thumb > 0f) {
+        drawRoundRect(played, Offset(x - stroke / 2f, y - thumb / 2f), Size(stroke, thumb), CornerRadius(stroke / 2f), alpha = alpha)
     }
 }
 

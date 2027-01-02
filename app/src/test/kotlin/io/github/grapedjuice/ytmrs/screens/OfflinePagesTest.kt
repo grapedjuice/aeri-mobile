@@ -5,6 +5,15 @@ import androidx.media3.session.MediaController
 import org.robolectric.annotation.Implements
 import org.robolectric.annotation.Implementation
 import org.robolectric.shadow.api.Shadow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
+import io.github.grapedjuice.ytmrs.player.PlayerState
+import io.github.grapedjuice.ytmrs.player.QueueView
+import io.github.grapedjuice.ytmrs.ui.Sheets
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.longClick
@@ -21,9 +30,12 @@ import io.github.grapedjuice.ytmrs.innertube.Card
 import io.github.grapedjuice.ytmrs.innertube.Target
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.player.DownloadedList
+import io.github.grapedjuice.ytmrs.player.Offline
 import io.github.grapedjuice.ytmrs.player.SavedKind
 import io.github.grapedjuice.ytmrs.ui.LocalUi
+import io.github.grapedjuice.ytmrs.ui.Sheet
 import io.github.grapedjuice.ytmrs.ui.Ui
+import io.github.grapedjuice.ytmrs.ui.askJoined
 import io.github.grapedjuice.ytmrs.ui.downloadedOf
 import io.github.grapedjuice.ytmrs.ui.openCardMenu
 import io.github.grapedjuice.ytmrs.ui.playCard
@@ -32,17 +44,21 @@ import io.github.grapedjuice.ytmrs.ui.ArtistScreen
 import io.github.grapedjuice.ytmrs.ui.DownloadsPage
 import io.github.grapedjuice.ytmrs.ui.LikedPage
 import io.github.grapedjuice.ytmrs.ui.Load
+import io.github.grapedjuice.ytmrs.ui.NotesPage
 import io.github.grapedjuice.ytmrs.ui.PlaylistPage
 import io.github.grapedjuice.ytmrs.ui.MadeUpServer
 import io.github.grapedjuice.ytmrs.innertube.InnerTube
 import io.github.grapedjuice.ytmrs.innertube.Session
 import io.github.grapedjuice.ytmrs.ui.RemoteLibrary
 import io.github.grapedjuice.ytmrs.ui.Route
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -344,6 +360,151 @@ class OfflinePagesTest : OfflineScreens() {
         unanswered(source.state)
         assertTrue(there("Slow Ferry"))
         assertEquals(0, downloadButtons())
+    }
+
+    /** Opens the playlist [id], kept downloaded and gone from YouTube Music by now, and stops keeping it from the page's menu. */
+    private fun letGo(id: String, song: String) {
+        app()
+        val lists = services.offline.lists
+        lists.put(DownloadedList(id, SavedKind.Playlist, "Rainy Window", tracks = listOf(song), keep = true))
+        until("It is not kept") { lists.kept(id) != null }
+        val source = model.pages.playlist(id)
+        model.nav.push(Route.Playlist(id))
+        val entry = model.nav.top
+        var ui: Ui? = null
+        show {
+            ui = LocalUi.current
+            PlaylistPage(entry, entry.route as Route.Playlist, model)
+        }
+        unanswered(source.state)
+        // The header is drawn over the rows, which have such a button too.
+        screen.onAllNodesWithContentDescription(string(R.string.more_options)).onLast().performClick()
+        settle()
+        val stop = ui!!.actions!!.actions.single { it.label == string(R.string.stop_keeping_downloaded) }
+        screen.runOnIdle { stop.run() }
+        until("It is still kept") { lists.kept(id) == null }
+        settle()
+    }
+
+    @Test
+    fun manySongsNewInAKeptPlaylistAskOnceNoOtherSheetIsUp() {
+        app()
+        val offline = services.offline
+        offline.lists.put(DownloadedList("PL2", SavedKind.Playlist, "Rainy Window", tracks = listOf("Slow Ferry"), keep = true))
+        until("It is not kept") { offline.lists.kept("PL2") != null }
+        var made: Ui? = null
+        show {
+            made = LocalUi.current
+            LaunchedEffect(Unit) { made!!.askJoined() }
+        }
+        val ui = made!!
+        screen.runOnIdle { ui.openNotes(NotesPage("New", "Text")) }
+        val new = List(Offline.ASK_JOINED) { Track("new$it", "New $it") }
+        screen.runOnIdle { offline.joined("PL2", new) }
+        settle()
+        assertEquals(Sheet.Notes, ui.sheet)
+
+        screen.runOnIdle { ui.closeSheet() }
+        until("It did not ask") { settle(); ui.sheet == Sheet.Confirm }
+        assertEquals("Download 50 songs?", ui.confirm!!.title)
+        assertTrue(ui.confirm!!.body, "Rainy Window" in ui.confirm!!.body)
+        assertNull(offline.index["new0"])
+        // Closed, it is not asked again.
+        screen.runOnIdle { ui.closeSheet() }
+        settle()
+        assertEquals(Sheet.None, ui.sheet)
+        screen.runOnIdle { ui.confirm!!.run() }
+        until("They are not downloaded") { new.all { offline.index[it.id] != null } }
+    }
+
+    @Test
+    fun aSecondPlaylistAsksOnceTheFirstQuestionIsClosed() {
+        app()
+        val offline = services.offline
+        val names = mapOf("PL2" to "Rainy Window", "PL3" to "Night Bus")
+        names.forEach { (id, name) -> offline.lists.put(DownloadedList(id, SavedKind.Playlist, name, tracks = listOf("Slow Ferry"), keep = true)) }
+        until("They are not kept") { names.keys.all { offline.lists.kept(it) != null } }
+        val new = names.keys.associateWith { id -> List(Offline.ASK_JOINED) { Track("$id-$it", "New $it") } }
+        var made: Ui? = null
+        show {
+            made = LocalUi.current
+            // As in the app: the test's own dispatcher tells of the open sheet sooner.
+            LaunchedEffect(Unit) { withContext(Dispatchers.Main) { made!!.askJoined() } }
+        }
+        val ui = made!!
+        screen.runOnIdle { new.forEach(offline::joined) }
+        until("It did not ask") { settle(); ui.sheet == Sheet.Confirm }
+        val first = ui.confirm!!
+        assertTrue(first.body, "Rainy Window" in first.body)
+        settle()
+        assertSame(first, ui.confirm)
+
+        // A yes to the first, and the second is still asked about.
+        screen.runOnIdle {
+            ui.closeSheet()
+            first.run()
+        }
+        until("It did not ask about the second") { settle(); ui.confirm !== first && ui.sheet == Sheet.Confirm }
+        assertTrue(ui.confirm!!.body, "Night Bus" in ui.confirm!!.body)
+        until("The first's are not downloaded") { new.getValue("PL2").all { offline.index[it.id] != null } }
+        assertNull(offline.index["PL3-0"])
+        screen.runOnIdle { ui.confirm!!.run() }
+        until("The second's are not downloaded") { new.getValue("PL3").all { offline.index[it.id] != null } }
+    }
+
+    @Test
+    fun theSecondQuestionComesAllTheWayUpAfterTheFirstIsSwipedDown() {
+        app()
+        val offline = services.offline
+        val names = mapOf("PL2" to "Rainy Window", "PL3" to "Night Bus")
+        names.forEach { (id, name) -> offline.lists.put(DownloadedList(id, SavedKind.Playlist, name, tracks = listOf("Slow Ferry"), keep = true)) }
+        until("They are not kept") { names.keys.all { offline.lists.kept(it) != null } }
+        val new = names.keys.associateWith { id -> List(Offline.ASK_JOINED) { Track("$id-$it", "New $it") } }
+        var made: Ui? = null
+        show {
+            made = LocalUi.current
+            LaunchedEffect(Unit) { withContext(Dispatchers.Main) { made!!.askJoined() } }
+            Sheets(made!!, PlayerState(), QueueView())
+        }
+        val ui = made!!
+        screen.runOnIdle { new.forEach(offline::joined) }
+        fun asked(name: String) {
+            until("It did not ask about $name") {
+                settle()
+                ui.sheet == Sheet.Confirm && name in ui.confirm!!.body
+            }
+            // The sheet comes to rest.
+            settle()
+        }
+        asked("Rainy Window")
+        val button = screen.onNodeWithText(string(R.string.download))
+        button.assertIsDisplayed()
+        val up = button.fetchSemanticsNode().boundsInRoot
+
+        // By its handle, just above the title.
+        val title = screen.onNodeWithText("Download 50 songs?").fetchSemanticsNode().boundsInRoot
+        screen.onRoot().performTouchInput {
+            val handle = Offset(width / 2f, title.top - 13.dp.toPx())
+            swipe(handle, handle + Offset(0f, 200.dp.toPx()), 300)
+        }
+        asked("Night Bus")
+        button.assertIsDisplayed()
+        val now = button.fetchSemanticsNode().boundsInRoot
+        assertEquals("The button is not where the first one's was", up, now)
+    }
+
+    @Test
+    fun aKeptPlaylistCanBeLetGoFromItsDownloads() {
+        letGo("PL2", song = "Slow Ferry")
+        assertTrue(there("Slow Ferry"))
+    }
+
+    @Test
+    fun aKeptPlaylistThatDoesNotLoadCanBeLetGo() {
+        letGo("PLgone", song = "Not on the phone")
+        assertTrue(there(retry))
+        // Nothing is left for a menu.
+        screen.onNodeWithContentDescription(string(R.string.more_options)).assertDoesNotExist()
     }
 
     @Test

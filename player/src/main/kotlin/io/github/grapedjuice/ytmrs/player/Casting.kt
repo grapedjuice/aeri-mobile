@@ -11,7 +11,6 @@ package io.github.grapedjuice.ytmrs.player
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.PowerManager
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.content.edit
 import androidx.media3.common.Player
@@ -219,7 +218,7 @@ class Casting internal constructor(private val context: Context, private val ser
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "could not cast: ${e.javaClass.simpleName}: ${(e as? CastLinkException)?.problem}")
+            AppLog.w(TAG, "could not cast: ${e.javaClass.simpleName}: ${(e as? CastLinkException)?.problem}")
             failed(CastNote.Failed(link.device.name, (e as? CastLinkException)?.problem ?: LinkProblem.UNREACHABLE))
         } finally {
             if (!on) {
@@ -247,6 +246,7 @@ class Casting internal constructor(private val context: Context, private val ser
             startMs = if (ended) 0 else player.currentPosition,
             play = (play ?: player.playWhenReady) && !ended,
             stopsAtEnd = { player.pauseAtEndOfMediaItems },
+            words = { context.castWords(it) },
             onLost = { status -> giveUp(CastEnd.LOST) { CastNote.Lost(it, status.problem ?: LinkProblem.LOST) } },
         )
         cast.prepare()

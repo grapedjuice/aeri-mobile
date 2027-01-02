@@ -34,7 +34,12 @@ data class Session(
     }
 
     /** The account and channel this acts as. */
-    val who: Who get() = Who(user ?: sha1Hex("$sessionIndex ${cookieValue(SESSION_COOKIE)}"), pageId)
+    val who: Who get() = Who(user ?: sha1Hex("$sessionIndex $signingCookie"), pageId)
+
+    private val signingCookie get() = SCHEMES.firstNotNullOfOrNull { (_, name) -> cookieValue(name) }
+
+    /** A possible session. YouTube still has to confirm it before we sign in. */
+    fun hasSigningCookie(): Boolean = signingCookie != null
 
     /** Whether this and [other] can be the same Google account: not when both know theirs, and they differ. */
     internal fun maySignInAs(other: Session): Boolean = user == null || other.user == null || user == other.user
@@ -42,7 +47,7 @@ data class Session(
     /** A cookie's value, or null when the session has no such cookie. */
     fun cookieValue(name: String): String? = cookie.split(';').firstNotNullOfOrNull { kv ->
         val t = kv.trim()
-        if (t.startsWith("$name=")) t.substring(name.length + 1) else null
+        if (t.startsWith("$name=")) t.substring(name.length + 1).takeIf { it.isNotBlank() } else null
     }
 
     /**
@@ -139,9 +144,6 @@ data class Session(
     companion object {
         private val SCHEMES = listOf("SAPISIDHASH" to "SAPISID", "SAPISID1PHASH" to "__Secure-1PAPISID", "SAPISID3PHASH" to "__Secure-3PAPISID")
 
-        /** The cookie only a signed-in session has. */
-        const val SESSION_COOKIE = "SAPISID"
-
         /** The session saved as [text]. Null, which counts as signed out, when it can't be read or sent. */
         fun fromJson(text: String): Session? = runCatching {
             val o = InnerTube.json.parseToJsonElement(text).jsonObject
@@ -159,14 +161,16 @@ data class Session(
          * slot, which channel, and its visitor ID. Null when the page is signed out.
          */
         fun fromPage(cookie: String, html: String): Session? {
-            if (!html.contains("\"USER_SESSION_ID\":\"")) return null
+            if (html.contains("\"LOGGED_IN\":false")) return null
+            val sessionId = between(html, "\"USER_SESSION_ID\":\"", "\"")
             // `datasyncId` is "<page>||<user>" for a brand channel and "<user>||" for the account's own.
-            val datasync = between(html, "\"datasyncId\":\"", "\"")?.let { d ->
+            val datasync = (between(html, "\"datasyncId\":\"", "\"") ?: between(html, "\"DATASYNC_ID\":\"", "\""))?.let { d ->
                 val i = d.indexOf("||")
                 if (i < 0) null else d.substring(0, i) to d.substring(i + 2)
             }
-            val pageId = datasync?.let { (page, user) -> page.takeIf { user.isNotEmpty() } }
+            val pageId = datasync?.let { (page, user) -> page.takeIf { page.isNotEmpty() && user.isNotEmpty() } }
             val user = datasync?.let { (page, user) -> user.ifEmpty { page } }?.takeIf { it.isNotEmpty() }
+            if (sessionId.isNullOrBlank() && !(html.contains("\"LOGGED_IN\":true") && user != null)) return null
             val index = between(html, "\"SESSION_INDEX\":\"", "\"")?.toIntOrNull() ?: 0
             val visitor = between(html, "\"VISITOR_DATA\":\"", "\"")?.takeIf { it.isNotEmpty() }
             return Session(cookie, index, pageId, visitor, user).sendable()

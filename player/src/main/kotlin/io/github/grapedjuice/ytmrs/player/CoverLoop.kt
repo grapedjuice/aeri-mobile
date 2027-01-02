@@ -6,7 +6,6 @@ import android.graphics.SurfaceTexture
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.Surface
 import android.view.TextureView
 import androidx.annotation.OptIn
@@ -103,7 +102,7 @@ class CoverLoop(context: Context, private val file: File, private val events: Ev
 
         override fun onPlayerError(error: PlaybackException) {
             if (released) return
-            Log.w(TAG, "The clip can't be played", error)
+            AppLog.w(TAG, "The clip can't be played: ${error.errorCodeName}: ${cleanTrace(error)}")
             events.failed()
         }
     }
@@ -122,7 +121,7 @@ class CoverLoop(context: Context, private val file: File, private val events: Ev
             made.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
             made.prepare()
         } catch (e: Exception) {
-            Log.w(TAG, "The clip's player can't be made", e)
+            AppLog.w(TAG, "The clip's player can't be made: ${cleanTrace(e)}")
             player?.release()
             player = null
             Handler(Looper.getMainLooper()).post { if (!released) events.failed() }

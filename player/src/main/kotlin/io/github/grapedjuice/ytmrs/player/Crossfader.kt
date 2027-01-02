@@ -255,7 +255,7 @@ internal class Crossfader(
                 when {
                     next.playerError != null -> {
                         // The song that plays goes on into it by itself, and deals with whatever is wrong.
-                        Log.w(TAG, "no crossfade: the next song would not load")
+                        AppLog.w(TAG, "no crossfade: the next song would not load")
                         gaveUpOn = queueVersion to join.current.index
                         drop()
                     }

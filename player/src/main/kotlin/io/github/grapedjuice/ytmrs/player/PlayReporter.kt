@@ -103,7 +103,7 @@ class PlayReporter(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "couldn't report play of $videoId: ${PlaybackServiceLog.redact(e.toString())}")
+                AppLog.w(TAG, "couldn't report play of $videoId: ${PlaybackServiceLog.redact(e.toString())}")
                 return@launch
             }
             if (BuildConfig.DEBUG) Log.d(TAG, "reported play of $videoId")
@@ -149,7 +149,7 @@ class PlayReporter(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "couldn't report listening time of $videoId: ${PlaybackServiceLog.redact(e.toString())}")
+                    AppLog.w(TAG, "couldn't report listening time of $videoId: ${PlaybackServiceLog.redact(e.toString())}")
                 }
             }
             if (step.done) {

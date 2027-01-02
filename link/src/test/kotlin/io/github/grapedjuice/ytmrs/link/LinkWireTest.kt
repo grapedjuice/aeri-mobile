@@ -40,6 +40,19 @@ class LinkWireTest {
     }
 
     @Test
+    fun readsTheComputersEffects() {
+        fun effects(said: String) = assertIs<LinkIn.State>(read("""{"t":"state","playing":true$said}""")).state.effects
+        assertEquals(
+            LinkEffects(0.85f, keepPitch = false, transpose = 2, bass = 30, reverb = 55, room = "hall"),
+            effects(""","effects":{"speed":0.85,"keep_pitch":false,"transpose":2,"bass":30,"reverb":55,"room":"hall"}"""),
+        )
+        assertNull(effects(""), "an older computer, or one that has them off")
+        assertNull(effects(""","effects":null"""))
+        assertEquals(LinkEffects(), effects(""","effects":{"speed":7,"keep_pitch":"no","bass":"loud","room":3}"""))
+        assertEquals(LinkEffects(transpose = -12, bass = 100, reverb = 0), effects(""","effects":{"transpose":-99,"bass":101,"reverb":-1}"""))
+    }
+
+    @Test
     fun queueItemsKeepTheirPlaces() {
         val q = assertIs<LinkIn.Queue>(read("""{"t":"queue","queue":17,"first":40,"items":[$rick,{"id":"nope"},$rick]}"""))
         assertEquals(listOf(40, 42), q.items.map { it.first })
@@ -71,6 +84,10 @@ class LinkWireTest {
         assertEquals("""{"t":"cmd","n":4,"k":"repeat","value":"one"}""", text(LinkCmd.Repeat(LinkRepeat.One)))
         assertEquals("""{"t":"cmd","n":4,"k":"move","from":7,"to":4,"id":"dQw4w9WgXcQ"}""", text(LinkCmd.Move(7, 4, "dQw4w9WgXcQ")))
         assertTrue(text(LinkCmd.Add(song(1), true)).endsWith(""","next":true}"""))
+        // The computer's own tests read these two.
+        assertEquals("""{"t":"cmd","n":4,"k":"effects","speed":1.25,"transpose":-3,"bass":30,"reverb":40,"room":"big_hall"}""", text(LinkCmd.Effects(1.25f, -3, 30, 40, "big_hall")))
+        assertEquals("""{"t":"cmd","n":4,"k":"effects","reverb":0}""", text(LinkCmd.Effects(reverb = 0)))
+        assertEquals("""{"t":"cmd","n":4,"k":"effects","speed":2.0,"transpose":12,"bass":100}""", text(LinkCmd.Effects(speed = 9f, transpose = 40, bass = 900)))
     }
 
     @Test

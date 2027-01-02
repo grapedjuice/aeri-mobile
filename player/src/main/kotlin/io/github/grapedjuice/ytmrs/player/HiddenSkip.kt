@@ -59,6 +59,7 @@ internal class HiddenSkip(private val services: YtmServices) : PlaybackPart, Pla
         val auto = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
         if (!auto && reason != Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) return
         if ((picked != null && mediaItem.goesBy(picked)) || !skips(player.currentMediaItemIndex)) return
+        AppLog.i("aeri", "${mediaItem.mediaId}: hidden, passed over")
         val timeline = player.currentTimeline
         val at = player.currentMediaItemIndex
         val repeat = if (player.repeatMode == Player.REPEAT_MODE_ALL) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF

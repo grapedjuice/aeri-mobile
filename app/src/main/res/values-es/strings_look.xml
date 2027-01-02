@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Theme -->
+    <string name="set_theme">Tema</string>
+    <string name="look_aeri">Aeri</string>
+    <string name="look_aeri_detail">Negro puro, con los colores de la portada del álbum</string>
+    <string name="look_material">Material You</string>
+    <string name="look_material_detail">El diseño propio de Android, con colores que combinan con tu teléfono</string>
+    <string name="look_material_detail_old">El diseño propio de Android, con los colores de la portada del álbum</string>
+    <string name="look_glass">Liquid Glass</string>
+    <string name="look_glass_detail">Cristal transparente sobre los colores de la portada del álbum</string>
+    <string name="grp_colors">Colores</string>
+    <string name="look_mode">Modo</string>
+    <string name="look_mode_detail">Sigue al teléfono o elige uno.</string>
+    <string name="look_mode_system">Sistema</string>
+    <string name="look_mode_light">Claro</string>
+    <string name="look_mode_dark">Oscuro</string>
+    <string name="look_mode_black">Negro</string>
+    <string name="color_source">Origen del color</string>
+    <string name="color_source_detail">De dónde viene el color de acento.</string>
+    <string name="color_source_no_wallpaper">De dónde viene el color de acento. Los colores del fondo de pantalla necesitan Android 12 o posterior.</string>
+    <string name="color_wallpaper">Fondo de pantalla</string>
+    <string name="color_wallpaper_detail">Coincide con el fondo de pantalla de tu teléfono</string>
+    <string name="color_cover">Portada del álbum</string>
+    <string name="color_cover_detail">Cambia con cada canción</string>
+    <string name="color_fixed">Acento fijo</string>
+    <string name="color_fixed_detail">Un solo color en todas partes</string>
+    <string name="accent_red">Acento rojo</string>
+    <string name="accent_orange">Acento naranja</string>
+    <string name="accent_green">Acento verde</string>
+    <string name="accent_blue">Acento azul</string>
+    <string name="accent_purple">Acento morado</string>
+    <string name="accent_pink">Acento rosa</string>
+    <string name="grp_themes">Temas</string>
+    <string name="community_themes">Temas de la comunidad</string>
+    <string name="community_themes_line">Aquí aparecerán los temas hechos por otras personas.</string>
+    <string name="coming_soon">Próximamente</string>
+
+    <!-- Settings > Theme: shapes and text, background, covers -->
+    <string name="grp_shapes">Formas y texto</string>
+    <string name="corner_size">Tamaño de las esquinas</string>
+    <string name="corner_size_detail">Cómo de redondas son las portadas, cajas y botones.</string>
+    <string name="corners_square">Cuadrado</string>
+    <string name="corners_small">Pequeño</string>
+    <string name="corners_standard">Estándar</string>
+    <string name="corners_round">Redondeado</string>
+    <string name="text_size_detail">Además del tamaño de fuente propio de tu teléfono.</string>
+    <string name="text_small">Pequeño</string>
+    <string name="text_standard">Estándar</string>
+    <string name="text_large">Grande</string>
+    <string name="grp_background">Fondo</string>
+    <string name="background_theme">El del propio aspecto</string>
+    <string name="background_theme_detail">Lo que incluye %1$s</string>
+    <string name="background_fade">Color suave</string>
+    <string name="background_fade_detail">Un poco del color de la portada en la parte superior</string>
+    <string name="background_cover">Portada desenfocada</string>
+    <string name="background_cover_detail">La portada en reproducción, desenfocada en sus colores</string>
+    <string name="background_plain">Liso</string>
+    <string name="background_plain_detail">Un solo color plano</string>
+    <string name="background_lights">Luces en movimiento</string>
+    <string name="background_lights_detail">Los colores de la portada, flotando mientras suena música</string>
+    <string name="theme_motion">Movimiento del tema</string>
+    <string name="theme_motion_detail">Mientras suena música, la portada desenfocada fluye. No en ahorro de batería ni con Reducir movimiento activado.</string>
+    <string name="theme_motion_none">Para la portada desenfocada, que es uno de los fondos anteriores</string>
+    <string name="theme_motion_old">La portada desenfocada necesita Android 13 o posterior para moverse.</string>
+    <string name="grp_covers">Portadas</string>
+    <string name="dim_bright">Atenuar portadas claras</string>
+    <string name="dim_bright_detail">Oscurece el fondo cuando la portada del álbum es clara, para que la letra y los títulos encima sigan siendo legibles. Las portadas oscuras se dejan tal cual.</string>
+    <string name="dim_bright_light">En modo claro, las portadas claras ya son fáciles de leer encima.</string>
+    <string name="hide_covers">Ocultar portadas</string>
+    <string name="hide_covers_detail">Muestra un recuadro liso en lugar de cada portada. Los colores vienen entonces del aspecto en lugar de la canción.</string>
+</resources>

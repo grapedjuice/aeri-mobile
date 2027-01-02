@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Podcasts: a show is a list of episodes. Only there while "Show podcasts" is on. -->
+    <string name="podcasts">Podcast\'ler</string>
+    <string name="episodes">Bölümler</string>
+    <string name="kind_podcast">Podcast</string>
+    <string name="kind_episode">Bölüm</string>
+    <string name="show_podcasts">Podcast\'leri göster</string>
+    <string name="show_podcasts_detail">Ana sayfada, aramada ve kitaplığınıza kaydettiğiniz podcast\'lerde</string>
+    <string name="no_podcasts">Kaydettiğiniz podcast\'ler burada görünür.</string>
+    <string name="go_to_podcast">Podcast\'e git</string>
+    <string name="remember_podcast">Bu podcast için hatırla</string>
+    <string name="remember_podcast_detail">“%1$s” podcast\'inin her bölümü bu hızı, perdeyi, yankıyı ve ekolayzeri korur</string>
+    <plurals name="episodes_count">
+        <item quantity="one">%d bölüm</item>
+        <item quantity="other">%d bölüm</item>
+    </plurals>
+</resources>

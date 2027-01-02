@@ -48,6 +48,7 @@ import io.github.grapedjuice.ytmrs.ui.SheetButton
 import io.github.grapedjuice.ytmrs.ui.SheetTitle
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.numberLocale
 import io.github.grapedjuice.ytmrs.ui.sheetBottom
 import io.github.grapedjuice.ytmrs.ui.tight
 import kotlinx.coroutines.launch
@@ -63,7 +64,7 @@ internal val backupSection = SettingsSection(
     icon = Icons.Drive,
     title = R.string.grp_backup,
     detail = { stringResource(R.string.set_backup_detail) },
-    words = "your data backup restore export import file folder weekly",
+    words = R.string.search_words_page_grp_backup,
 ) { BackupGroup() }
 
 /** Settings › Backup: saving one, restoring one and undoing that, and the weekly one. */
@@ -242,7 +243,7 @@ private fun RestoreSheet(ui: Ui, backup: CheckedBackup) {
 }
 
 private fun contents(ui: Ui, info: BackupInfo): String {
-    val n = NumberFormat.getIntegerInstance()
+    val n = NumberFormat.getIntegerInstance(numberLocale(ui.context))
     return listOf(
         ui.plural(R.plurals.plays_count, info.plays, n.format(info.plays)),
         ui.plural(R.plurals.backup_liked, info.liked, n.format(info.liked)),

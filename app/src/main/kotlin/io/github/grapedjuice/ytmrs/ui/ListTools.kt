@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.ui
 
+import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +84,11 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private val SelectIcon = icon("select", "M11 6h10", "M11 12h10", "M11 18h10", "M3 6l1.5 1.5L7.5 4.5", "M3 12l1.5 1.5 3-3", "M3 18l1.5 1.5 3-3")
+
+/** [SelectIcon] read from the right. Its own drawing: a mirror would turn the ticks around too. */
+private val SelectIconFromRight = icon("select_rtl", "M3 6h10", "M3 12h10", "M3 18h10", "M16.5 6l1.5 1.5L21 4.5", "M16.5 12l1.5 1.5 3-3", "M16.5 18l1.5 1.5 3-3")
+
+private fun selectIcon(rtl: Boolean): ImageVector = if (rtl) SelectIconFromRight else SelectIcon
 
 /** A row while songs are being picked: whether it is picked, and what a tap does. */
 class Pick(val on: Boolean, val toggle: () -> Unit)
@@ -211,16 +218,19 @@ internal fun BoxScope.PinnedTools(list: LazyListState, bar: Float, onHeight: (In
 
 /** Starts picking several songs. */
 @Composable
-internal fun SelectButton(onClick: () -> Unit) = IconButton(SelectIcon, stringResource(R.string.select_songs), onClick, iconSize = 20.dp)
+internal fun SelectButton(onClick: () -> Unit) = IconButton(selectIcon(rightToLeft()), stringResource(R.string.select_songs), onClick, iconSize = 20.dp)
 
 /** The "Select" row of a song's menu, on a row of a list whose songs can be picked: picking starts with that song. */
 internal val selectSongItem = SongMenuItem(95, show = { ui, _, _ -> ui.menuSelect != null }) { ui, _, _ ->
     val start = ui.menuSelect
-    MenuItem(SelectIcon, stringResource(R.string.select)) { ui.closeSheet(); start?.invoke() }
+    MenuItem(selectIcon(rightToLeft()), stringResource(R.string.select)) { ui.closeSheet(); start?.invoke() }
 }
 
 /** The "Select songs" row of a list's menu. */
-internal fun selectAction(ui: Ui, enabled: Boolean, run: () -> Unit) = Action(SelectIcon, ui.string(R.string.select_songs), enabled, run)
+internal fun selectAction(ui: Ui, enabled: Boolean, run: () -> Unit): Action {
+    val rtl = ui.context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+    return Action(selectIcon(rtl), ui.string(R.string.select_songs), enabled, run)
+}
 
 /** A list longer than this is sorted and searched off the main thread from the start. */
 private const val LONG_LIST = 500
@@ -254,7 +264,8 @@ internal fun PickMark(on: Boolean) {
 
 /**
  * What to do with the picked songs, in a bar where the mini player and the nav were: stop, how
- * many there are and All of them, then Play next, Queue, Playlist, Download (when [download]) and
+ * many there are and All of them, then Play next, Queue, Playlist, Download (Save as files, once all of
+ * them are downloaded, and in a list of downloads, not [download]) and
  * Remove (when the list has a way, [remove]). [tracks] are the ones picked, [shown] the keys of
  * every row, for All. [here] is false while another page covers this one. Back stops picking.
  */
@@ -290,6 +301,9 @@ internal fun PickBar(
     if (!on && seen == 0f) return
     val n = count[0]
     val any = on && tracks.isNotEmpty()
+    // What Smart downloads fetched can still be made the listener's own: that is Download too.
+    val entries by ui.offline.index.entries.collectAsState()
+    val own = remember(tracks, entries) { tracks.isNotEmpty() && tracks.all { t -> ui.offline.index[t.id].let { it != null && it.size > 0 && !it.auto } } }
     val name = pluralString(R.plurals.songs_count, n, n)
     fun last(act: () -> Unit): () -> Unit = {
         act()
@@ -333,7 +347,11 @@ internal fun PickBar(
                 PickAction(Icons.ListStart, R.string.play_next, R.string.play_next, any, last { ui.queueTracks(tracks, source, name, next = true) })
                 PickAction(Icons.ListPlus, R.string.pick_queue, R.string.add_to_queue, any, last { ui.queueTracks(tracks, source, name, next = false) })
                 PickAction(Icons.PlaylistAdd, R.string.kind_playlist, R.string.add_to_playlist, any) { ui.addToPlaylist(tracks, picks::stop) }
-                if (download) PickAction(Icons.Download, R.string.download, R.string.download, any, last { ui.download(tracks) })
+                if (download && !own) {
+                    PickAction(Icons.Download, R.string.download, R.string.download, any, last { ui.download(tracks) })
+                } else {
+                    PickAction(Icons.FileDown, R.string.save, R.string.save_as_files, any, last { ui.saveAsFiles(tracks.map { it.id }) })
+                }
                 if (remove != null) PickAction(Icons.Trash, R.string.remove, R.string.remove, any, last { remove(tracks) })
             }
         }

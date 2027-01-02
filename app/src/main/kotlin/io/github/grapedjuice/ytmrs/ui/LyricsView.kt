@@ -595,23 +595,26 @@ private fun BackToLinePill(follow: Follow, modifier: Modifier) {
 @Composable
 internal fun LyricsBottomBar(ui: Ui, state: PlayerState) {
     val player = ui.player
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        val playing = state.playWhenReady
-        val desc = stringResource(if (playing) R.string.pause else R.string.play)
-        val glass = isGlass()
-        val press = remember { MutableInteractionSource() }
-        Box(
-            Modifier.size(48.dp)
-                .then(if (glass) Modifier.playerGlass(CircleShape, press, FILLED) { it.accent } else Modifier.clip(playShape(playing)).background(Ytm.accent))
-                .clickable(press, indication = if (glass) null else LocalIndication.current, onClickLabel = desc, role = Role.Button, onClick = player::togglePlayPause)
-                .semantics { contentDescription = desc },
-            contentAlignment = Alignment.Center,
-        ) {
-            PlayPauseGlyph(playing, Ytm.onAccent, 20.dp, solid = true)
+    // Playback controls: from the left in every language.
+    LeftToRight {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val playing = state.playWhenReady
+            val desc = stringResource(if (playing) R.string.pause else R.string.play)
+            val glass = isGlass()
+            val press = remember { MutableInteractionSource() }
+            Box(
+                Modifier.size(48.dp)
+                    .then(if (glass) Modifier.playerGlass(CircleShape, press, FILLED) { it.accent } else Modifier.clip(playShape(playing)).background(Ytm.accent))
+                    .clickable(press, indication = if (glass) null else LocalIndication.current, onClickLabel = desc, role = Role.Button, onClick = player::togglePlayPause)
+                    .semantics { contentDescription = desc },
+                contentAlignment = Alignment.Center,
+            ) {
+                PlayPauseGlyph(playing, Ytm.onAccent, 20.dp, solid = true)
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f)) { CompactSeek(state, ui) }
+            Spacer(Modifier.width(8.dp))
+            LyricsIcon(Icons.SkipForward, stringResource(R.string.next), 40.dp, enabled = state.hasNext, tonal = LocalSpec.current.style == LookStyle.Material) { player.next() }
         }
-        Spacer(Modifier.width(12.dp))
-        Box(Modifier.weight(1f)) { CompactSeek(state, ui) }
-        Spacer(Modifier.width(8.dp))
-        LyricsIcon(Icons.SkipForward, stringResource(R.string.next), 40.dp, enabled = state.hasNext, tonal = LocalSpec.current.style == LookStyle.Material) { player.next() }
     }
 }

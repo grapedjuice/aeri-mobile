@@ -3,11 +3,13 @@
 # The coverage check reads the hub paths below.
 # hub: app/src/main/AndroidManifest.xml
 # hub: */src/main/res/values/strings*.xml
-# Dependency bumps and new languages touch the build files, so they aren't "packaging".
+# Dependency bumps touch the build files, as translation pull requests from before languages were
+# found by themselves do, so they aren't "packaging".
 # hub: build.gradle.kts
 # hub: settings.gradle.kts
 # hub: */build.gradle.kts
 # hub: gradle/**
+# hub: app/src/main/kotlin/**/ytmrs/LocaleChanged.kt
 # hub: app/src/main/kotlin/**/ytmrs/MainActivity.kt
 # hub: app/src/main/kotlin/**/ytmrs/YtmApp.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/AppEffects.kt
@@ -19,14 +21,17 @@
 # hub: app/src/main/kotlin/**/ytmrs/ui/Keys.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/LocalNetwork.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/Nav.kt
+# hub: app/src/main/kotlin/**/ytmrs/ui/Numbers.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/PageData.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/ShareFiles.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/SongMenu.kt
+# hub: app/src/main/kotlin/**/ytmrs/ui/SourceName.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/Ui.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/UiCards.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/UiLinks.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/UiPlay.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/settings/AboutPage.kt
+# hub: app/src/main/kotlin/**/ytmrs/ui/settings/AppLanguageRow.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/settings/ContentPage.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/settings/LicensesPage.kt
 # hub: app/src/main/kotlin/**/ytmrs/ui/settings/Notices.kt
@@ -43,18 +48,22 @@
 # hub: innertube/src/main/kotlin/**/innertube/TitleClean.kt
 # hub: innertube/src/main/kotlin/**/innertube/TrackJson.kt
 # hub: innertube/src/main/kotlin/**/innertube/YtLocale.kt
+# hub: player/src/main/kotlin/**/player/AppLanguage.kt
+# hub: player/src/main/kotlin/**/player/{AppLog,LogCleaner,LogFile}.kt
 # hub: player/src/main/kotlin/**/player/Keystore.kt
 # hub: player/src/main/kotlin/**/player/LocalNetworkAccess.kt
 # hub: player/src/main/kotlin/**/player/PlaybackPrefs.kt
 # hub: player/src/main/kotlin/**/player/SettingsKinds.kt
 # hub: player/src/main/kotlin/**/player/YtmServices.kt
 
-# Any translated file. A language also changes build files and at times some code.
+# Any translated file, or the translating guide on its own.
 "area: translations":
   - changed-files:
       - any-glob-to-any-file:
           - "*/src/main/res/values-{[a-z][a-z],[abd-z][a-z][a-z],c[b-z][a-z],ca[a-qs-z]}{,-r[A-Z][A-Z],-r[0-9][0-9][0-9]}/**"
           - "*/src/main/res/values-b+?*/**"
+  - changed-files:
+      - all-globs-to-all-files: TRANSLATING.md
 
 "area: playback":
   - changed-files:
@@ -84,7 +93,7 @@
           - "**/player/{CoverLoop,ShortsShelf}*.kt"
           - "**/ytmrs/{CoverClips,CoverFallback,FastScreen}*.kt"
           - "**/ytmrs/{ui,screens}/{AmbientTint,AnimatedCovers,Avatar,Back,BarIcons,BrowsePages,Cover,DockFade,EasedShadow,EmptyPage,EqMotion,FastScroll,FitLine,FlyLayer}*.kt"
-          - "**/ytmrs/{ui,screens}/{Flight,FollowCoverClips,Gestures,GoToPlaying,Home,InfoSheets,LinkLine,Look,Menu,MiniPlayer,MoodCovers,MoodRules,Motion,NavPill,OpenAmount}*.kt"
+          - "**/ytmrs/{ui,screens}/{Flight,FollowCoverClips,Gestures,GoToPlaying,Home,InfoSheets,LinkLine,LiquidCover,Look,Menu,MiniPlayer,MoodCovers,MoodRules,Motion,NavPill,OpenAmount}*.kt"
           - "**/ytmrs/{ui,screens}/{PageBackdrop,PageChrome,PageContent,PageFade,PageHost,PageParts,Palette,Press,Sheet,Shortcut,Sideways,Skeletons,SwipeRow}*.kt"
           - "**/ytmrs/{ui,screens}/{ThemeSpec,Toasts,Tokens,TopPull}*.kt"
           - "**/ui/settings/{AboveKeyboard,AppearanceGroups,CommunityThemesPage,HomeSectionsPage,MotionPage,ThemePage}*.kt"
@@ -96,7 +105,7 @@
       - any-glob-to-any-file:
           - "**/{transfer,releases}/**"
           - "**/ui/stats/**"
-          - "**/*{Backup,History,Offline,Playlist,Upload}*.kt"
+          - "**/*{Backup,History,M4a,Offline,Playlist,Upload}*.kt"
           - "**/{,LyricsFor,On,Smart,Ui}Download*.kt"
           - "**/{AppLibrary,Library,LocalLibrary,RemoteLibrary,RestorePlaces}*.kt"
           - "**/innertube/{InnerTubePodcasts,Like,Podcasts}*.kt"

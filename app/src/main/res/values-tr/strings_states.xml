@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pages and lists with nothing in them: what there is none of, a line about it, and what their one button does. -->
+    <string name="find_songs">Şarkı bul</string>
+    <string name="find_albums">Albüm bul</string>
+    <string name="find_artists">Sanatçı bul</string>
+    <string name="find_podcasts">Podcast bul</string>
+    <string name="check_again">Tekrar kontrol et</string>
+    <string name="no_matches">Eşleşme yok</string>
+    <string name="page_empty">Şu an burada bir şey yok</string>
+    <string name="page_empty_line">Bu sayfada şu an gösterilecek bir şey yok.</string>
+    <string name="home_empty">Ana sayfada şu an bir şey yok.</string>
+    <string name="no_downloads_yet">Henüz indirme yok</string>
+    <string name="no_liked_yet">Henüz beğenilen şarkı yok</string>
+    <string name="no_albums_yet">Henüz albüm yok</string>
+    <string name="no_artists_yet">Henüz sanatçı yok</string>
+    <string name="no_podcasts_yet">Henüz podcast yok</string>
+    <string name="no_uploads_yet">Henüz yükleme yok</string>
+    <string name="no_history_yet">Henüz bir şey çalınmadı</string>
+    <string name="no_releases_yet">Henüz yeni yayın yok</string>
+    <string name="no_stats_yet">Henüz istatistik yok</string>
+    <string name="stats_none_line">Daha uzun bir süre seçerseniz gösterilecek bir şey olabilir.</string>
+    <string name="stats_see_all">Tüm zamanı gör</string>
+    <string name="no_recap_yet">Henüz özet yok</string>
+    <string name="recap_see_stats">İstatistiklerinizi gör</string>
+    <string name="no_songs_yet">Henüz şarkı yok</string>
+    <string name="no_songs_here">Burada şarkı yok</string>
+    <string name="no_songs_here_line">Bu liste şu an boş.</string>
+    <string name="all_hidden">Gösterilecek bir şey yok</string>
+    <string name="change_settings">Ayarları değiştir</string>
+    <string name="artist_empty">Henüz burada bir şey yok</string>
+    <string name="artist_empty_line">Bu sayfada şarkı ya da albüm yok.</string>
+    <!-- The Library with no network: what it shows, and when there is nothing of that kind on the phone. -->
+    <string name="offline_downloads">Çevrimdışısınız. Bunlar indirilenleriniz.</string>
+    <string name="offline_nothing_title">Burada indirilmiş bir şey yok</string>
+    <string name="offline_nothing_line">Çevrimdışısınız. Bağlantınızı kontrol edin.</string>
+</resources>

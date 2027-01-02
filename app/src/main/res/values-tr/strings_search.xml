@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Search opens with, above Moods and genres. -->
+    <string name="opened_lately">Son açılanlar</string>
+    <string name="your_artists">Sanatçılarınız</string>
+    <string name="remove_from_opened">Son açılanlardan kaldır</string>
+    <string name="remove_from_your_artists">Sanatçılarınızdan kaldır</string>
+    <string name="toast_removed_name">“%1$s” kaldırıldı</string>
+    <string name="toast_recent_cleared">Son aramalarınız temizlendi</string>
+    <!-- A search that found nothing. -->
+    <string name="no_results_for">“%1$s” için sonuç bulunamadı</string>
+    <string name="did_you_mean">Bunu mu demek istediniz</string>
+    <!-- Over the other places to look, after "Did you mean"; look_in when there is none. -->
+    <string name="or_look_in">Ya da şurada ara</string>
+    <string name="look_in">Şurada ara</string>
+    <!-- All kinds of results rather than one. -->
+    <string name="look_everywhere">Her yer</string>
+    <string name="your_library">Kitaplığınız</string>
+    <!-- The results: the words they are for, "Show all" said with its heading, and listeners' playlists. -->
+    <string name="showing_results_for">“%1$s” için sonuçlar gösteriliyor</string>
+    <string name="did_you_mean_words">Şunu mu demek istediniz: “%1$s”?</string>
+    <string name="show_all_of">Tümünü göster: %1$s</string>
+    <string name="community_playlists">Topluluk çalma listeleri</string>
+    <!-- Where a search looks (Library and Uploads beside it), a search there that found nothing, and past searches among the suggestions. -->
+    <string name="search_tab_music">YT Music</string>
+    <string name="no_results_in_library">Kitaplığınızda “%1$s” için sonuç bulunamadı</string>
+    <string name="no_results_in_uploads">Yüklemelerinizde “%1$s” için sonuç bulunamadı</string>
+    <string name="remove_past_search">Arama geçmişinizden “%1$s” ifadesini kaldır</string>
+    <string name="past_search_not_removed">Arama geçmişinizden kaldırılamadı</string>
+</resources>

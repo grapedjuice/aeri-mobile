@@ -19,6 +19,7 @@ import io.github.grapedjuice.ytmrs.innertube.Unavailable
 import io.github.grapedjuice.ytmrs.innertube.songsWithIds
 import io.github.grapedjuice.ytmrs.player.SmartDownloads
 import io.github.grapedjuice.ytmrs.player.YtmServices
+import io.github.grapedjuice.ytmrs.player.phoneLocale
 import io.github.grapedjuice.ytmrs.player.transfer.Importer
 import io.github.grapedjuice.ytmrs.ui.home.HomeArrival
 import io.github.grapedjuice.ytmrs.ui.home.HomeMore
@@ -107,10 +108,10 @@ class AppModel private constructor(context: Context) {
 
     /** Who is signed in. */
     val account = AccountModel(services, scope)
-    /** Likes, history and playlists: the phone's, or the account's while signed in. */
-    val library = LibraryModel(context, services, account, scope)
     /** Content and region settings. */
     val contentPrefs = ContentPrefs(context, api)
+    /** Likes, history and playlists: the phone's, or the account's while signed in. */
+    val library = LibraryModel(context, services, account, contentPrefs, scope)
     /** How the app looks: Settings › Theme and Appearance. */
     val look = LookPrefs(context)
 
@@ -159,7 +160,7 @@ class AppModel private constructor(context: Context) {
     /** The tabs and their back stacks. */
     val nav = Nav()
     /** Album, playlist, artist and browse pages. */
-    val pages = PageData(api, scope)
+    val pages = PageData(api, scope) { phoneLocale(context).country }
     /** What Search opens with, next to the recent searches. */
     internal val searchMemory = SearchMemory(context, services, pages, scope).also { nav.opened = it::note }
     /** The tip at the top of Settings. */
@@ -466,6 +467,25 @@ class AppModel private constructor(context: Context) {
     }
 
     init {
+        // The playlists kept downloaded are looked at for new songs as the app comes into view, but
+        // each not again within the hour, whether it loaded or not.
+        scope.launch {
+            val offline = services.offline
+            val looked = HashMap<String, Long>()
+            combine(inFront, services.online, offline.ready) { front, online, ready -> front && online && ready }.distinctUntilChanged().collectLatest { go ->
+                if (!go) return@collectLatest
+                services.accountLoaded.await()
+                offline.lists.loaded()
+                for (l in offline.lists.entries.value.filter { it.keep }) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (looked[l.id]?.let { now - it < KEPT_EVERY_MS } == true) continue
+                    // Its page may be open or kept from before, without the new songs.
+                    if (offline.follow(l, ::allPlaylistTracks)) editor.refresh(l.id)
+                    looked[l.id] = now
+                }
+            }
+        }
+
         // Settings > Smart downloads: brought up to date as the app comes into view, but not again
         // within a few hours, and when it is switched on or asked for another number of songs.
         scope.launch {
@@ -590,6 +610,7 @@ class AppModel private constructor(context: Context) {
         private const val SAVED_SEARCHED = "searched"
         private const val SAVED_TAB = "search_tab"
         private const val MAX_RECENT = 20
+        private const val KEPT_EVERY_MS = 60 * 60_000L
         private const val SMART_EVERY_MS = 6 * 60 * 60_000L
 
         @Volatile private var instance: AppModel? = null

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.util.Log
 import androidx.core.content.edit
 import io.github.grapedjuice.ytmrs.innertube.Session
 import io.github.grapedjuice.ytmrs.innertube.TrackJson
@@ -65,7 +64,7 @@ class Backups private constructor(context: Context) {
     private val app = context.applicationContext
     private val disk = Dispatchers.IO.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + disk)
-    private val prefs by lazy { app.getSharedPreferences("backup", Context.MODE_PRIVATE) }
+    private val prefs by lazy { prefsOf(app) }
     private val store by lazy { storeFor(app) }
     private val places by lazy { placesOf(app) }
 
@@ -165,7 +164,7 @@ class Backups private constructor(context: Context) {
             places.ready(GO_BACK)
             true
         } catch (e: IOException) {
-            Log.w(TAG, "a restore can't be undone now: ${e.javaClass.simpleName}")
+            AppLog.w(TAG, "a restore can't be undone now: ${e.javaClass.simpleName}")
             false
         }
     }
@@ -191,26 +190,20 @@ class Backups private constructor(context: Context) {
     /** Turns automatic backups on, into the folder [tree] picked in Android's picker, and makes the first one. */
     fun automaticTo(tree: Uri) {
         scope.launch {
-            val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             val old = prefs.getString(FOLDER, null)
             try {
-                app.contentResolver.takePersistableUriPermission(tree, both)
+                app.contentResolver.takePersistableUriPermission(tree, FOLDER_ACCESS)
             } catch (_: SecurityException) {
                 _auto.value = _auto.value.copy(problem = BackupProblem.Unreachable)
                 return@launch
             }
-            if (old != null && old != tree.toString()) {
-                try {
-                    app.contentResolver.releasePersistableUriPermission(Uri.parse(old), both)
-                } catch (_: SecurityException) {
-                }
-            }
             prefs.edit {
                 putBoolean(ON, true).putString(FOLDER, tree.toString())
-                putString(FOLDER_NAME, BackupFolder(app, tree).name() ?: tree.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':'))
+                putString(FOLDER_NAME, BackupFolder(app, tree).shownName())
                 // A folder that has none yet gets one now.
                 if (old != tree.toString()) remove(LAST).remove(TRIED).remove(PROBLEM)
             }
+            if (old != null) letGoOfFolder(app, old)
             show()
             makeDue()
         }
@@ -258,7 +251,7 @@ class Backups private constructor(context: Context) {
             folder.prune(BackupNames.KEEP, LocalDateTime.now())
             null
         } catch (e: Exception) {
-            Log.w(TAG, "the automatic backup failed: ${(e.cause ?: e).javaClass.simpleName}")
+            AppLog.w(TAG, "the automatic backup failed: ${(e.cause ?: e).javaClass.simpleName}")
             (e as? BackupError)?.problem ?: BackupProblem.Unreachable
         }
         prefs.edit {
@@ -315,6 +308,11 @@ class Backups private constructor(context: Context) {
             instance ?: Backups(context.applicationContext).also { instance = it }
         }
 
+        private fun prefsOf(app: Context) = app.getSharedPreferences("backup", Context.MODE_PRIVATE)
+
+        /** The folder automatic backups go in, on or not. */
+        internal fun folder(app: Context): String? = prefsOf(app).getString(FOLDER, null)
+
         /** Kept out of Android's own backups. */
         private fun placesOf(app: Context) = RestorePlaces(File(app.noBackupFilesDir, "restore"))
 
@@ -344,7 +342,7 @@ class Backups private constructor(context: Context) {
                     if (back) RestoreOutcome.Undone else if (kept) RestoreOutcome.Restored else RestoreOutcome.WithoutSignIns
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "a restore failed: $e")
+                AppLog.w(TAG, "a restore failed: $e")
                 // Back to the copy made just before. An undo that fails has nothing behind it: the rest of it can be put back later.
                 if (back) {
                     RestoreOutcome.HalfBack
@@ -353,7 +351,7 @@ class Backups private constructor(context: Context) {
                         put(app, vault, places.undo, UNDO)
                         RestoreOutcome.Failed
                     } catch (again: Exception) {
-                        Log.w(TAG, "and so did going back: $again")
+                        AppLog.w(TAG, "and so did going back: $again")
                         RestoreOutcome.HalfBack
                     }
                 }

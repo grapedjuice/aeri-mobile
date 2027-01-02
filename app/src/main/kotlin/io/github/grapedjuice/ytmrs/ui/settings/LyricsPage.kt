@@ -39,6 +39,7 @@ import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.lyricsAligns
 import io.github.grapedjuice.ytmrs.ui.lyricsMotions
+import io.github.grapedjuice.ytmrs.ui.lyricsOffsetLabel
 import io.github.grapedjuice.ytmrs.ui.lyricsSpacings
 import io.github.grapedjuice.ytmrs.ui.lyricsWeights
 import io.github.grapedjuice.ytmrs.ui.material.MaterialCheckRow
@@ -52,7 +53,7 @@ internal val lyricsSection = SettingsSection(
     icon = Icons.Mic,
     title = R.string.set_lyrics,
     detail = { stringResource(R.string.set_lyrics_detail) },
-    words = "karaoke romanization translation translate language fallback timing offset word sync sources order better lyrics unison lrclib netease look size weight bold align center right spacing movement animation dim hide controls",
+    words = R.string.search_words_page_set_lyrics,
 ) { LyricsPage(it) }
 
 /** The languages to leave alone: a check beside each that is. */
@@ -105,7 +106,7 @@ private fun LyricsPage(model: AppModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SmallButton(stringResource(R.string.earlier), "−", enabled = o.globalOffsetMs > -LyricsTiming.MAX_OFFSET_MS) { set { it.copy(globalOffsetMs = LyricsTiming.nudge(it.globalOffsetMs, -1)) } }
                     Text(
-                        LyricsTiming.offsetLabel(o.globalOffsetMs), color = Ytm.text, textAlign = TextAlign.Center,
+                        lyricsOffsetLabel(o.globalOffsetMs), color = Ytm.text, textAlign = TextAlign.Center,
                         style = tight(15.sp, FontWeight.Bold).copy(fontFeatureSettings = "tnum"), modifier = Modifier.widthIn(min = 64.dp).padding(horizontal = 6.dp),
                     )
                     SmallButton(stringResource(R.string.later), "+", enabled = o.globalOffsetMs < LyricsTiming.MAX_OFFSET_MS) { set { it.copy(globalOffsetMs = LyricsTiming.nudge(it.globalOffsetMs, 1)) } }

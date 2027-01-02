@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The notification while songs are uploaded to the account. -->
+    <string name="uploads_channel">Yüklemeler</string>
+    <plurals name="uploading_songs">
+        <item quantity="one">%d şarkı yükleniyor</item>
+        <item quantity="other">%d şarkı yükleniyor</item>
+    </plurals>
+    <!-- Which song is being uploaded: the 2nd of 5. -->
+    <string name="upload_place">%1$d / %2$d</string>
+    <string name="upload_cancel">İptal</string>
+    <!-- The notification when some failed while the app was not in view. -->
+    <plurals name="songs_not_uploaded">
+        <item quantity="one">%d şarkı yüklenemedi</item>
+        <item quantity="other">%d şarkı yüklenemedi</item>
+    </plurals>
+    <string name="songs_not_uploaded_text">Kitaplık › Yüklemeler bölümünde nedeni açıklanıyor</string>
+</resources>

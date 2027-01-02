@@ -23,7 +23,7 @@ internal val homeSectionsSection = SettingsSection(
     icon = Icons.Home,
     title = R.string.home_sections,
     detail = { stringResource(R.string.home_sections_detail) },
-    words = "home sections order move speed dial content",
+    words = R.string.search_words_page_home_sections,
 ) { HomeSectionsPage(it) }
 
 @Composable

@@ -82,7 +82,7 @@ class UpdateJob : JobService() {
 
 /** The one notification updates make: a downloaded version waits to be installed. */
 internal object UpdateNotice {
-    private const val CHANNEL = "updates"
+    const val CHANNEL = "updates"
     private const val ID = 2003
 
     fun show(context: Context, version: String) {

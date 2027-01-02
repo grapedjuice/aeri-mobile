@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Backup -->
+    <string name="grp_backup">Yedek</string>
+    <string name="set_backup_detail">Kaydedin, geri yükleyin veya her hafta yedek alın</string>
+    <string name="backup_save">Yedek kaydet</string>
+    <string name="backup_save_detail">Ayarlarınız, çalma listeleriniz, beğenilen şarkılarınız, geçmişiniz ve kaynaklarınızı içeren tek dosya</string>
+    <string name="backup_restore">Yedeği geri yükle</string>
+    <string name="backup_restore_detail">Değişiklik yapılmadan önce dosyadaki içerik görüntülenir</string>
+    <string name="backup_undo">Son geri yüklemeyi geri al</string>
+    <string name="backup_undo_detail">%1$s tarihindeki hale döner. O günden bu yana yaptığınız değişiklikler kaybolur.</string>
+    <string name="backup_undo_title">Geri yüklemeyi geri al?</string>
+    <string name="backup_undo_body">Ayarlar, çalma listeleri, beğenilen şarkılar ve geçmiş %1$s tarihindeki haline döner. O günden bu yana yaptığınız değişiklikler veya oynattıklarınız kaybolur. Uygulama yeniden başlar.</string>
+    <string name="backup_auto">Otomatik yedek</string>
+    <string name="backup_auto_detail">Haftada bir, seçtiğiniz bir klasöre. Son beş yedek tutulur. Oturum açma bilgileri asla dahil edilmez.</string>
+    <string name="backup_folder">Yedek klasörü</string>
+    <string name="backup_change_folder">Klasörü değiştir</string>
+    <string name="backup_now">Şimdi yedek al</string>
+    <string name="backup_last">Son yedek: %1$s</string>
+    <string name="backup_none_yet">Henüz yedek yok</string>
+    <string name="backup_auto_failed">Son yedekleme başarısız oldu. %1$s</string>
+    <!-- The sheet before a backup is saved -->
+    <string name="backup_what">Bu telefonda saklanan ayarlarınız, ekolayzer ön ayarlarınız, çalma listeleriniz ve beğenilen şarkılarınız, gizlenen şarkılar ve sanatçılar, dinleme geçmişiniz ve kaynaklarınız bulunur. İndirilenler ve YouTube Music kitaplığınız dahil değildir.</string>
+    <string name="backup_sign_ins">Oturum açma bilgilerini ve özel adresleri dahil et</string>
+    <string name="backup_sign_ins_detail">Google, Last.fm ve ListenBrainz oturum açma bilgileriniz ve kaynaklarınızın tam adresleri</string>
+    <string name="backup_sign_ins_warning">Bu dosyayı ele geçiren herkes hesaplarınızı kullanabilir. Dosya kilitli değil, bu yüzden yalnızca sizin açabileceğiniz bir yerde saklayın.</string>
+    <string name="backup_choose_place">Nereye kaydedileceğini seçin</string>
+    <!-- The sheet before a backup is restored -->
+    <string name="restore_title">Bu yedek geri yüklensin mi?</string>
+    <string name="restore_made">%1$s tarihinde Aeri %2$s ile oluşturuldu</string>
+    <string name="restore_body">Bu telefondaki ayarlarınız, beğenilen şarkılarınız ve çalma listeleriniz yedektekiyle değiştirilir. Dinleme geçmişi birleştirilir. Uygulama yeniden başlar ve bunu bir hafta içinde geri alabilirsiniz.</string>
+    <string name="restore_signs_in">Oturum açma bilgileri var: bu telefon içindeki hesapları kullanacak.</string>
+    <string name="restore_adds_sources">Ses kaynakları ekler, şarkılar bunlardan çalınabilir: %1$s.</string>
+    <string name="restore_sources">Bu kaynakların adresi tekrar girilmeli, çünkü yedekte yer almaz: %1$s. Ayarlar › Kaynaklar bölümünden girebilirsiniz.</string>
+    <string name="restore_do">Geri yükle</string>
+    <plurals name="backup_liked">
+        <item quantity="one">%1$s beğenilen şarkı</item>
+        <item quantity="other">%1$s beğenilen şarkı</item>
+    </plurals>
+    <plurals name="backup_playlists">
+        <item quantity="one">%1$s çalma listesi</item>
+        <item quantity="other">%1$s çalma listesi</item>
+    </plurals>
+    <!-- How it went -->
+    <string name="toast_backup_saved">Yedek kaydedildi</string>
+    <string name="toast_restored">Yedek geri yüklendi</string>
+    <string name="toast_restored_no_sign_ins">Yedek geri yüklendi, ancak oturum açma bilgileri değil. Ayarlar\'dan tekrar oturum açın.</string>
+    <string name="toast_restore_undone">Geri yükleme geri alındı</string>
+    <string name="toast_restore_not_undone">Geri yükleme şu an geri alınamıyor, bu yüzden hiçbir şey değişmedi. Yer açın, sonra tekrar deneyin.</string>
+    <string name="toast_restore_half_back">Henüz her şey eski haline gelmedi. Yer açın, sonra geri yüklemeyi tekrar geri alın.</string>
+    <string name="toast_restore_failed">Yedek geri yüklenemedi. Her şey olduğu gibi kaldı.</string>
+    <string name="backup_not_one">Bu dosya bir Aeri yedeği değil.</string>
+    <string name="backup_newer">Bu yedek, Aeri\'nin daha yeni bir sürümünden. Uygulamayı güncelleyin, sonra tekrar deneyin.</string>
+    <string name="backup_damaged">Bu yedek bozuk, bu yüzden hiçbir şey değişmedi.</string>
+    <string name="backup_too_big">Bu dosya yedek olmak için çok büyük.</string>
+    <string name="backup_unreachable">Dosyaya veya klasöre ulaşılamıyor. Hâlâ orada olduğunu ve boş yer bulunduğunu kontrol edin.</string>
+    <string name="backup_no_sign_ins">Oturum açma bilgileriniz şu an okunamadı. Tekrar deneyin veya dışarıda bırakın.</string>
+    <string name="backup_no_picker">Bu telefonda dosya seçmek için bir uygulama yok.</string>
+</resources>

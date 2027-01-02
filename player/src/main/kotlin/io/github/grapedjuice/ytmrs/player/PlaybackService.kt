@@ -3,6 +3,7 @@ package io.github.grapedjuice.ytmrs.player
 import android.app.ActivityManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -13,8 +14,8 @@ import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.UnknownHostException
 import android.os.Handler
+import android.os.LocaleList
 import android.os.Looper
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -67,6 +68,9 @@ class PlaybackService : MediaLibraryService() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var services: YtmServices
     private var radioJob: Job? = null
+
+    /** The languages its words were last said in. */
+    private var locales: LocaleList? = null
 
     /** What runs beside the player, in the order it hears the player's events: a feature adds its own. */
     private var parts: List<PlaybackPart> = emptyList()
@@ -136,12 +140,15 @@ class PlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        locales = resources.configuration.locales
+        AppLog.i(TAG, "playback service created")
         val notifications = DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_playback) }
         setMediaNotificationProvider(ComputerNotifications(notifications, ::decidesForeground) { main.post { triggerNotificationUpdate() } })
         services = YtmServices.get(this)
         val player = SwapPlayer(newPlayer(handleAudioFocus = true), main)
         fader = PauseFader(player, main, enabled = { services.playbackPrefs.fadeWhenPausing.value && player.elsewhere == null }, onPause = networkWait::over)
         player.addListener(Recovery(player))
+        player.addListener(PlaybackLog(player, crossfades = { services.playingPrefs.between.value == Between.Crossfade }))
         watchNetwork(player)
         player.setShuffleOrder(QueueShuffleOrder(IntArray(0)))
         rules = QueueRules(services, main)
@@ -270,6 +277,17 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Another language: the notification's buttons and words are said again, without touching playback. */
+    @OptIn(UnstableApi::class)
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.locales == locales) return
+        locales = newConfig.locales
+        buttons.repaintSoon()
+        // After the buttons, which are drawn on the main thread's next turn.
+        main.post { triggerNotificationUpdate() }
+    }
+
     /**
      * Whether music may start here by itself. From Android 12 on the system stops a service that
      * begins to play while the app is away, unless it was playing (or paused a moment ago) already.
@@ -298,6 +316,7 @@ class PlaybackService : MediaLibraryService() {
             .experimentalSetDynamicSchedulingEnabled(false)
             .setMediaSourceFactory(ResolvingMediaSource.Factory(services, scope, ::startsAt))
             .build()
+            .also { it.addAnalyticsListener(DecoderLog) }
     }
 
     /**
@@ -375,6 +394,7 @@ class PlaybackService : MediaLibraryService() {
 
     @OptIn(UnstableApi::class)
     override fun onDestroy() {
+        AppLog.i(TAG, "playback service destroyed")
         // First, so the place it got to is what the parts see and what is saved.
         services.casting.detach()
         main.removeCallbacks(saveSoon)
@@ -538,6 +558,7 @@ class PlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class)
     private fun readyFor(player: SwapPlayer, queue: SavedQueue) {
         services.queueSettings.source.value = queue.source
+        services.queueSettings.pickedUp = queue.pickedUp
         services.hidden.playing(queue.items.filter { it.origin == Origin.Context }.map { it.track }, queue.source)
         queue.shuffleOrder()?.let { player.setShuffleOrder(QueueShuffleOrder.restoring(it)) }
         player.shuffleModeEnabled = queue.shuffle
@@ -573,6 +594,7 @@ class PlaybackService : MediaLibraryService() {
             items, p.currentMediaItemIndex.coerceAtLeast(0), p.currentPosition.coerceAtLeast(0),
             p.shuffleModeEnabled, p.repeatMode, services.queueSettings.source.value,
             order = if (p.shuffleModeEnabled) QueuePlan.playOrder(PlayerQueue(p)) else null,
+            pickedUp = services.queueSettings.pickedUp,
         )
     }
 
@@ -612,7 +634,7 @@ class PlaybackService : MediaLibraryService() {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "no radio for $seed: ${redact(e.toString())}")
+                AppLog.w(TAG, "no radio for $seed: ${redact(e.toString())}")
                 main.post {
                     if (radioQueue(seed)) {
                         radioPending = seed
@@ -733,7 +755,7 @@ class PlaybackService : MediaLibraryService() {
 
         /** Whether the song at [index] is worth a try with YouTube taking the phone for a bot ([BotCheck]). */
         private fun goesOnTo(index: Int): Boolean {
-            if (index >= player.mediaItemCount) return false
+            if (index !in 0 until player.mediaItemCount) return false
             val next = player.getMediaItemAt(index)
             val id = next.mediaId
             return BotCheck.goesOn(
@@ -755,13 +777,32 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onPlayerError(error: PlaybackException) {
             val causes = generateSequence(error as Throwable) { it.cause }.take(20).toList()
-            val index = failedIndex(error, causes) ?: return
+            val index = failedIndex(error, causes)
+            if (index == null) {
+                AppLog.w(TAG, "playback error ${error.errorCodeName} with an empty queue")
+                return
+            }
             val id = player.getMediaItemAt(index).mediaId
+            val at = if (index != player.currentMediaItemIndex) "not the song playing" else "at ${player.currentPosition} ms of ${player.duration.takeIf { it != C.TIME_UNSET } ?: "unknown"}"
+            val premium = if (services.api.account != null && services.resolver.premiumByHand()) {
+                "set by hand"
+            } else {
+                when (services.resolver.premiumSaid()) {
+                    true -> "yes"
+                    false -> "no"
+                    null -> "unknown"
+                }
+            }
+            AppLog.w(
+                TAG,
+                "playback error on $id: ${error.errorCodeName}, $at, ${connection()}, signed in ${if (services.api.account != null) "yes" else "no"}, " +
+                    "Premium $premium: ${redact(errorText(error.errorCode, causes, fromSource = services.sounds[id]?.external != null))}",
+            )
             // An audio provider's file that failed says nothing about the network or the song:
             // it goes on where it was, from another file or YouTube.
             val failed = causes.filterIsInstance<ExternalFailed>().firstOrNull() ?: unplayable(id, index, error)
             if (failed != null) {
-                Log.w(TAG, "$id goes on from elsewhere: ${redact(causes.joinToString(" <- ") { it.toString() })}")
+                AppLog.w(TAG, "$id goes on from elsewhere")
                 services.songCache.distrust(id, causes)
                 services.audio.failed(failed)
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
@@ -775,22 +816,23 @@ class PlaybackService : MediaLibraryService() {
             // the network is back, if it played (or when the person presses play).
             if (isNetworkError(error, causes) || !online() || !(player.playWhenReady || moving)) {
                 // Paused, nothing is skipped either: Play tries the song again.
-                Log.w(TAG, "playback stopped (offline or paused) on $id")
+                val why = if (isNetworkError(error, causes)) "a network error" else if (!online()) "offline" else "paused"
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
                 // Online again but the request still failed (a connection the switch cut): try
                 // again shortly, a few times, before waiting for the network to come back.
                 if (player.playWhenReady && online() && netRetries < MAX_NET_RETRIES) {
                     netRetries++
+                    AppLog.w(TAG, "$id: retry the same after $why, $netRetries of $MAX_NET_RETRIES")
                     main.postDelayed({ if (player.playerError != null) player.prepare() }, NET_RETRY_MS)
                     return
                 }
+                AppLog.w(TAG, if (player.playWhenReady) "$id: waiting for the network, after $why" else "$id: playback stopped, $why: Play tries it again")
                 networkWait.failed(playing = player.playWhenReady)
                 player.pause()
                 stopped(index, refusal)
                 return
             }
             val refused = causes.filterIsInstance<StreamRefused>().firstOrNull()
-            Log.w(TAG, "playback error on $id: ${redact(causes.joinToString(" <- ") { it.toString() })}")
             // Refused for the first time, the song goes on where it stopped, in the next stream there is.
             val otherStream = when {
                 refused != null -> services.resolver.noteRefusal(refused.videoId, refused.source)
@@ -801,25 +843,32 @@ class PlaybackService : MediaLibraryService() {
             }
             services.songCache.distrust(id, causes)
             // A speaker has been sent it in two forms already: once more, with it looked up afresh.
-            if (failures.again(id, otherStream, most = if (player.elsewhere == null) MAX_RETRIES else 1) && refusal == null) {
+            val most = if (player.elsewhere == null) MAX_RETRIES else 1
+            if (failures.again(id, otherStream, most) && refusal == null) {
+                AppLog.w(TAG, if (otherStream) "$id: retry in another stream" else "$id: retry the same, ${failures.tried(id)} of $most")
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
                 player.prepare()
                 return
             }
             // The computer plays on, and nothing is skipped for it here.
-            if (moving) return stopped(index, refusal)
+            if (moving) {
+                AppLog.w(TAG, "$id: playback stopped, the music is going to a computer")
+                return stopped(index, refusal)
+            }
             // A jam guest does not skip ahead of the host: it waits on the song for the host's next word.
             if (services.jam.guest) {
-                Log.w(TAG, "a jam guest's song would not play: waiting for the host")
+                AppLog.w(TAG, "$id: a jam guest's song would not play: waiting for the host")
                 player.pause()
                 stopped(index, refusal)
                 return
             }
+            // The one after it as the queue plays, which with shuffle on is not the one below it in the list.
+            val next = player.afterFailed(index)
             // YouTube takes the phone for a bot, and would turn down every song after this one as
             // well: it stays here, and Play tries it again. An account is asked for each song by
             // itself, so with one the next may play.
-            if (refusal?.botCheck == true && services.api.account == null && !goesOnTo(index + 1)) {
-                Log.w(TAG, "playback stopped: YouTube wants a sign-in")
+            if (refusal?.botCheck == true && services.api.account == null && !goesOnTo(next)) {
+                AppLog.w(TAG, "$id: playback stopped: YouTube wants a sign-in")
                 failures.stopped()
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
                 player.pause()
@@ -827,17 +876,19 @@ class PlaybackService : MediaLibraryService() {
                 return
             }
             // A few songs in a row failing means something else is wrong: stop on this one.
-            if (!failures.skip(next = index + 1 < player.mediaItemCount)) {
-                Log.w(TAG, "playback stopped after ${FailedSongs.MAX_SKIPS} failed songs in a row")
+            if (!failures.skip(next = next != C.INDEX_UNSET)) {
+                AppLog.w(TAG, "$id: playback stopped after ${FailedSongs.MAX_SKIPS} failed songs in a row")
                 if (index != player.currentMediaItemIndex) player.seekTo(index, 0)
                 player.pause()
                 stopped(index, refusal)
                 return
             }
-            if (index + 1 < player.mediaItemCount) {
-                player.seekTo(index + 1, 0)
+            if (next != C.INDEX_UNSET) {
+                AppLog.w(TAG, "$id: skip to the next, ${player.getMediaItemAt(next).mediaId}")
+                player.seekTo(next, 0)
                 player.prepare()
             } else {
+                AppLog.w(TAG, "$id: playback stopped, no song after it")
                 stopped(index, refusal)
             }
         }
@@ -862,6 +913,20 @@ class PlaybackService : MediaLibraryService() {
             return player.currentMediaItemIndex
         }
     }
+
+    /** The network as it is, for the log: nothing that names it. */
+    private fun connection(): String = runCatching {
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork) ?: return@runCatching "network none"
+        val kind = when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+            else -> "other"
+        }
+        fun yes(on: Boolean) = if (on) "yes" else "no"
+        "network $kind, vpn ${yes(caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN))}, validated ${yes(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))}"
+    }.getOrDefault("network unknown")
 
     /** Whether some network is up and reaches the internet. */
     private fun online(): Boolean {

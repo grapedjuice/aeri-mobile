@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 internal val computersGroup = PlayOnGroup(
     at = { ui ->
         val now by ui.player.link.now.collectAsState()
-        now.chosen?.computer?.name
+        now.chosen?.computer?.name?.let { computerName(it) }
     },
     bringBack = { ui -> ui.player.bringBack() },
     rows = { ui -> Computers(ui) },
@@ -60,7 +60,7 @@ private fun ComputerPlace(ui: Ui, now: LinkNow, c: ComputerState) {
     fun orJam(moved: Boolean) {
         if (!moved) ui.toast(ui.string(R.string.link_no_jam))
     }
-    PlaceRow(PlaceIcons.Computer, c.computer.name, computerLine(c), on, busy = now.moving == id || (c.trying && !c.on)) {
+    PlaceRow(PlaceIcons.Computer, computerName(c.computer.name), computerLine(c), on, busy = now.moving == id || (c.trying && !c.on)) {
         when {
             now.moving != null -> {}
             on -> ui.closeSheet()
@@ -75,7 +75,7 @@ private fun ComputerPlace(ui: Ui, now: LinkNow, c: ComputerState) {
         return
     }
     val s = c.remote.playing?.state ?: return
-    if (on) ComputerVolume(c.computer.name, s.volume) { player.link.volume(it) }
+    if (on) ComputerVolume(computerName(c.computer.name), s.volume) { player.link.volume(it) }
     // In a jam the music is everyone's in it: it can't be moved.
     val theirs = s.track
     if (theirs == null || s.jam || now.moving != null) return
@@ -105,8 +105,9 @@ internal fun computerLine(c: ComputerState): String {
 @Composable
 internal fun computerTrouble(c: ComputerState): String? = when (c.trouble) {
     null -> null
-    LinkFail.Unpaired -> stringResource(R.string.link_unpaired, c.computer.name)
-    else -> unreachable(c.computer.name, c.trouble, c.tried)
+    LinkFail.Unpaired -> stringResource(R.string.link_unpaired, computerName(c.computer.name))
+    LinkFail.NoNetwork -> stringResource(R.string.link_no_network, computerName(c.computer.name))
+    else -> unreachable(computerName(c.computer.name), c.trouble, c.tried)
 }
 
 /** That [name] could not be reached. The addresses that were [tried], and a VPN, may tell why. */
@@ -136,13 +137,16 @@ private fun ComputerVolume(name: String, volume: Float, onChange: (Float) -> Uni
 }
 
 /** What to say when something about a computer did not go as asked. */
-internal fun linkNewsText(ui: Ui, news: LinkNews): String = when (news) {
-    is LinkNews.NotThere -> ui.string(R.string.link_not_there, news.name)
-    is LinkNews.NotHere -> ui.string(R.string.link_not_here, news.name)
-    is LinkNews.NotPlayed -> ui.string(R.string.link_not_played, news.name)
-    is LinkNews.InJam -> ui.string(R.string.link_in_jam, news.name)
-    is LinkNews.Lost -> ui.string(R.string.link_lost, news.name)
-    is LinkNews.NotForgotten -> ui.string(R.string.link_not_forgotten, news.name)
-    is LinkNews.Sources -> ui.plural(R.plurals.link_sources_added, news.count, news.count, news.name)
-    is LinkNews.Synced -> ui.string(R.string.link_synced, news.name)
+internal fun linkNewsText(ui: Ui, news: LinkNews): String {
+    val name = ui.context.computerName(news.name)
+    return when (news) {
+        is LinkNews.NotThere -> ui.string(R.string.link_not_there, name)
+        is LinkNews.NotHere -> ui.string(R.string.link_not_here, name)
+        is LinkNews.NotPlayed -> ui.string(R.string.link_not_played, name)
+        is LinkNews.InJam -> ui.string(R.string.link_in_jam, name)
+        is LinkNews.Lost -> ui.string(R.string.link_lost, name)
+        is LinkNews.NotForgotten -> ui.string(R.string.link_not_forgotten, name)
+        is LinkNews.Sources -> ui.plural(R.plurals.link_sources_added, news.count, news.count, name)
+        is LinkNews.Synced -> ui.string(R.string.link_synced, name)
+    }
 }

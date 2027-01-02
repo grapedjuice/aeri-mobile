@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Saving a playlist as a file -->
+    <string name="export_playlist">Exportar</string>
+    <string name="export_title">Exportar como</string>
+    <string name="export_m3u">M3U</string>
+    <string name="export_m3u_detail">Para otros reproductores</string>
+    <string name="export_csv">CSV</string>
+    <string name="export_csv_detail">Para hojas de cálculo y otros servicios de música</string>
+    <string name="toast_exported">Se exportó %1$s</string>
+    <string name="toast_export_failed">No se pudo exportar la lista</string>
+</resources>

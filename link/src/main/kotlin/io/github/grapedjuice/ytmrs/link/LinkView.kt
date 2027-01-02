@@ -33,6 +33,9 @@ data class LinkView(
     fun ask(n: Long, cmd: LinkCmd, now: Long): LinkView =
         copy(state = after(state.copy(pos = positionAt(now)), cmd), at = now, waiting = n, until = now + PATIENCE_MS)
 
+    /** Shows what [cmd] will come to before it is sent: a slider still moves. */
+    fun show(cmd: LinkCmd, now: Long): LinkView = copy(state = after(state.copy(pos = positionAt(now)), cmd), at = now)
+
     /** Command [n] was turned down: what the computer last said shows again. */
     fun refused(n: Long, now: Long): LinkView = if (n < waiting) this else LinkView(said, at = now)
 
@@ -58,6 +61,7 @@ data class LinkView(
             is LinkCmd.Dislike -> s.copy(disliked = cmd.on, liked = s.liked && !cmd.on)
             is LinkCmd.Repeat -> s.copy(repeat = cmd.mode)
             LinkCmd.Shuffle -> s.copy(shuffle = !s.shuffle)
+            is LinkCmd.Effects -> s.effects?.let { s.copy(effects = cmd.on(it), speed = cmd.speed ?: s.speed) } ?: s
             LinkCmd.Next, LinkCmd.Prev, is LinkCmd.Jump, is LinkCmd.Remove, is LinkCmd.Move, is LinkCmd.Add -> s
         }
     }

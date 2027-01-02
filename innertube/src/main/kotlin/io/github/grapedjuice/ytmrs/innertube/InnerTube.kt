@@ -302,16 +302,34 @@ class InnerTube(
      */
     suspend fun sessionFromCookie(cookie: String): Session {
         val sent = cookie.split(';').map { it.trim() }.filter { it.isNotEmpty() && it.fitsHeader() }.joinToString("; ")
-        if (sent.isEmpty()) throw NotSignedIn()
-        val req = Request.Builder()
-            .url("https://www.youtube.com/results?search_query=")
-            .header("User-Agent", WEB_UA)
-            .header("Cookie", sent)
-            .build()
-        http.newCall(req).await(15_000).use { resp ->
-            if (!resp.isSuccessful) throw ApiError(resp.code, "")
-            return Session.fromPage(sent, resp.body.wholeText()) ?: throw NotSignedIn()
+        if (!Session(sent).hasSigningCookie()) throw NotSignedIn()
+        // The results page can redirect to consent or omit the account configuration.
+        // Try Music itself too. Never follow a redirect with the manually supplied Cookie header.
+        val direct = http.newBuilder().followRedirects(false).build()
+        var redirect: Int? = null
+        for (url in listOf("https://www.youtube.com/results?search_query=", ORIGIN)) {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", WEB_UA)
+                .header("Cookie", sent)
+                .build()
+            direct.newCall(req).await(15_000).use { resp ->
+                if (resp.isRedirect) {
+                    if (redirect == null) redirect = resp.code
+                } else {
+                    if (!resp.isSuccessful) throw ApiError(resp.code, "")
+                    val session = Session.fromPage(sent, resp.body.wholeText())
+                    if (session != null) {
+                        val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+                        return session.updated(resp.headers("Set-Cookie"), year) ?: session
+                    }
+                }
+            }
         }
+        // A redirect (e.g. a traffic challenge) leaves the check inconclusive. A false
+        // NotSignedIn here would also erase an existing account during a session recheck.
+        redirect?.let { throw ApiError(it, "") }
+        throw NotSignedIn()
     }
 
     /** The account's (or its channel's) name, photo and handle. */

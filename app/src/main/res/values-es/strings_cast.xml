@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing on speakers and TVs, and the sheet that says where the music plays. -->
+<resources>
+    <string name="play_on">Reproducir en</string>
+    <string name="play_on_bluetooth">Auriculares y Bluetooth</string>
+    <string name="cast_devices">Altavoces y televisores</string>
+    <string name="cast_looking">Buscando altavoces y televisores en tu Wi-Fi.</string>
+    <string name="cast_none">No se encontraron altavoces ni televisores. Tienen que estar encendidos y en la misma Wi-Fi que este teléfono.</string>
+    <string name="cast_allow">Permitir el acceso a la red local</string>
+    <string name="cast_allow_detail">Android lo pide antes de que se puedan encontrar altavoces y televisores en tu Wi-Fi.</string>
+    <string name="cast_connecting">Conectando</string>
+    <string name="cast_volume">Volumen del altavoz</string>
+    <string name="cast_volume_percent">%1$d%%</string>
+    <string name="cast_no_wifi">Conéctate a Wi-Fi para reproducir en un altavoz o televisor.</string>
+    <string name="cast_in_jam">Escuchar juntos está activado, así que la música se queda en este teléfono. Sal de ahí para reproducir en un altavoz o televisor.</string>
+    <string name="cast_unreachable">%1$s no respondió. Comprueba que está encendido y en la misma Wi-Fi que este teléfono.</string>
+    <string name="cast_not_a_receiver">%1$s no puede reproducir música desde este teléfono.</string>
+    <string name="cast_failed">No se pudo conectar con %1$s.</string>
+    <string name="cast_lost">%1$s se desconectó. La música está en pausa en este teléfono.</string>
+    <string name="cast_idle">No se reproducía nada en %1$s desde hace un rato, así que la música vuelve a este teléfono.</string>
+    <string name="cast_no_jam">Escuchar juntos necesita la música en este teléfono. Deja primero de reproducir en el altavoz o televisor.</string>
+</resources>

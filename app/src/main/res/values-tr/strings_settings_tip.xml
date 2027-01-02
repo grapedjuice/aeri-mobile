@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tip at the top of Settings. There is only one at a time, and only when it fits. -->
+<resources>
+    <string name="tip_close">Kapat</string>
+    <string name="tip_battery">Müzik kendiliğinden duruyor mu?</string>
+    <!-- "Unrestricted" is what Android calls it on the page the button opens. -->
+    <string name="tip_battery_words">Telefonunuz Aeri\'yi arka planda kısıtlıyor. Uygulama bilgileri altında pil kullanımını “Kısıtlamasız” olarak ayarlayın.</string>
+    <string name="tip_battery_button">Uygulama bilgilerini aç</string>
+    <string name="tip_data">Daha az mobil veri kullanmak ister misiniz?</string>
+    <string name="tip_data_words">Mobil veridesiniz. Veri tasarrufu daha küçük akışları seçer.</string>
+    <string name="tip_data_button">Veri tasarrufunu aç</string>
+    <string name="tip_data_done">Veri tasarrufu mobil veride etkin</string>
+</resources>

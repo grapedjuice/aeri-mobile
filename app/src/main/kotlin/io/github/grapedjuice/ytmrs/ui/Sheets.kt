@@ -44,7 +44,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -183,6 +185,15 @@ fun BottomSheet(
                 SheetGround {
                     SheetHandle(drag)
                     content(drag)
+                    if (tall) {
+                        Spacer(
+                            Modifier.layout { measurable, constraints ->
+                                val h = offset.value.coerceIn(0f, rest()).roundToInt()
+                                val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+                                layout(placeable.width, h) { placeable.place(0, 0) }
+                            },
+                        )
+                    }
                 }
             }
         }

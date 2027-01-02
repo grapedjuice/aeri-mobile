@@ -8,7 +8,6 @@
 
 package io.github.grapedjuice.ytmrs.player
 
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
@@ -29,6 +28,7 @@ import io.github.grapedjuice.ytmrs.cast.CastItem
 import io.github.grapedjuice.ytmrs.cast.CastServer
 import io.github.grapedjuice.ytmrs.cast.CastUnavailableException
 import io.github.grapedjuice.ytmrs.cast.CastVolume
+import io.github.grapedjuice.ytmrs.cast.Explained
 import io.github.grapedjuice.ytmrs.cast.FormatChoice
 import io.github.grapedjuice.ytmrs.cast.LinkState
 import io.github.grapedjuice.ytmrs.cast.ReceiverLink
@@ -41,6 +41,7 @@ import io.github.grapedjuice.ytmrs.cast.RemotePlayback
 import io.github.grapedjuice.ytmrs.cast.ReportAction
 import io.github.grapedjuice.ytmrs.cast.SentSong
 import io.github.grapedjuice.ytmrs.cast.SongForm
+import io.github.grapedjuice.ytmrs.cast.SongProblem
 import io.github.grapedjuice.ytmrs.innertube.NeedsAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +82,8 @@ internal class CastPlayer(
     play: Boolean,
     /** The sleep timer stops at the end of the song. */
     private val stopsAtEnd: () -> Boolean,
+    /** A failure in words, for the player's error. */
+    private val words: (RemoteError) -> String,
     /** On the main thread, when the receiver is gone: its last word, which says why. */
     private val onLost: (ReceiverStatus) -> Unit,
 ) : SimpleBasePlayer(queue.applicationLooper) {
@@ -151,7 +154,7 @@ internal class CastPlayer(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "the receiver did not do as asked: ${redact(e, link.device.name)}")
+                    AppLog.w(TAG, "the receiver did not do as asked: ${castFailure(e)}")
                 }
             }
         }
@@ -232,7 +235,7 @@ internal class CastPlayer(
 
     private fun show(error: RemoteError, cause: Throwable?) {
         shownError = error
-        shownException = PlaybackException(error.message, cause, PlaybackException.ERROR_CODE_REMOTE_ERROR)
+        shownException = PlaybackException(words(error), cause, PlaybackException.ERROR_CODE_REMOTE_ERROR)
     }
 
     /** The queue with what the phone's player only knows of songs it loaded itself: the length of the one that plays, and which videos play as a song. */
@@ -445,7 +448,7 @@ internal class CastPlayer(
                 if (item !== load.song) shownAs(load, item)
                 playback.playWhenReady
             }
-            Log.i(TAG, "sending $id as ${form.offer.mimeType} from ${load.startMs} ms")
+            AppLog.i(TAG, "sending $id as ${form.offer.mimeType} from ${load.startMs} ms")
             // Noted before the load, as a receiver can refuse a song before that returns. Songs
             // are sent one at a time, so this one is the next number on the link.
             attempt = SentSong(load.copy(song = item), link.status.value.load + 1, form.mimeType, form.choice, local = form.noAac, retry = retry != null)
@@ -454,7 +457,7 @@ internal class CastPlayer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "could not send $id: ${redact(e, link.device.name)}")
+            AppLog.w(TAG, "could not send $id: ${castFailure(e)}")
             // A speaker that refuses the song is also reported as FAILED, before load throws, and
             // onStatus has taken that already, perhaps to try AAC: failing it here too would stop
             // the player while the retry plays. Only this attempt's own report counts.
@@ -462,7 +465,9 @@ internal class CastPlayer(
             val reported = attempt != null && status.load == attempt.linkLoad && status.state == ReceiverState.FAILED
             if (!reported) {
                 val noAccount = generateSequence<Throwable>(e) { it.cause }.take(20).firstOrNull { it is NeedsAccount }
-                failed(load.ticket, e.message ?: "the song could not be sent", noAccount)
+                val message = e.message
+                val problem = if (message == null) SongProblem.NotSent else (e as? Explained)?.songProblem
+                failed(load.ticket, message ?: "the song could not be sent", problem, noAccount)
             }
         }
     }
@@ -516,10 +521,10 @@ internal class CastPlayer(
     }
 
     /** The song under [ticket] couldn't be sent. [noAccount]: because YouTube wants an account for it, which the listener is told. */
-    private suspend fun failed(ticket: Int, message: String, noAccount: Throwable?) = withContext(Dispatchers.Main) {
+    private suspend fun failed(ticket: Int, message: String, problem: SongProblem?, noAccount: Throwable?) = withContext(Dispatchers.Main) {
         if (released) return@withContext
         val before = playback.error
-        playback.onLoadFailed(ticket, message)
+        playback.onLoadFailed(ticket, message, problem)
         playback.error?.let { if (it !== before) show(it, noAccount) }
         invalidateState()
     }
@@ -545,11 +550,11 @@ internal class CastPlayer(
             ReportAction.RETRY_AS_AAC -> {
                 // Looked up again whatever comes of it: its address may simply have expired.
                 server.forget(id)
-                Log.i(TAG, "$id failed as it is: once more as AAC")
+                AppLog.i(TAG, "$id failed as it is: once more as AAC")
                 work.trySend { send(sent.load, retry = sent) }
             }
             ReportAction.FAILED -> {
-                Log.w(TAG, "the receiver could not play $id")
+                AppLog.w(TAG, "the receiver could not play $id")
                 server.forget(id)
                 playback.onReceiver(sent.load.ticket, status)
             }
@@ -581,12 +586,6 @@ internal class CastPlayer(
 
         /** The links' own clock, which every reported position is timed by. */
         fun clock(): Long = System.nanoTime() / 1_000_000L
-
-        /** What went wrong, with no address in it, nor the name of the [speaker], which is often a person's. */
-        fun redact(e: Exception, speaker: String): String {
-            val said = PlaybackServiceLog.redact(e.toString())
-            return if (speaker.isBlank()) said else said.replace(speaker, "<speaker>")
-        }
     }
 }
 
