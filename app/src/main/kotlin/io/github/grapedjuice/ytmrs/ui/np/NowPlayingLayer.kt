@@ -66,6 +66,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.rememberGlassLayer
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricDp
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsAhead
 import io.github.grapedjuice.ytmrs.ui.lyricsBesideWidth
+import io.github.grapedjuice.ytmrs.ui.rememberLyricsKept
 import io.github.grapedjuice.ytmrs.ui.rememberSongLyrics
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.windowWidth
@@ -267,12 +268,13 @@ internal fun NowPlayingLayer(
             val up by remember { derivedStateOf { p.value > 0.97f } }
             GlassOver(under) {
                 val shown = ui.lyricsOpen && up
+                val kept = rememberLyricsKept(song)
                 if (sideways) {
-                    LyricsBeside(ui, state, queue, song, shown, geo) {
+                    LyricsBeside(ui, state, queue, song, shown, geo, kept) {
                         LyricsIcon(Icons.ChevronDown, stringResource(R.string.close_lyrics), if (isGlass()) 40.dp else 44.dp) { ui.closeLyrics() }
                     }
                 } else {
-                    LyricsScreen(ui, state, queue, song, shown)
+                    LyricsScreen(ui, state, queue, song, shown, kept)
                 }
             }
         }

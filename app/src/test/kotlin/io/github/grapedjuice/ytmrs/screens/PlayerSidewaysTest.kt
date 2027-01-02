@@ -35,6 +35,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -44,6 +49,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.core.view.children
 import androidx.media3.common.MediaItem
 import androidx.test.core.app.ApplicationProvider
@@ -61,6 +67,7 @@ import io.github.grapedjuice.ytmrs.player.QueueView
 import io.github.grapedjuice.ytmrs.ui.BottomSheet
 import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.LookStyle
+import io.github.grapedjuice.ytmrs.ui.LyricsShare
 import io.github.grapedjuice.ytmrs.ui.PlayerCover
 import io.github.grapedjuice.ytmrs.ui.Sheet
 import io.github.grapedjuice.ytmrs.ui.Sheets
@@ -364,6 +371,106 @@ class PlayerSidewaysTest : OfflineScreens() {
     @Test
     @Config(qualifiers = TABLET)
     fun theLyricsOptionsOnATablet() = optionsOverTheCover("player_tablet_options")
+
+    /** Lyrics scrolled through by hand, with two lines picked: the phone is turned and turned back, and the same line is on top, the same ones are picked. */
+    private fun lyricsKeepTheirPlace(style: LookStyle = LookStyle.Aeri) {
+        val upright = DpSize(384.dp, 832.dp)
+        val sideways = DpSize(832.dp, 384.dp)
+        window = upright
+        open(style, queue = songs())
+        val words = List(40) { i -> "Line $i " + "goes on over the harbor ".repeat(i % 4) }.map { it.trim() }
+        change { model.lyrics.use("Now this one", Lyrics(words.map { LyricLine(0, 0, it) }, LyricsSync.None, LyricsProvider.UnisonPlain)) }
+        change { ui.openLyrics() }
+        settle()
+        settle()
+        // Where a line is, also out of sight; the first ones are in the player's preview too, which comes before.
+        fun top(i: Int) = screen.onAllNodesWithText(words[i], useUnmergedTree = true).fetchSemanticsNodes().last().let { Rect(it.positionInRoot, it.size.toSize()) }
+        // Slowly at the end, so that it stays where it is let go.
+        screen.onRoot().performTouchInput {
+            down(Offset(with(screen.density) { 192.dp.toPx() }, with(screen.density) { 600.dp.toPx() }))
+            repeat(40) { moveBy(Offset(0f, -25.dp.toPx())) }
+            repeat(10) { moveBy(Offset(0f, 0f)) }
+            up()
+        }
+        settle()
+        settle()
+        val pane = part(screen.onAllNodes(hasScrollAction() and hasAnyDescendant(hasText(words[0])), useUnmergedTree = true)).top
+        fun onTop() = words.indices.first { top(it).bottom > pane }
+        val first = onTop()
+        assertTrue("it was not scrolled: $first", first > 5)
+        val at = top(first + 2)
+        screen.onRoot().performTouchInput { longClick(at.topLeft + Offset(20f, 20f)) }
+        settle()
+        screen.onRoot().performTouchInput { click(top(first + 3).topLeft + Offset(20f, 20f)) }
+        settle()
+        val count = activity.getString(R.string.lyrics_picked, 2, LyricsShare.MOST_LINES)
+        assertEquals(1, screen.onAllNodesWithText(count).fetchSemanticsNodes().size)
+        fun picked() = words.indices.filter { i -> screen.onAllNodes(hasText(words[i]) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf(first + 2, first + 3), picked())
+        picture("lyrics_turned_upright_${style.name.lowercase()}")
+        for (size in listOf(sideways, upright)) {
+            change { this.window = size }
+            settle()
+            picture("lyrics_turned_${if (size == sideways) "sideways" else "back"}_${style.name.lowercase()}")
+            val here = part(screen.onAllNodes(hasScrollAction() and hasAnyDescendant(hasText(words[0])), useUnmergedTree = true)).top
+            assertTrue("line $first is not on top in $size: ${top(first)}, $here", top(first).top <= here + 1f && top(first).bottom > here)
+            assertEquals(listOf(first + 2, first + 3), picked())
+            val bar = part(screen.onAllNodesWithText(count))
+            val share = part(screen.onAllNodesWithContentDescription(string(R.string.lyrics_pick_cancel)))
+            assertTrue("$bar, $share", bar.height > 0f && share.left >= 0f && bar.bottom <= with(screen.density) { size.height.toPx() })
+        }
+        // Put back sideways, the player's buttons are there again.
+        change { this.window = sideways }
+        settle()
+        screen.onRoot().performTouchInput { click(part(screen.onAllNodesWithContentDescription(string(R.string.lyrics_pick_cancel))).center) }
+        settle()
+        assertEquals(emptyList<Int>(), picked())
+        assertTrue(ui.lyricsOpen)
+        change { ui.closeLyrics() }
+        settle()
+        settle()
+        change { ui.openLyrics() }
+        settle()
+        settle()
+        assertTrue("opened anew it is at the start", top(0).top >= 0f)
+    }
+
+    /** Lyrics with times: what was picked sideways is picked upright too. */
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun turnedTimedLyricsKeepWhatIsPicked() {
+        window = DpSize(832.dp, 384.dp)
+        open(queue = songs())
+        change { model.lyrics.use("Now this one", Lyrics(List(12) { line(it * 3_000, "Harbor lights over water $it") }, LyricsSync.Word, LyricsProvider.UnisonRich)) }
+        change { ui.openLyrics() }
+        settle()
+        settle()
+        screen.onRoot().performTouchInput { longClick(Offset(600.dp.toPx(), 160.dp.toPx())) }
+        settle()
+        val count = activity.getString(R.string.lyrics_picked, 1, LyricsShare.MOST_LINES)
+        fun picked() = screen.onAllNodes(isSelected()).fetchSemanticsNodes().size
+        assertEquals(1, screen.onAllNodesWithText(count).fetchSemanticsNodes().size)
+        val before = picked()
+        assertTrue("$before", before > 0)
+        picture("lyrics_timed_picked_sideways")
+        change { window = DpSize(384.dp, 832.dp) }
+        settle()
+        picture("lyrics_timed_picked_upright")
+        assertEquals(1, screen.onAllNodesWithText(count).fetchSemanticsNodes().size)
+        assertEquals(before, picked())
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun turnedTheLyricsKeepTheirPlace() = lyricsKeepTheirPlace()
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun turnedTheLyricsKeepTheirPlaceInMaterial() = lyricsKeepTheirPlace(LookStyle.Material)
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun turnedTheLyricsKeepTheirPlaceInGlass() = lyricsKeepTheirPlace(LookStyle.Glass)
 
     @Test
     fun lyricsOpenInPlaceAndTheCoverGoesBesideThem() {

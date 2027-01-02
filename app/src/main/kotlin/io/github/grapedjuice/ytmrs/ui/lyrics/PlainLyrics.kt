@@ -21,8 +21,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +37,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -62,13 +69,26 @@ import io.github.grapedjuice.ytmrs.ui.np.PDim
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.filter
 
 /** The height of a row, in em: what the letters take. */
 private const val ROW = 1.21f
 
 /**
+ * How far lyrics without times were scrolled by hand: the [line] at the top, and how much of it is past that, 0 to 1. It
+ * holds where the lines are laid out anew at another width, as when the phone is turned.
+ */
+internal class PlainPlace {
+    var line = 0
+    var past = 0f
+    val atStart: Boolean get() = line == 0 && past == 0f
+}
+
+/**
  * Lyrics without times, scrolled by hand: a note that they have none, the lines, all as bright, with what is under each
- * of them as under timed ones, and the credits. [size] is their size in dp, from [LyricSize.plain].
+ * of them as under timed ones, and the credits. [size] is their size in dp, from [LyricSize.plain]. They start at [place],
+ * which goes along as they are scrolled.
  */
 @Composable
 internal fun PlainLyrics(
@@ -90,6 +110,7 @@ internal fun PlainLyrics(
     spacing: Float,
     scroll: ScrollState,
     modifier: Modifier = Modifier,
+    place: PlainPlace? = null,
 ) {
     val density = LocalDensity.current
     val look = remember(size, weight, family, density) {
@@ -103,7 +124,12 @@ internal fun PlainLyrics(
         }
     }
     val credits = creditTexts(lyrics)
-    Column(modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = margin), horizontalAlignment = align.column()) {
+    // Where each line is in what is scrolled, from its top to its end.
+    val spots = remember(lyrics) { arrayOfNulls<ClosedFloatingPointRange<Float>>(lyrics.lines.size) }
+    // Not seen at the start for the frame before they are where they were.
+    var settled by remember(place) { mutableStateOf(place == null || place.atStart) }
+    if (place != null) KeepPlace(place, scroll, spots) { settled = true }
+    Column(modifier.fillMaxWidth().graphicsLayer { alpha = if (settled) 1f else 0f }.verticalScroll(scroll).padding(horizontal = margin), horizontalAlignment = align.column()) {
         Text(stringResource(R.string.lyrics_unsynced), color = PDim, fontSize = LyricDp.PLAIN_NOTE.sp, fontFamily = family, textAlign = align.text())
         Spacer(Modifier.height(LyricDp.PLAIN_NOTE_GAP.dp))
         lyrics.lines.forEachIndexed { i, line ->
@@ -116,6 +142,7 @@ internal fun PlainLyrics(
                 picked = picked?.let { i in it },
                 onClick = if (picked == null) null else ({ onLine(i) }),
                 onHold = onHold?.let { hold -> { hold(i) } },
+                modifier = Modifier.onPlaced { at -> at.positionInParent().y.let { spots[i] = it..it + at.size.height } },
             )
             Spacer(Modifier.height(((LyricShare.PLAIN_GAP * size + LyricDp.PLAIN_GAP) * spacing).dp))
         }
@@ -129,6 +156,36 @@ internal fun PlainLyrics(
             }
         }
         Spacer(Modifier.height(LyricDp.PLAIN_END.dp))
+    }
+}
+
+/** Takes [scroll] to [place] once the lines are laid out, and again whenever that changes, and has it go along as they are scrolled. */
+@Composable
+private fun KeepPlace(place: PlainPlace, scroll: ScrollState, spots: Array<ClosedFloatingPointRange<Float>?>, onSettled: () -> Unit) {
+    LaunchedEffect(place, scroll, spots) {
+        // It is the largest there is until they are laid out.
+        snapshotFlow { scroll.maxValue }.filter { it != Int.MAX_VALUE }.collect {
+            val spot = spots.getOrNull(place.line)
+            try {
+                if (!place.atStart && spot != null && !scroll.isScrollInProgress) scroll.scrollTo((spot.start + place.past * (spot.endInclusive - spot.start)).roundToInt())
+            } finally {
+                // Also when a finger takes over.
+                onSettled()
+            }
+        }
+    }
+    LaunchedEffect(place, scroll, spots) {
+        // A change that nobody scrolled for is from the lines being laid out anew.
+        var moving = false
+        snapshotFlow { scroll.value to scroll.isScrollInProgress }.collect { (at, now) ->
+            val line = spots.indexOfFirst { it != null && it.endInclusive > at }
+            if ((now || moving) && line >= 0) {
+                val spot = spots[line]!!
+                place.line = line
+                place.past = ((at - spot.start) / (spot.endInclusive - spot.start)).coerceIn(0f, 1f)
+            }
+            moving = now
+        }
     }
 }
 
@@ -172,7 +229,7 @@ private fun RowAlign.box(): Alignment = when (this) {
 @Composable
 private fun PlainLine(
     text: String, roman: String?, translation: String?, look: PlainLook, ink: LyricsInk, align: RowAlign,
-    picked: Boolean?, onClick: (() -> Unit)?, onHold: (() -> Unit)?,
+    picked: Boolean?, onClick: (() -> Unit)?, onHold: (() -> Unit)?, modifier: Modifier = Modifier,
 ) {
     val motion = LocalMotion.current
     val press = remember { MutableInteractionSource() }
@@ -190,7 +247,7 @@ private fun PlainLine(
     val color = Color(ink.text)
     val side = at.text()
     val gap = (look.em * LyricEm.DECO_GAP).dp
-    Box(Modifier.fillMaxWidth(), contentAlignment = at.box()) {
+    Box(modifier.fillMaxWidth(), contentAlignment = at.box()) {
         Box(
             Modifier
                 .drawBehind {

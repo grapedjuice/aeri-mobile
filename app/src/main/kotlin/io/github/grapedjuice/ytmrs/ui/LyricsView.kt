@@ -93,6 +93,7 @@ import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsColumn
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsFont
 import io.github.grapedjuice.ytmrs.ui.lyrics.LyricsStyle
 import io.github.grapedjuice.ytmrs.ui.lyrics.PlainLyrics
+import io.github.grapedjuice.ytmrs.ui.lyrics.PlainPlace
 import io.github.grapedjuice.ytmrs.ui.lyrics.edgeAlpha
 import io.github.grapedjuice.ytmrs.ui.lyrics.edgeZone
 import io.github.grapedjuice.ytmrs.ui.lyrics.rememberLaid
@@ -191,13 +192,23 @@ internal fun lyricsClock(state: PlayerState, run: Boolean, position: () -> Long)
 /** How long a lookup waits for a song's length when its track does not say. */
 private const val LENGTH_WAIT_MS = 15_000L
 
+/** What the Lyrics screen keeps as the phone is turned: the lines picked to copy or share, and how far lyrics without times were scrolled. */
+internal class LyricsKept {
+    val picking = Picking()
+    val place = PlainPlace()
+}
+
+/** One for each song and source. */
+@Composable
+internal fun rememberLyricsKept(song: SongLyrics?): LyricsKept = remember(song?.track?.id, song?.lyrics?.provider) { LyricsKept() }
+
 /**
  * The Lyrics screen inside Now Playing: the sung line held at 37% of the view, its words lighting
  * up as they are sung, or the plain text. Tap a line to play from it. Scrolling by hand stops the
  * following for 5 s, or until "Back to current line". Its frames stop once nothing on it moves.
  */
 @Composable
-fun LyricsScreen(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?, shown: Boolean) {
+internal fun LyricsScreen(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?, shown: Boolean, kept: LyricsKept = rememberLyricsKept(song)) {
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(16.dp)
     val options = song?.shown ?: LyricsOptions()
     val lyrics = song?.lyrics
@@ -213,7 +224,7 @@ fun LyricsScreen(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?
         // Whether the person scrolled away from the sung line; kept per song and source.
         val follow = remember(song?.track?.id, lyrics?.provider) { Follow() }
         // Lines picked to copy or share, and the text of every line as it would go out.
-        val picking = remember(song?.track?.id, lyrics?.provider) { Picking() }
+        val picking = kept.picking
         val texts = remember(lyrics) { lyrics?.lines?.map { shownText(it) }.orEmpty() }
         LaunchedEffect(shown) { if (!shown) picking.clear() }
         val stay = !options.hideControls || !playing || sync == LyricsSync.None || picking.on || ui.sheet != Sheet.None || ui.over != Sheet.None
@@ -221,7 +232,7 @@ fun LyricsScreen(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?
         LyricsPane(
             song, sync, options, clock, playing, state.jumps,
             sheetOpen = ui.over == Sheet.LyricsOptions || ui.sheet == Sheet.LyricsOptions || ui.sheet == Sheet.Custom,
-            follow = follow, seekTo = ui.player::seekTo, modifier = Modifier.weight(1f).fillMaxWidth(), picking = picking, texts = texts,
+            follow = follow, seekTo = ui.player::seekTo, modifier = Modifier.weight(1f).fillMaxWidth(), picking = picking, texts = texts, place = kept.place,
             onFull = { ui.toast(ui.string(R.string.lyrics_pick_full, LyricsShare.MOST_LINES)) },
             onSearch = { if (song != null) ui.openLyricsSearch(song.track) },
         )
@@ -246,7 +257,7 @@ internal fun KeepScreenOn(on: Boolean) {
  * The lyrics themselves, fading out at both ends, or why there are none; and the way back to the
  * line being sung. With [sheetOpen] that line is held higher, where it still shows. Lines can be
  * picked when there is a [picking] ([onFull] when it takes no more), and other lyrics looked for with [onSearch].
- * [clock] is where the song is, [jumps] counts its jumps, and [seekTo] takes it to a place.
+ * [clock] is where the song is, [jumps] counts its jumps, and [seekTo] takes it to a place. Lyrics without times start at [place].
  */
 @Composable
 internal fun LyricsPane(
@@ -265,6 +276,7 @@ internal fun LyricsPane(
     texts: List<String> = emptyList(),
     onFull: () -> Unit = {},
     onSearch: (() -> Unit)? = null,
+    place: PlainPlace? = null,
 ) {
     val lyrics = song?.lyrics
     Box(modifier) {
@@ -282,7 +294,7 @@ internal fun LyricsPane(
                     song.load is Load.Failed && lyrics == null -> Failed(song.load.message, onRetry = song.retry, modifier = Modifier.align(Alignment.Center))
                     lyrics == null -> NoLyrics(Modifier.align(Alignment.Center), onSearch)
                     else -> key(song.track.id, lyrics.provider) {
-                        LyricsBody(song, lyrics, sync, options, style, width, margin, viewH, clock, playing, jumps, sheetOpen, follow, seekTo, picking, texts, onFull, plain)
+                        LyricsBody(song, lyrics, sync, options, style, width, margin, viewH, clock, playing, jumps, sheetOpen, follow, seekTo, picking, texts, onFull, plain, place)
                     }
                 }
             }
@@ -461,6 +473,7 @@ private fun LyricsBody(
     texts: List<String>,
     onFull: () -> Unit,
     plain: ScrollState,
+    place: PlainPlace?,
 ) {
     val offset = song.offsetMs
     val ink = rememberLyricsInk()
@@ -495,7 +508,7 @@ private fun LyricsBody(
         PlainLyrics(
             lyrics, LyricSize.plain(width.value, options.scale, LocalDensity.current.fontScale), FontWeight(LyricsLook.WEIGHTS[options.weight]), LyricsFont, ink, margin,
             romanization = options.romanization, translation = translation, picked = picked, onLine = tap, onHold = pick,
-            align = style.align, spacing = style.spacing, scroll = plain,
+            align = style.align, spacing = style.spacing, scroll = plain, place = place,
         )
     }
 }

@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.LyricsActivity
 import io.github.grapedjuice.ytmrs.R
@@ -145,19 +147,23 @@ internal fun lyricsBesideWidth(): Dp {
 /**
  * [LyricsLandscape] without its background, also what Now Playing fades over to with the phone on its side. There the
  * cover is the player's own, which flies to its place here: that is kept in [geo], and none is drawn. [wayOut] is the
- * button in the corner; the one for the options is across the cover from it. Nothing in it goes on while it isn't [shown].
+ * button in the corner; the one for the options is across the cover from it. With what was [kept] upright lines can be
+ * picked here too, and the bar for them is in the place of the buttons. Nothing in it goes on while it isn't [shown].
  */
 @Composable
-internal fun LyricsBeside(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?, shown: Boolean, geo: PlayerGeometry? = null, wayOut: @Composable () -> Unit) {
+internal fun LyricsBeside(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?, shown: Boolean, geo: PlayerGeometry? = null, kept: LyricsKept? = null, wayOut: @Composable () -> Unit) {
     val options = song?.shown ?: LyricsOptions()
     val lyrics = song?.lyrics
     val sync = lyrics?.let { LyricsTiming.shownSync(it, options.wordSync) } ?: LyricsSync.None
     val playing = state.isPlaying && shown
     val clock = lyricsClock(state, playing && sync != LyricsSync.None, ui.player::positionMs)
     val follow = remember(song?.track?.id, lyrics?.provider) { Follow() }
+    val picking = kept?.picking
+    val texts = remember(lyrics) { lyrics?.lines?.map { shownText(it) }.orEmpty() }
+    LaunchedEffect(shown) { if (!shown) picking?.clear() }
     KeepScreenOn(shown && options.keepScreenOn)
     var touches by remember { mutableIntStateOf(0) }
-    HidingBars(ui.lyricsBars, stay = !options.hideControls || !playing || sync == LyricsSync.None || ui.sheet != Sheet.None, touches = touches)
+    HidingBars(ui.lyricsBars, stay = !options.hideControls || !playing || sync == LyricsSync.None || picking?.on == true || ui.sheet != Sheet.None, touches = touches)
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(Modifier.fillMaxSize().onPlaced { root = it }.tapsBringBack({ ui.lyricsBars.targetValue < 0.5f }) { touches++ }) {
         Row(
@@ -167,14 +173,17 @@ internal fun LyricsBeside(ui: Ui, state: PlayerState, queue: QueueView, song: So
         ) {
             val side = Modifier.weight(1f).fillMaxHeight()
             Box(side) {
-                CoverSide(ui, state, queue.current?.item?.toTrack(), Modifier.fillMaxSize(), geo) { root }
+                CoverSide(ui, state, queue.current?.item?.toTrack(), Modifier.fillMaxSize(), geo, { root }) {
+                    if (picking?.on == true && song != null) PickBar(ui, picking, song.track, texts) else LyricsBottomBar(ui, state)
+                }
                 Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp).graphicsLayer { alpha = ui.lyricsBars.value }) {
                     LyricsIcon(Icons.Sliders, stringResource(R.string.lyrics_options), if (isGlass()) 40.dp else 44.dp, enabled = song != null) { ui.show(Sheet.LyricsOptions) }
                 }
             }
             LyricsPane(
                 song, sync, options, clock, playing, state.jumps, sheetOpen = false,
-                follow = follow, seekTo = ui.player::seekTo, modifier = side, margin = 0.dp,
+                follow = follow, seekTo = ui.player::seekTo, modifier = side.wider(MARK), margin = MARK, picking = picking, texts = texts,
+                onFull = { ui.toast(ui.string(R.string.lyrics_pick_full, LyricsShare.MOST_LINES)) }, place = kept?.place,
             )
         }
         Box(
@@ -184,16 +193,26 @@ internal fun LyricsBeside(ui: Ui, state: PlayerState, queue: QueueView, song: So
     }
 }
 
+/** How far what a picked line is marked with goes past it, and so the lines' part past its place on both sides: there it isn't cut off. */
+private val MARK = 10.dp
+
+/** As wide as there is room, and [by] more on both sides. */
+private fun Modifier.wider(by: Dp): Modifier = layout { measurable, constraints ->
+    val more = by.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = more * 2))
+    layout(placeable.width - more * 2, placeable.height) { placeable.place(-more, 0) }
+}
+
 /** The names and the buttons under the cover, with large text too. */
 private val UNDER_COVER = 132.dp
 
 /**
- * The cover as large as the height lets it be, with the song's names and the player's buttons under it.
+ * The cover as large as the height lets it be, with the song's names and the player's buttons ([bar]) under it.
  * While the buttons are hidden the cover and the names are in the middle without them: half the buttons'
  * height further down. With a [geo] the cover is the player's, and only its place in [root] is kept there.
  */
 @Composable
-private fun CoverSide(ui: Ui, state: PlayerState, track: Track?, modifier: Modifier, geo: PlayerGeometry?, root: () -> LayoutCoordinates?) {
+private fun CoverSide(ui: Ui, state: PlayerState, track: Track?, modifier: Modifier, geo: PlayerGeometry?, root: () -> LayoutCoordinates?, bar: @Composable () -> Unit) {
     val motion = LocalMotion.current
     // Off as the buttons start to go and back as they start to come. With no movement it is one jump, made while they can't be seen.
     val alone by remember(ui, motion.still) { derivedStateOf { if (motion.still) ui.lyricsBars.value == 0f else ui.lyricsBars.targetValue < 0.5f } }
@@ -221,7 +240,7 @@ private fun CoverSide(ui: Ui, state: PlayerState, track: Track?, modifier: Modif
                 Spacer(Modifier.height(2.dp))
                 Text(state.artist.orEmpty(), color = PDim, style = tight(13.sp, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box(Modifier.onSizeChanged { buttons = it.height }.graphicsLayer { alpha = ui.lyricsBars.value }) { LyricsBottomBar(ui, state) }
+            Box(Modifier.onSizeChanged { buttons = it.height }.graphicsLayer { alpha = ui.lyricsBars.value }) { bar() }
         }
     }
 }
