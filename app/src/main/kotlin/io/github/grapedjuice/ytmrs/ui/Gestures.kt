@@ -5,6 +5,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.Velocity
@@ -27,10 +29,13 @@ enum class Axis { X, Y }
  * usual slack, for something that is taken hold of while it still moves. Such a drag gets its touch
  * before anything that lies inside, or that comes after it on the same node, can use it up.
  *
+ * With [mouseOnly] it leaves fingers alone, and a mouse's right button.
+ *
  * Every drag that got its [onStart] ends once: with [onEnd], or with [onCancel] when the system or
  * another gesture took the touch, or this node went away.
  */
 suspend fun PointerInputScope.axisDrags(
+    mouseOnly: Boolean = false,
     onTap: (() -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
     caught: () -> Axis? = { null },
@@ -41,7 +46,11 @@ suspend fun PointerInputScope.axisDrags(
     onCancel: (Axis) -> Unit = { onEnd(it, Velocity.Zero) },
 ) {
     awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
+        // A mouse's first in line: what lies inside would count a press it saw towards a long one.
+        var down = awaitFirstDown(requireUnconsumed = false, pass = if (mouseOnly) PointerEventPass.Initial else PointerEventPass.Main)
+        if (mouseOnly && (down.type != PointerType.Mouse || currentEvent.buttons.isSecondaryPressed)) return@awaitEachGesture
+        val held = caught()
+        if (mouseOnly && held == null) down = awaitFirstDown(requireUnconsumed = false)
         val tracker = VelocityTracker()
         tracker.addPosition(down.uptimeMillis, Offset.Zero)
         var axis: Axis? = null
@@ -50,7 +59,6 @@ suspend fun PointerInputScope.axisDrags(
         var last = down.uptimeMillis
         // When the finger last moved: one that rested before it let go has no speed left.
         var moved = down.uptimeMillis
-        val held = caught()
         if (held != null) {
             down.consume()
             axis = held

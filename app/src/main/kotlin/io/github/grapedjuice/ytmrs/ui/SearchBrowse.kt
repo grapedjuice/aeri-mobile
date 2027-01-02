@@ -1,6 +1,7 @@
 package io.github.grapedjuice.ytmrs.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.LocalIndication
@@ -101,7 +102,10 @@ fun rememberBrowse(model: AppModel): Browse {
 /** Where the search looks, over the chips: all of YouTube Music, or the account's library or uploads. */
 @Composable
 internal fun SearchTabsRow(selected: SearchScope, onPick: (SearchScope) -> Unit) {
+    val row = rememberLazyListState()
     LazyRow(
+        Modifier.mouseDrag(row),
+        row,
         // The chips under them are tapped a little above where they are drawn, as these are below: room for both.
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -120,7 +124,10 @@ internal fun SearchScope.label(): Int = when (this) {
 @Composable
 fun FilterChips(selected: SearchFilter, podcasts: Boolean, onPick: (SearchFilter) -> Unit) {
     val theme = Ytm.theme
+    val row = rememberLazyListState()
     LazyRow(
+        Modifier.mouseDrag(row),
+        row,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -350,7 +357,8 @@ private val chartColors = listOf(Color(0xFFFF2E78), Color(0xFF3B5BDB), Color(0xF
 
 @Composable
 private fun ChartRow(cards: List<Card>, ui: Ui) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    val row = rememberLazyListState()
+    LazyRow(Modifier.mouseDrag(row), row, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(cards.size) { i -> ChartCard(cards[i], chartColors[i % chartColors.size], onLongClick = { ui.openCardMenu(cards[i]) }) { openCard(cards[i], ui, null) } }
     }
 }

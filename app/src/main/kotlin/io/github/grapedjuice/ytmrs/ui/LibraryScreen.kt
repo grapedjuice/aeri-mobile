@@ -376,7 +376,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                     state = chipRow,
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(top = 2.dp, bottom = 16.dp),
+                    modifier = Modifier.padding(top = 2.dp, bottom = 16.dp).mouseDrag(chipRow),
                 ) {
                     items(chips) { c ->
                         FilterChip(stringResource(c.label), c == chip) {

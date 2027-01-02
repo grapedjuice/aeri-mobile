@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -269,7 +270,10 @@ fun CardRow(cards: List<Card>, withKind: Boolean = false, onLongPress: ((Card) -
 @Composable
 internal fun CardStrip(cards: List<Card>, item: @Composable (Card) -> Unit) {
     val keys = remember(cards) { distinctKeys(cards) { it.target.listKey } }
+    val row = rememberLazyListState()
     LazyRow(
+        Modifier.mouseDrag(row),
+        row,
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

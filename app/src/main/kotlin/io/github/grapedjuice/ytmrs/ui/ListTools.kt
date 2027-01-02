@@ -125,8 +125,9 @@ internal fun FindBox(state: TextFieldState, hint: Int, modifier: Modifier, onFoc
 internal fun ListTools(find: TextFieldState, hint: Int, orders: List<SongSort>, sort: SongSort, own: Int, onSort: (SongSort) -> Unit, onFocus: (Boolean) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         FindBox(find, hint, Modifier.padding(horizontal = 16.dp).fillMaxWidth(), onFocus)
+        val chips = rememberScrollState()
         Row(
-            Modifier.padding(top = 10.dp, bottom = 8.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Modifier.padding(top = 10.dp, bottom = 8.dp).mouseDrag(chips).horizontalScroll(chips).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (order in orders) {

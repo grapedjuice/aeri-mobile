@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.StrictMode
 import android.provider.MediaStore
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -31,6 +32,7 @@ import io.github.grapedjuice.ytmrs.ui.AppScreen
 import io.github.grapedjuice.ytmrs.ui.Shortcut
 import io.github.grapedjuice.ytmrs.ui.VolumeKeys
 import io.github.grapedjuice.ytmrs.ui.recognize.RECOGNIZE_ACTION
+import io.github.grapedjuice.ytmrs.ui.sideways
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -192,6 +194,11 @@ class MainActivity : ComponentActivity() {
         val opensSomething = freshLaunch &&
             intent?.action in listOf(Intent.ACTION_VIEW, Updates.ACTION_OPEN, Releases.ACTION_OPEN, Shortcut.Shuffle.action, RECOGNIZE_ACTION, MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
         if (first && model.jamLink.value == null && model.openLink.value == null && !opensSomething) player.resumeOnOpen()
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        val turned = sideways(ev) ?: return super.dispatchGenericMotionEvent(ev)
+        return super.dispatchGenericMotionEvent(turned).also { turned.recycle() }
     }
 
     // A computer's player in Now Playing takes the volume keys.
