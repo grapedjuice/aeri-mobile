@@ -132,9 +132,16 @@ private val clear: WindowInsets
 
 /** The half of [LyricsBeside] with the cover, for what is laid over that and leaves the lines to be seen. */
 @Composable
-internal fun Modifier.overLyricsCover(): Modifier =
+internal fun Modifier.overLyricsCover(): Modifier = overLyricsHalf(Alignment.Start)
+
+/** The other half, with the lines, for what is to leave the buttons under the cover free. */
+@Composable
+internal fun Modifier.overLyricsLines(): Modifier = fillMaxWidth().wrapContentWidth().overLyricsHalf(Alignment.End)
+
+@Composable
+private fun Modifier.overLyricsHalf(side: Alignment.Horizontal): Modifier =
     windowInsetsPadding(clear.only(WindowInsetsSides.Horizontal)).widthIn(max = WIDEST_LYRICS).fillMaxWidth().padding(horizontal = EDGE)
-        .wrapContentWidth(Alignment.Start).width(lyricsBesideWidth())
+        .wrapContentWidth(side).width(lyricsBesideWidth())
 
 /** How wide the lines of [LyricsBeside] are, to have them laid out before it opens. */
 @Composable
@@ -183,7 +190,7 @@ internal fun LyricsBeside(ui: Ui, state: PlayerState, queue: QueueView, song: So
             LyricsPane(
                 song, sync, options, clock, playing, state.jumps, sheetOpen = false,
                 follow = follow, seekTo = ui.player::seekTo, modifier = side.wider(MARK), margin = MARK, picking = picking, texts = texts,
-                onFull = { ui.toast(ui.string(R.string.lyrics_pick_full, LyricsShare.MOST_LINES)) }, place = kept?.place,
+                onFull = { ui.toast(ui.string(R.string.lyrics_pick_full, LyricsShare.MOST_LINES)) }, onSearch = { if (song != null) ui.openLyricsSearch(song.track) }, place = kept?.place,
             )
         }
         Box(

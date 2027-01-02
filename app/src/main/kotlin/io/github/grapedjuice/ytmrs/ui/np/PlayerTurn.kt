@@ -8,7 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalConfiguration
@@ -64,7 +64,7 @@ internal fun PlayerTurns(ui: Ui) {
     val activity = LocalActivity.current ?: return
     val config = LocalConfiguration.current
     val fits = fitsSideways(config.smallestScreenWidthDp, config.fontScale)
-    var free by remember { mutableStateOf(false) }
+    var free by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(ui) { snapshotFlow { mayTurn(free, ui.np.value) }.collect { free = it } }
     LaunchedEffect(activity, free, fits) {
         activity.requestedOrientation = if (free && fits) ActivityInfo.SCREEN_ORIENTATION_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

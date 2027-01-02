@@ -90,6 +90,7 @@ import io.github.grapedjuice.ytmrs.ui.np.PlacedWhile
 import io.github.grapedjuice.ytmrs.ui.np.PlayerGeometry
 import io.github.grapedjuice.ytmrs.ui.np.PlayerSheet
 import io.github.grapedjuice.ytmrs.ui.np.PlayerTurns
+import io.github.grapedjuice.ytmrs.ui.np.heldSideways
 import io.github.grapedjuice.ytmrs.ui.np.wordsAlpha
 import io.github.grapedjuice.ytmrs.ui.steps.FirstStepsLayer
 import io.github.grapedjuice.ytmrs.ui.steps.LocalFirstSteps
@@ -268,9 +269,9 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
     var dockHeight by remember { mutableStateOf(0.dp) }
     val theme = Ytm.theme
     PageBarIcons(ui)
-    PlayerTurns(ui)
-
     AppEffects(model, player, ui)
+    // After what puts Now Playing back open when the activity is made again: the phone stays as it is held then.
+    PlayerTurns(ui)
 
     // Back closes the topmost thing first: a sheet (its own handler), Lyrics, Now Playing, then a
     // page or tab (PageHost's). Only one of them is on at a time, so their order never matters.
@@ -463,7 +464,8 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
             Sheets(ui, state, queue)
             val toastBottom = when {
                 ui.sheet != Sheet.None -> navInset + 12.dp
-                ui.lyricsOpen -> navInset + 232.dp
+                // With the phone on its side it is under the lines, and the controls are under the cover.
+                ui.lyricsOpen -> if (heldSideways()) navInset + 12.dp else navInset + 232.dp
                 // Above the seek bar, wherever the controls are.
                 ui.nowPlayingOpen -> with(density) { ui.npToastRoom.toDp() }
                 ui.floatingPlay -> dockHeight + 8.dp + 58.dp - (if (hideDock && !motion.value.still) DOCK_DROP else 0.dp)

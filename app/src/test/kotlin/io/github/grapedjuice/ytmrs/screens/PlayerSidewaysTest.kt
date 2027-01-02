@@ -475,6 +475,50 @@ class PlayerSidewaysTest : OfflineScreens() {
     @Config(qualifiers = LOW_PHONE)
     fun aPlaylistIsNamedOverTheKeyboardOnALowPhone() = namedOverTheKeyboard("player_sideways_name_low", keyboard = 190)
 
+    /** Other lyrics can be looked for on this side of the phone too. */
+    @Test
+    fun aSongWithoutLyricsHasTheSearch() {
+        open(queue = songs())
+        change { model.lyrics.use("Now this one", Lyrics(emptyList(), LyricsSync.None, LyricsProvider.UnisonRich)) }
+        change { ui.openLyrics() }
+        settle()
+        settle()
+        picture("lyrics_none_sideways")
+        screen.onRoot().performTouchInput { click(part(screen.onAllNodesWithText(string(R.string.lyrics_search))).center) }
+        settle()
+        assertEquals(Sheet.Custom, ui.sheet)
+    }
+
+    /** The picked lines as a picture: both buttons are whole under it. */
+    private fun sharedAsAPicture(name: String, style: LookStyle = LookStyle.Aeri) {
+        open(style, queue = songs())
+        change { model.lyrics.use("Now this one", Lyrics(List(12) { line(it * 3_000, "Harbor lights over water $it") }, LyricsSync.Word, LyricsProvider.UnisonRich)) }
+        change { ui.openLyrics() }
+        settle()
+        settle()
+        screen.onRoot().performTouchInput { longClick(Offset(600.dp.toPx(), 160.dp.toPx())) }
+        settle()
+        screen.onRoot().performTouchInput { click(part(screen.onAllNodesWithText(string(R.string.share))).center) }
+        settle()
+        settle()
+        picture(name)
+        assertEquals(Sheet.Custom, ui.sheet)
+        val window = screen.onRoot().fetchSemanticsNode().boundsInRoot
+        for (button in listOf(R.string.cancel, R.string.share).map { string(it) }) {
+            val at = screen.onAllNodes(hasText(button) and hasClickAction()).fetchSemanticsNodes().last()
+            assertTrue("$button is squeezed: ${at.size}", at.size.height >= with(screen.density) { 44.dp.roundToPx() })
+            assertTrue("$button is cut: ${at.boundsInRoot}", at.boundsInRoot.height >= at.size.height - 1f && at.boundsInRoot.bottom <= window.bottom)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = LOW_PHONE)
+    fun linesAreSharedAsAPictureOnALowPhone() = sharedAsAPicture("lyrics_picture_low")
+
+    @Test
+    @Config(qualifiers = LOW_PHONE)
+    fun linesAreSharedAsAPictureOnALowPhoneInMaterial() = sharedAsAPicture("lyrics_picture_low_material", LookStyle.Material)
+
     /** Up next comes up from under the screen each time it is opened, also when it was last closed with the phone held the other way. */
     private fun upNextSlidesInAfterATurn(first: DpSize, then: DpSize) {
         window = first
@@ -783,6 +827,41 @@ class PlayerSidewaysTest : OfflineScreens() {
     @Test
     @Config(qualifiers = LOW_PHONE)
     fun aToastIsInThePanelOnALowPhone() = toastInThePanel("player_sideways_toast_low")
+
+    /** What is said over Lyrics is under the lines: the picked ones can be copied and shared meanwhile. */
+    private fun toastUnderTheLines(name: String, style: LookStyle = LookStyle.Aeri, rtl: Boolean = false) {
+        open(style, if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, queue = songs())
+        change { model.lyrics.use("Now this one", Lyrics(List(12) { line(it * 3_000, "Harbor lights over water $it") }, LyricsSync.Word, LyricsProvider.UnisonRich)) }
+        change { ui.openLyrics() }
+        settle()
+        settle()
+        val window = screen.onRoot().fetchSemanticsNode().boundsInRoot
+        screen.onRoot().performTouchInput { longClick(Offset(window.width * (if (rtl) 0.25f else 0.75f), 160.dp.toPx())) }
+        settle()
+        val words = "A picture takes up to 5 lines"
+        screen.runOnUiThread {
+            ui.toast(words)
+            Snapshot.sendApplyNotifications()
+        }
+        screen.mainClock.advanceTimeBy(1_000)
+        picture(name)
+        val at = part(screen.onAllNodesWithText(words))
+        assertTrue("$at is over the cover's side", if (rtl) at.right <= window.width / 2 else at.left >= window.width / 2)
+        assertTrue("$at is not at the bottom", at.top > window.height * 0.7f && at.bottom <= window.height)
+        for (button in listOf(R.string.lyrics_copy, R.string.share)) {
+            val b = part(screen.onAllNodesWithText(string(button)))
+            assertFalse("$b is under it", b.overlaps(at))
+        }
+    }
+
+    @Test
+    fun aToastIsUnderTheLines() = toastUnderTheLines("lyrics_sideways_toast")
+
+    @Test
+    fun aToastIsUnderTheLinesInGlass() = toastUnderTheLines("lyrics_sideways_toast_glass", LookStyle.Glass)
+
+    @Test
+    fun aToastIsUnderTheLinesRightToLeft() = toastUnderTheLines("lyrics_sideways_toast_right_to_left", rtl = true)
 
     /** What TalkBack gets to, by its words: Compose leaves out what lies under something else. */
     private fun read(): List<String> {

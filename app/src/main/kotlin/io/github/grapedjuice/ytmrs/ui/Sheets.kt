@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.ui.glass.TOAST
 import io.github.grapedjuice.ytmrs.ui.glass.glass
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
+import io.github.grapedjuice.ytmrs.ui.np.heldSideways
 import io.github.grapedjuice.ytmrs.ui.np.queueBeside
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -323,16 +324,22 @@ internal const val TOAST_SAID_MS = 500L
  * While a running value changes (see [Toasts.running]) the popup stays, its time starting over
  * with each change; screen readers read the newest value when the changes pause.
  *
- * With the phone on its side and Up next open it is in that panel, clear of Previous, Play and Next beside it.
+ * With the phone on its side and Up next open it is in that panel, clear of Previous, Play and Next beside it. Over Lyrics
+ * it is on the side of the lines, clear of the buttons under the cover.
  */
 @Composable
 fun ToastHost(ui: Ui, bottom: Dp) {
-    ToastPopup(ui.toast, bottom, overSheet = ui.sheet != Sheet.None, inPanel = ui.sheet == Sheet.Queue && queueBeside(ui), dismiss = ui::dismissToast)
+    val beside = when {
+        ui.sheet == Sheet.Queue && queueBeside(ui) -> Modifier.width(panelWidth()).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
+        ui.lyricsOpen && heldSideways() -> Modifier.overLyricsLines()
+        else -> null
+    }
+    ToastPopup(ui.toast, bottom, overSheet = ui.sheet != Sheet.None, beside = beside, dismiss = ui::dismissToast)
 }
 
-/** [ToastHost]'s drawing of [t]; [dismiss] gets its id once it is done with. */
+/** [ToastHost]'s drawing of [t], in the part of the screen that [beside] is if it is not all of it; [dismiss] gets its id once it is done with. */
 @Composable
-internal fun ToastPopup(t: ToastMessage?, bottom: Dp, overSheet: Boolean, inPanel: Boolean = false, dismiss: (Long) -> Unit) {
+internal fun ToastPopup(t: ToastMessage?, bottom: Dp, overSheet: Boolean, beside: Modifier? = null, dismiss: (Long) -> Unit) {
     if (t == null) return
     val motion = LocalMotion.current
     val context = LocalContext.current
@@ -355,9 +362,9 @@ internal fun ToastPopup(t: ToastMessage?, bottom: Dp, overSheet: Boolean, inPane
     val shape = Ytm.corners.panel(if (material) 5 else 16)
     val glass = isGlass()
     val bottomAnim by animateFloatAsState(bottom.value, motion.moveTween(300), label = "toastBottom")
-    Box(Modifier.fillMaxSize(), contentAlignment = if (inPanel) Alignment.BottomEnd else Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = if (beside != null) Alignment.BottomEnd else Alignment.BottomCenter) {
         Row(
-            (if (inPanel) Modifier.width(panelWidth()).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End)) else Modifier)
+            (beside ?: Modifier)
                 .padding(start = 14.dp, end = 14.dp, bottom = bottomAnim.dp).fillMaxWidth().heightIn(min = 50.dp)
                 .graphicsLayer {
                     alpha = shown.value

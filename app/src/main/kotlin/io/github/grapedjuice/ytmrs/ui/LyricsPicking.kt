@@ -161,7 +161,8 @@ private fun LyricsCardSheet(ui: Ui, track: Track, lines: List<String>, look: Tok
     Column(Modifier.padding(bottom = sheetBottom())) {
         SheetTitle(stringResource(R.string.lyrics_share_picture))
         val tall = (LocalConfiguration.current.screenHeightDp * 0.52f).dp
-        Box(Modifier.fillMaxWidth().height(tall).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+        // Lower where the buttons under it would have no room, with the phone on its side.
+        Box(Modifier.weight(1f, fill = false).fillMaxWidth().height(tall).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
             val picture = card
             if (picture == null) {
                 BusyRing(Ytm.dim, 26.dp)

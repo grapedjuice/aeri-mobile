@@ -43,11 +43,11 @@ class LyricsActivity : ComponentActivity() {
         hideSystemBars()
         setContent {
             val state by player.state.collectAsState()
-            // The lyrics are drawn only while the player answers. The colors stay while the screen is
-            // left and come back to, so they ease into those of the song there is on return.
+            // The lyrics are drawn once the player answers. They stay while the screen is left and come back to, as
+            // for a file picked in their options: what was asked for there goes on, and the colors ease into those of the song there is on return.
             var answered by remember { mutableStateOf(false) }
             if (state.connected) answered = true
-            if (answered) AppLook(model, state) { if (state.connected) LyricsLandscape(model, player, state, onClose = ::finish) }
+            if (answered) AppLook(model, state) { LyricsLandscape(model, player, state, onClose = ::finish) }
         }
     }
 
