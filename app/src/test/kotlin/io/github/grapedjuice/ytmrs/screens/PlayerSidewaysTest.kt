@@ -435,6 +435,41 @@ class PlayerSidewaysTest : OfflineScreens() {
         assertTrue("opened anew it is at the start", top(0).top >= 0f)
     }
 
+    /** Up next comes up from under the screen each time it is opened, also when it was last closed with the phone held the other way. */
+    private fun upNextSlidesInAfterATurn(first: DpSize, then: DpSize) {
+        window = first
+        open(queue = songs())
+        for (size in listOf(first, then)) {
+            change { window = size }
+            settle()
+            val way = mutableListOf<Float>()
+            screen.runOnUiThread {
+                ui.show(Sheet.Queue)
+                Snapshot.sendApplyNotifications()
+            }
+            repeat(60) {
+                screen.mainClock.advanceTimeByFrame()
+                screen.onAllNodesWithContentDescription(string(R.string.close_queue)).fetchSemanticsNodes().firstOrNull()?.let { way += it.positionInRoot.y }
+            }
+            val height = with(screen.density) { size.height.toPx() }
+            assertTrue("in $size it starts at ${way.take(6)} of $height", way.first() >= height)
+            // And slides: none of its steps is most of the way.
+            val steps = way.zipWithNext { a, b -> a - b }
+            assertTrue("in $size it jumps: $way", steps.max() < (way.first() - way.last()) * 0.5f)
+            change { ui.closeAll() }
+            settle()
+            settle()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun upNextSlidesInAfterTurningUpright() = upNextSlidesInAfterATurn(DpSize(832.dp, 384.dp), DpSize(384.dp, 832.dp))
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun upNextSlidesInAfterTurningSideways() = upNextSlidesInAfterATurn(DpSize(384.dp, 832.dp), DpSize(832.dp, 384.dp))
+
     /** Lyrics with times: what was picked sideways is picked upright too. */
     @Test
     @Config(qualifiers = "w900dp-h900dp-xhdpi")

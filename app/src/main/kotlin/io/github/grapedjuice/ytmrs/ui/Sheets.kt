@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -121,6 +122,14 @@ fun BottomSheet(
     val scrim by animateFloatAsState(if (open) 1f else 0f, motion.fadeTween(250, ColorEase), label = "scrim")
     if (open) shown = true
     if (!shown && scrim == 0f) return
+
+    // Once gone it forgets how high it was: what is out of sight with the phone on its side is half way up the screen upright.
+    DisposableEffect(Unit) {
+        onDispose {
+            height = 0f
+            scope.launch { offset.snapTo(Float.MAX_VALUE) }
+        }
+    }
 
     BackHandler(enabled = open, onBack = onDismiss)
 
