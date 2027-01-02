@@ -62,17 +62,20 @@ class LibraryViews(context: Context) {
 }
 
 /** Which lists are on the phone as a whole, going by the downloads ([entries]). */
-class ListsOnPhone(entries: List<Downloaded>) {
+class ListsOnPhone(entries: List<Downloaded>, savedLists: List<io.github.grapedjuice.ytmrs.player.DownloadedList> = emptyList()) {
     /** The songs whose file is complete. */
     private val songs: Set<String> = entries.filter { it.size > 0 }.mapTo(HashSet()) { it.id }
+
+    /** The full tracklists kept on the phone for downloaded albums and playlists. */
+    private val saved: Map<String, List<String>> = savedLists.associate { key(it.id) to it.tracks }
 
     /** The lists that were downloaded, with every song that was asked for with them there. */
     private val lists: Set<String> = HashMap<String, Boolean>().apply {
         for (e in entries) e.listId?.let { merge(key(it), e.size > 0) { a, b -> a && b } }
     }.filterValues { it }.keys
 
-    /** The album or playlist [id]. Its songs aren't known here, only the ones downloaded with it. */
-    fun list(id: String): Boolean = key(id) in lists
+    /** The album or playlist [id]. When its full tracklist is saved, require every track to be on the phone. */
+    fun list(id: String): Boolean = saved[key(id)]?.let { it.isNotEmpty() && it.all { trackId -> trackId in songs } } ?: (key(id) in lists)
 
     /** A list of which every song is known. */
     fun all(tracks: List<Track>): Boolean = tracks.isNotEmpty() && tracks.all { it.id in songs }

@@ -62,4 +62,16 @@ class LibraryViewTest {
         assertFalse(phone.card(card(Target.Artist("PL1"))))
         assertFalse(phone.card(card(Target.Song(Track("1", "1")))))
     }
+
+    @Test
+    fun aSavedListNeedsEveryTrackDownloaded() {
+        val saved = io.github.grapedjuice.ytmrs.player.DownloadedList(
+            id = "MPRE1",
+            kind = io.github.grapedjuice.ytmrs.player.SavedKind.Album,
+            title = "Album",
+            tracks = listOf("1", "2", "3"),
+        )
+        assertFalse(ListsOnPhone(listOf(got("1", "MPRE1"), got("2", "MPRE1")), listOf(saved)).list("MPRE1"))
+        assertTrue(ListsOnPhone(listOf(got("1", "MPRE1"), got("2", "MPRE1"), got("3", "MPRE1")), listOf(saved)).list("MPRE1"))
+    }
 }

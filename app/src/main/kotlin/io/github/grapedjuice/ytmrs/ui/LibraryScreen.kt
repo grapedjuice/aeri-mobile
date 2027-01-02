@@ -212,6 +212,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val content = LocalContentFilter.current.withVideos()
     val online by model.services.online.collectAsState()
     val downloaded by ui.offline.index.entries.collectAsState()
+    val savedLists by ui.offline.lists.entries.collectAsState()
     val uploads by lib.uploads.collectAsState()
     // The progress is read where it is drawn; here only what comes and goes.
     val uploading = lib.uploader.state.collectAsState()
@@ -356,7 +357,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val playlistsIn = rememberArrival(!signedIn || playlistsLoad is Load.Ready)
     // "Find in library" found nothing: its one way on is to look at everything again.
     val notFound: @Composable () -> Unit = { NothingFound(stringResource(R.string.nothing_found)) { find.clearText() } }
-    val phone = remember(downloaded) { ListsOnPhone(downloaded) }
+    val phone = remember(downloaded, savedLists) { ListsOnPhone(downloaded, savedLists) }
     // What each row is found by when they are sorted by name, for the letter beside the handle.
     val names = remember { RowNames() }
     LazyColumn(state = list, modifier = Modifier.underGlass().fillMaxSize(), contentPadding = if (picks.on) pageEndPadding() else dockPadding()) {
