@@ -189,7 +189,7 @@ internal fun NowPlayingLayer(
                     // A full-screen cover is swiped and double-tapped anywhere on it.
                     if (fullCover) Box(coverTouch) {
                         if (awake && coverSeek != null) {
-                            val skips by ui.player.skips.collectAsState()
+                            val skips by ui.player.jam.skips.collectAsState()
                             CoverSeekOverlay(coverSeek, state.mediaId, ui.nowPlayingOpen, ui.lyricsOpen, swipe.peek != null || swipe.busy, coverSeekSecs, state.turns, skips)
                         }
                     }

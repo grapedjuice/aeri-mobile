@@ -201,15 +201,6 @@ internal class CoverTapTracker(
         lastDir = 0
         bursting = false
     }
-
-    fun reset() {
-        clearTaps()
-        cooling = false
-        coolTapMs = null
-        lastSong = null
-        lastTurn = 0
-        songSeen = false
-    }
 }
 
 /**
@@ -233,7 +224,7 @@ internal class CoverSeekState(
         seekTo = player::seekTo,
         hold = hold,
         isGuest = { player.jam.state.value.guest },
-        skipCount = { player.skips.value },
+        skipCount = { player.jam.skips.value },
     )
 
     /** Direction of the current or fading overlay: -1 back, 1 ahead, 0 none. */

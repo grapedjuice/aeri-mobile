@@ -457,7 +457,7 @@ internal fun CoverStage(
             add(Triple(swipe.mainKey, swipe.displayUrl, false))
         }
         val coverSeekSecs = if (coverSeek != null) YtmServices.get(context).playingPrefs.coverSeekSecs.collectAsState().value else 0
-        val skips = if (coverSeek != null) ui.player.skips.collectAsState().value else 0
+        val skips = if (coverSeek != null) ui.player.jam.skips.collectAsState().value else 0
         for ((k, url, neighbor) in cards) {
             key(k) {
                 ArcCard(

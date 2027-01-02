@@ -121,10 +121,6 @@ class PlayerController(context: Context) {
     /** The Up next view; it changes only when the queue or the current song does. */
     val queue: StateFlow<QueueView> = _queue.asStateFlow()
 
-    private val _skips = MutableStateFlow(0)
-    /** Counts up whenever a control asks to leave the current song (next, previous, queue jump, play). */
-    val skips: StateFlow<Int> = _skips.asStateFlow()
-
     val sleep: StateFlow<Sleep> get() = services.sleepTimer.state
     val autoplay: StateFlow<Boolean> get() = services.queueSettings.autoplay
     val banned: StateFlow<Set<String>> get() = services.queueSettings.banned
@@ -440,7 +436,6 @@ class PlayerController(context: Context) {
      * loaded far enough to be seekable (always so when the app has only just started).
      */
     fun play(item: MediaItem, startMs: Long = 0) {
-        _skips.value++
         if (away.on) return away.play(item.toTrack(), startMs)
         if (guest) return services.jam.guestPlay(item.toTrack())
         val number = QueueStarts.next()
@@ -458,18 +453,11 @@ class PlayerController(context: Context) {
      * It starts [startMs] in (a link's start time); a jam guest only asks the host for the song.
      */
     fun play(track: Track, startMs: Long = 0) {
-        if (away.on) {
-            _skips.value++
-            return away.play(track, startMs)
-        }
-        if (guest) {
-            _skips.value++
-            return services.jam.guestPlay(track, card = true)
-        }
+        if (away.on) return away.play(track, startMs)
+        if (guest) return services.jam.guestPlay(track, card = true)
         val c = controller
         if (services.jam.host && c != null && c.mediaItemCount > 0) {
             if (c.currentMediaItem?.mediaId == track.id || track.uploaded) return
-            _skips.value++
             val at = c.currentMediaItemIndex + 1
             services.hidden.picked = track.id
             c.addMediaItem(at, services.jam.hostEntry(track.toMediaItem(origin = Origin.User), false))
@@ -483,14 +471,8 @@ class PlayerController(context: Context) {
 
     /** Start radio: [track] plays with its radio after it, in the queue's place. The song playing goes on where it is ([radioInPlace]). */
     fun startRadio(track: Track) {
-        if (away.on) {
-            _skips.value++
-            return away.play(track, 0)
-        }
-        if (guest) {
-            _skips.value++
-            return services.jam.request(io.github.grapedjuice.ytmrs.jam.Cmd.Add(track))
-        }
+        if (away.on) return away.play(track, 0)
+        if (guest) return services.jam.request(io.github.grapedjuice.ytmrs.jam.Cmd.Add(track))
         if (!radioInPlace(track)) playWithRadio(track, 0)
     }
 
@@ -547,15 +529,9 @@ class PlayerController(context: Context) {
      * first one after it that stays) starts, [startMs] in when it is the song asked for.
      */
     fun play(tracks: List<Track>, index: Int = 0, source: PlaySource? = null, startMs: Long = 0) {
-        if (away.on) {
-            _skips.value++
-            return away.play(tracks, index, source, startMs)
-        }
+        if (away.on) return away.play(tracks, index, source, startMs)
         if (guest) {
-            tracks.getOrNull(index)?.let {
-                _skips.value++
-                services.jam.guestPlay(it)
-            }
+            tracks.getOrNull(index)?.let { services.jam.guestPlay(it) }
             return
         }
         // Counted before anything can end this early: a list that puts nothing in must not leave the last one's number to add to.
@@ -608,7 +584,6 @@ class PlayerController(context: Context) {
     }
 
     fun next() {
-        _skips.value++
         if (away.on) return away.next()
         if (guest) return services.jam.request(io.github.grapedjuice.ytmrs.jam.Cmd.Skip)
         val c = controller ?: return
@@ -623,7 +598,6 @@ class PlayerController(context: Context) {
 
     /** The song before, whatever the position (a swipe always goes back a song). */
     fun previousSong() {
-        _skips.value++
         if (away.on) return away.previousSong()
         if (guest) return services.jam.request(io.github.grapedjuice.ytmrs.jam.Cmd.Prev)
         val c = controller ?: return
@@ -637,7 +611,6 @@ class PlayerController(context: Context) {
      * Going back restarts the song first when it is more than 3 s in.
      */
     fun jumpBy(n: Int) {
-        if (n != 0) _skips.value++
         if (away.on) return away.jumpBy(n)
         if (guest) {
             if (n != 0) services.jam.request(if (n > 0) io.github.grapedjuice.ytmrs.jam.Cmd.Skip else io.github.grapedjuice.ytmrs.jam.Cmd.Prev)
@@ -648,7 +621,6 @@ class PlayerController(context: Context) {
 
     /** Plays the queue item at list [index]. */
     fun skipTo(index: Int) {
-        _skips.value++
         if (away.on) return away.skipTo(index)
         if (guest) return guestJump(index)
         services.skipTo(controller ?: return, index)

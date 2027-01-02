@@ -47,8 +47,8 @@ class CoverSeekPrefsTest {
 
     @Test
     fun backupKindAcceptsOnlyNumbers() {
-        assertTrue(SettingsKinds.fits("playing", "cover_seek_secs", 10, 0))
-        assertFalse(SettingsKinds.fits("playing", "cover_seek_secs", "10", 0))
-        assertFalse(SettingsKinds.fits("playing", "cover_seek_secs", true, 0))
+        assertTrue(SettingsKinds.fits("playing", "cover_seek_secs", 10, null))
+        assertFalse(SettingsKinds.fits("playing", "cover_seek_secs", "10", null))
+        assertFalse(SettingsKinds.fits("playing", "cover_seek_secs", true, null))
     }
 }

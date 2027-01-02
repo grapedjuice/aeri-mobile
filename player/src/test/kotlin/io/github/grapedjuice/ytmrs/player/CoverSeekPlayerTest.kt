@@ -1,12 +1,15 @@
 package io.github.grapedjuice.ytmrs.player
 
 import androidx.annotation.OptIn
+import androidx.media3.common.FlagSet
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.jam.Cmd
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -19,7 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Covers [PlayerController] song-turn and skip tracking used by cover double-tap guards. */
+/** Covers [PlayerController.state] turns and [JamSession.skips] across UI and headset/notification paths. */
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37])
@@ -27,6 +30,7 @@ class CoverSeekPlayerTest {
     private val context = RuntimeEnvironment.getApplication()
     private lateinit var phone: LinkedPhone
     private lateinit var service: ServiceController<PlaybackService>
+    private lateinit var sessionPlayer: Player
     private lateinit var media: MediaController
     private lateinit var player: PlayerController
     private lateinit var listener: Player.Listener
@@ -36,6 +40,7 @@ class CoverSeekPlayerTest {
         phone = LinkedPhone(context)
         service = Robolectric.buildService(PlaybackService::class.java).create()
         val session = LinkedPhone.field(service.get(), "session").get(service.get()) as MediaSession
+        sessionPlayer = session.player
         val connecting = MediaController.Builder(context, session.token).buildAsync()
         while (!connecting.isDone) {
             phone.pass(20)
@@ -57,7 +62,12 @@ class CoverSeekPlayerTest {
         phone.close()
     }
 
-    private fun events(event: Int) = Player.Events(androidx.media3.common.FlagSet.Builder().add(event).build())
+    private fun events(event: Int) = Player.Events(FlagSet.Builder().add(event).build())
+
+    @Suppress("UNCHECKED_CAST")
+    private fun setJam(state: JamState) {
+        (LinkedPhone.field(phone.services.jam, "_state").get(phone.services.jam) as MutableStateFlow<JamState>).value = state
+    }
 
     @Test
     fun songTransitionsRepeatsAndEndsAdvanceTurnsEvenWhenSongIdStaysTheSame() {
@@ -80,31 +90,34 @@ class CoverSeekPlayerTest {
     }
 
     @Test
-    fun nextPreviousJumpAndQueueJumpAdvanceSkipsWhileSameSongSeekDoesNot() {
-        assertEquals(0, player.skips.value)
+    fun jamSessionCountsGuestSkipsFromNotificationHeadsetAndQueueJumpButNotSeeks() {
+        val jam = phone.services.jam
+        setJam(JamState(active = true, code = "ROOM", welcomed = true, host = false, control = true, playNow = true))
+        assertEquals(0, jam.skips.value)
 
-        player.seekTo(25_000L)
-        assertEquals(0, player.skips.value)
+        // Same-song seek, play/pause toggle, and queueing do not count as leaving the song.
+        jam.request(Cmd.Seek(25_000L))
+        jam.guestToggle()
+        jam.request(Cmd.Add(Track("queued-id", "Queued")))
+        assertEquals(0, jam.skips.value)
 
-        player.jumpBy(0)
-        assertEquals(0, player.skips.value)
+        // Notification / headset skips go through JamGuardPlayer (MediaSession's player) -> JamSession.request.
+        sessionPlayer.seekToNext()
+        assertEquals(1, jam.skips.value)
 
-        player.next()
-        assertEquals(1, player.skips.value)
+        sessionPlayer.seekToPrevious()
+        assertEquals(2, jam.skips.value)
 
-        player.previousSong()
-        assertEquals(2, player.skips.value)
-
-        player.jumpBy(1)
-        assertEquals(3, player.skips.value)
-
-        player.jumpBy(-1)
-        assertEquals(4, player.skips.value)
-
+        // Queue jump (Up Next / Auto / notification index jump) and Play Now count too.
         player.skipTo(2)
-        assertEquals(5, player.skips.value)
+        assertEquals(3, jam.skips.value)
 
-        player.play(Track("other-id", "Other Song"))
-        assertEquals(6, player.skips.value)
+        jam.guestPlay(Track("other-id", "Other Song"), card = true)
+        assertEquals(4, jam.skips.value)
+
+        // A guest without control cannot skip, so skips does not move.
+        setJam(JamState(active = true, code = "ROOM", welcomed = true, host = false, control = false))
+        sessionPlayer.seekToNext()
+        assertEquals(4, jam.skips.value)
     }
 }
