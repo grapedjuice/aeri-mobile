@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -134,7 +135,8 @@ internal fun TopSongs(p: ArtistPage, playing: String?, filter: ContentFilter) {
     val rest = if (behind != null) (behind.collectAsState().value as? Load.Ready)?.value?.items.orEmpty() else emptyList()
     val songs = remember(p.topSongs, rest, filter) { topSongs(p.topSongs, filter.tracks(rest)) }
     val columns = remember(songs) { songs.chunked(TOP_COLUMN) }
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    val row = rememberLazyListState()
+    LazyRow(Modifier.mouseDrag(row), row, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(columns.size, key = { it }) { c ->
             Column(if (columns.size == 1) Modifier.fillParentMaxWidth() else Modifier.width(296.dp)) {
                 columns[c].forEachIndexed { r, t ->

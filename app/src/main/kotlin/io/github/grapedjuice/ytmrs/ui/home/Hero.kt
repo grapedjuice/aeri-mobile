@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -110,6 +112,7 @@ import io.github.grapedjuice.ytmrs.ui.glass.coverGlass
 import io.github.grapedjuice.ytmrs.ui.glass.glassSource
 import io.github.grapedjuice.ytmrs.ui.glass.rememberGlassLayer
 import io.github.grapedjuice.ytmrs.ui.material.playShape
+import io.github.grapedjuice.ytmrs.ui.mouseDrag
 import io.github.grapedjuice.ytmrs.ui.np.formatTime
 import io.github.grapedjuice.ytmrs.ui.openCard
 import io.github.grapedjuice.ytmrs.ui.playCard
@@ -120,6 +123,8 @@ import io.github.grapedjuice.ytmrs.ui.steps.stepSpot
 import io.github.grapedjuice.ytmrs.ui.tight
 import io.github.grapedjuice.ytmrs.ui.tokenBackground
 import io.github.grapedjuice.ytmrs.ui.windowWidth
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -161,8 +166,8 @@ private fun HeroTitle(modifier: Modifier, onArrange: () -> Unit, onOpen: (String
     HomeHeading(title, modifier, onArrange, size = 22.sp, side = stringResource(part.words)) { onOpen(title) }
 }
 
-/** A finger on the cards: they stay still under it, and for good once it has [touched] them. */
-private class HeroTouch(touched: MutableState<Boolean>) {
+/** A finger or a mouse on the cards: they stay still under it, and for good once it has [touched] them. */
+internal class HeroTouch(touched: MutableState<Boolean>) {
     var held by mutableStateOf(false)
         private set
 
@@ -170,8 +175,22 @@ private class HeroTouch(touched: MutableState<Boolean>) {
     var ever by touched
         private set
 
-    /** Sees touches before the cards do, and leaves them to the cards. */
-    suspend fun watch(scope: PointerInputScope) = scope.awaitEachGesture {
+    /** Sees touches and a mouse's wheel before the cards do, and leaves them to the cards. */
+    suspend fun watch(scope: PointerInputScope) = coroutineScope {
+        // At once: this starts with the first event, which may be the wheel's.
+        launch(start = CoroutineStart.UNDISPATCHED) { wheel(scope) }
+        fingers(scope)
+    }
+
+    /** Turned along the cards, it chooses one as a swipe does. */
+    private suspend fun wheel(scope: PointerInputScope) = scope.awaitPointerEventScope {
+        while (true) {
+            val e = awaitPointerEvent(PointerEventPass.Initial)
+            if (e.type == PointerEventType.Scroll && e.changes.any { abs(it.scrollDelta.x) > abs(it.scrollDelta.y) }) ever = true
+        }
+    }
+
+    private suspend fun fingers(scope: PointerInputScope) = scope.awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         held = true
         // Which way the finger went first: along the cards, or down the page.
@@ -221,6 +240,7 @@ private fun Hero(picks: List<HeroPick>, which: Any?, state: PlayerState, ui: Ui,
     Box(Modifier.fillMaxWidth().pointerInput(touch) { touch.watch(this) }) {
         HorizontalPager(
             state = pager,
+            modifier = Modifier.mouseDrag(pager, PagerDefaults.flingBehavior(pager)),
             pageSize = PageSize.Fixed(width),
             contentPadding = PaddingValues(start = 16.dp, end = end, bottom = if (count > 1) DOTS_ROOM else 16.dp),
             pageSpacing = 12.dp,

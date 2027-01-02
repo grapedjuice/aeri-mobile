@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import io.github.grapedjuice.ytmrs.ui.Load
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.mouseDrag
 import io.github.grapedjuice.ytmrs.ui.tokenBackground
 
 /** The mood chips. They stay put while the feed under them changes. */
@@ -38,7 +40,10 @@ internal val chipsSection = HomeSection { feed ->
 
 @Composable
 private fun Chips(chips: List<Chip>, onPick: (String?) -> Unit) {
+    val row = rememberLazyListState()
     LazyRow(
+        Modifier.mouseDrag(row),
+        row,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
