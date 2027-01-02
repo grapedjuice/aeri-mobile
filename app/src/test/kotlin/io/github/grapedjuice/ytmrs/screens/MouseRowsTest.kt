@@ -1,7 +1,7 @@
 package io.github.grapedjuice.ytmrs.screens
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -47,18 +47,18 @@ class MouseRowsTest {
 
     private fun row(direction: LayoutDirection = LayoutDirection.Ltr) = screen.show {
         CompositionLocalProvider(LocalLayoutDirection provides direction) {
-            CardStrip(cards) { c -> Box(Modifier.size(144.dp).clickable { opened += c.title }) { BasicText(c.title) } }
+            CardStrip(cards) { c -> Box(Modifier.size(144.dp).combinedClickable(onLongClick = { opened += "${c.title}'s menu" }) { opened += c.title }) { BasicText(c.title) } }
         }
     }
 
     private fun left(card: Int) = screen.onNodeWithText("Card $card").getUnclippedBoundsInRoot().left
 
     /** Pressed on the second card, moved by [by] in steps, held still, then let go. */
-    private fun drag(by: Offset, button: MouseButton = MouseButton.Primary) = screen.onRoot().performMouseInput {
+    private fun drag(by: Offset, button: MouseButton = MouseButton.Primary, heldFor: Long = 500) = screen.onRoot().performMouseInput {
         moveTo(Offset(200.dp.toPx(), 70.dp.toPx()))
         press(button)
         repeat(STEPS) { moveBy(by / STEPS.toFloat()) }
-        advanceEventTime(500)
+        advanceEventTime(heldFor)
         release(button)
     }
 
@@ -118,7 +118,19 @@ class MouseRowsTest {
     }
 
     @Test
-    fun aPressStopsARollingRowAndOpensNothing() {
+    fun aPressStopsARollingRowAndOpensNothing() = pressARollingRow(holdFor = 200)
+
+    @Test
+    fun heldStillOnARollingRowItOpensNoMenu() = pressARollingRow(holdFor = 2000)
+
+    @Test
+    fun heldStillOnARestingRowItOpensTheMenu() {
+        row()
+        drag(Offset.Zero, heldFor = 2000)
+        assertEquals(listOf("Card 1's menu"), opened)
+    }
+
+    private fun pressARollingRow(holdFor: Long) {
         row()
         screen.mainClock.autoAdvance = false
         flick()
@@ -126,7 +138,7 @@ class MouseRowsTest {
         screen.onRoot().performMouseInput { press() }
         screen.mainClock.advanceTimeBy(100)
         val held = left(2)
-        screen.mainClock.advanceTimeBy(200)
+        screen.mainClock.advanceTimeBy(holdFor)
         screen.onRoot().performMouseInput { release() }
         screen.mainClock.autoAdvance = true
         screen.waitForIdle()
@@ -156,7 +168,7 @@ class MouseRowsTest {
     @Test
     fun aClickOpensTheCard() {
         row()
-        drag(Offset(-3f, 0f))
+        drag(Offset(-3f, 0f), heldFor = 100)
         assertEquals(listOf("Card 1"), opened)
     }
 

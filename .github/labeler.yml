@@ -93,7 +93,7 @@
           - "**/player/{CoverLoop,ShortsShelf}*.kt"
           - "**/ytmrs/{CoverClips,CoverFallback,FastScreen}*.kt"
           - "**/ytmrs/{ui,screens}/{AmbientTint,AnimatedCovers,Avatar,Back,BarIcons,BrowsePages,Cover,DockFade,EasedShadow,EmptyPage,EqMotion,FastScroll,FitLine,FlyLayer}*.kt"
-          - "**/ytmrs/{ui,screens}/{Flight,FollowCoverClips,Gestures,GoToPlaying,Home,InfoSheets,LinkLine,LiquidCover,Look,Menu,MiniPlayer,MoodCovers,MoodRules,Motion,NavPill,OpenAmount}*.kt"
+          - "**/ytmrs/{ui,screens}/{Flight,FollowCoverClips,Gestures,GoToPlaying,Home,InfoSheets,LinkLine,LiquidCover,Look,Menu,MiniPlayer,MoodCovers,MoodRules,Motion,MouseRows,NavPill,OpenAmount}*.kt"
           - "**/ytmrs/{ui,screens}/{PageBackdrop,PageChrome,PageContent,PageFade,PageHost,PageParts,Palette,Press,Sheet,Shortcut,Sideways,Skeletons,SwipeRow}*.kt"
           - "**/ytmrs/{ui,screens}/{ThemeSpec,Toasts,Tokens,TopPull}*.kt"
           - "**/ui/settings/{AboveKeyboard,AppearanceGroups,CommunityThemesPage,HomeSectionsPage,MotionPage,ThemePage}*.kt"
