@@ -86,13 +86,13 @@ class AccountModel(private val services: YtmServices, private val scope: Corouti
 
     private suspend fun <T> io(block: suspend CoroutineScope.() -> T): T = withContext(Dispatchers.IO, block)
 
-    /** The sign-in page handed over [cookie] (null: it was closed first). */
-    fun completeSignIn(cookie: String?) {
-        if (cookie == null) return
+    /** Keep verification cancellable with the page. Only a confirmed session outlives it. */
+    suspend fun verifySignIn(cookie: String): Session = io { api.sessionFromCookie(cookie) }
+
+    fun completeSignIn(s: Session) {
         scope.launch {
             _busy.value = true
             try {
-                val s = io { api.sessionFromCookie(cookie) }
                 val saved = io { services.signIn(s) }
                 if (!saved) _notes.tryEmit(R.string.sign_in_not_saved)
                 _state.value = AccountState.SignedIn(null, s.pageId, emptyList())
@@ -101,8 +101,6 @@ class AccountModel(private val services: YtmServices, private val scope: Corouti
                 startKeepAlive()
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: NotSignedIn) {
-                _notes.tryEmit(R.string.sign_in_not_recognized)
             } catch (e: Exception) {
                 _notes.tryEmit(AppModel.messageFor(e))
             } finally {

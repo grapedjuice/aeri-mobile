@@ -1,5 +1,14 @@
 package io.github.grapedjuice.ytmrs.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Card
@@ -13,6 +22,9 @@ import io.github.grapedjuice.ytmrs.player.DownloadedListsJson
 import io.github.grapedjuice.ytmrs.player.Offline
 import io.github.grapedjuice.ytmrs.player.PlaybackPrefs
 import io.github.grapedjuice.ytmrs.player.SavedKind
+import io.github.grapedjuice.ytmrs.player.YtmServices
+import io.github.grapedjuice.ytmrs.ui.settings.pick
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -193,4 +205,49 @@ fun Ui.removeDownloads(ids: kotlin.collections.Collection<String>, body: String)
 fun Ui.cancelDownloads(ids: kotlin.collections.Collection<String>) {
     offline.cancel(ids)
     toast(string(R.string.toast_download_canceled))
+}
+
+/** A save that takes longer than this says that it goes on. */
+private const val SAVE_SAID_MS = 700L
+
+/**
+ * Saves the downloads [ids] as files for other apps, into the folder picked for them, or into [tree],
+ * just picked; without one, asks for it first. Says how it went; where a folder doesn't take them,
+ * with the way to another. Those not downloaded yet are left out.
+ */
+internal fun Ui.saveAsFiles(picked: List<String>, tree: Uri? = null) {
+    val ids = picked.filter { id -> offline.index[id].let { it != null && it.size > 0 } }
+    // A folder just picked is used all the same.
+    if (ids.isEmpty() && tree == null) return toast(string(R.string.toast_no_files))
+    val files = YtmServices.get(context).downloadFiles
+    if (tree == null && files.state.value.folder == null) {
+        filesToSave = ids
+        return
+    }
+    scope.launch {
+        val saving = async { files.saveByHand(ids, tree) }
+        if (withTimeoutOrNull(SAVE_SAID_MS) { saving.join() } == null) toast(plural(R.plurals.toast_saving_files, ids.size, ids.size))
+        val done = saving.await()
+        val failed = done.count { it == false }
+        val saved = done.count { it == true }
+        when {
+            // What is there already is not saved twice: all of them can try again.
+            failed > 0 -> toast(plural(R.plurals.toast_files_failed, failed, failed), R.string.backup_change_folder) { filesToSave = ids }
+            saved > 0 -> toast(plural(R.plurals.toast_files_saved, saved, saved))
+        }
+    }
+}
+
+/** Opens Android's folder picker for [Ui.filesToSave]. The songs are kept while it is open: the activity may be made again meanwhile. */
+@Composable
+internal fun FilesFolder(ui: Ui) {
+    var asked by rememberSaveable { mutableStateOf(ArrayList<String>()) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree -> if (tree != null) ui.saveAsFiles(asked, tree) }
+    val songs = ui.filesToSave
+    LaunchedEffect(songs) {
+        if (songs == null) return@LaunchedEffect
+        asked = ArrayList(songs)
+        ui.filesToSave = null
+        pick(ui, picker, null)
+    }
 }

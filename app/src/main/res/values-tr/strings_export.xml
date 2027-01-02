@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Saving a playlist as a file -->
+    <string name="export_playlist">Dışa aktar</string>
+    <string name="export_title">Şu şekilde dışa aktar</string>
+    <string name="export_m3u">M3U</string>
+    <string name="export_m3u_detail">Diğer oynatıcılar için</string>
+    <string name="export_csv">CSV</string>
+    <string name="export_csv_detail">E-tablolar ve diğer müzik servisleri için</string>
+    <string name="toast_exported">%1$s dışa aktarıldı</string>
+    <string name="toast_export_failed">Çalma listesi dışa aktarılamadı</string>
+</resources>

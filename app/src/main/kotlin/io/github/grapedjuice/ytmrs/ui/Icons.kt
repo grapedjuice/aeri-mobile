@@ -111,6 +111,7 @@ object Icons {
     val Code = icon("code", "M16 18l6-6-6-6", "M8 6l-6 6 6 6")
     val External = icon("external", "M15 3h6v6", "M10 14L21 3", "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", autoMirror = true)
     val Download = icon("download", "M12 15V3", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "M7 10l5 5 5-5")
+    val FileDown = icon("file_down", "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z", "M14 2v4a2 2 0 0 0 2 2h4", "M12 18v-6", "M9 15l3 3 3-3")
     val Upload = icon("upload", "M12 3v12", "M17 8l-5-5-5 5", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4")
     val CircleCheck = icon("circle_check", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0", "M9 12l2 2 4-4")
     val WifiOff = icon("wifi_off", "M12 20h.01", "M8.5 16.43a5 5 0 0 1 7 0", "M5 12.86a10 10 0 0 1 5.17-2.69", "M19 12.86a10 10 0 0 0-2-1.52", "M2 8.82a15 15 0 0 1 4.18-2.64", "M22 8.82a15 15 0 0 0-11.29-3.76", "M2 2l20 20")

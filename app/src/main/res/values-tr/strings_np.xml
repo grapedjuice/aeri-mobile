@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The seek bar: what a tap on the time at its right does -->
+    <string name="show_time_left">Kalan süreyi göster</string>
+    <string name="show_length">Süreyi göster</string>
+    <!-- Next and Previous held down: how far it has gone, and what holding does -->
+    <string name="jump_ahead">+%1$d sn</string>
+    <string name="jump_back">-%1$d sn</string>
+    <string name="go_ahead_secs">%1$d saniye ileri git</string>
+    <string name="go_back_secs">%1$d saniye geri git</string>
+    <!-- Up next -->
+    <string name="queue_time_left">%1$s kaldı</string>
+    <string name="queue_played">Çalındı</string>
+    <!-- The sound of the song that plays, from the label under the seek bar -->
+    <string name="sound_details">Ses detayları</string>
+    <string name="sound_format">Format</string>
+    <string name="sound_quality">Kalite</string>
+    <string name="sound_origin">Kaynağı</string>
+    <string name="sound_loudness">Ses seviyesi</string>
+    <string name="sound_place">Oynatılan cihaz</string>
+    <string name="loudness_off">Ses dengeleme kapalı</string>
+    <string name="sound_elsewhere">Format ve ses seviyesi yalnızca bu telefonda çalınırken bilinir.</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Updates (more of its text is in strings.xml). -->
+    <string name="update_wifi_only">Yalnızca Wi-Fi bağlantısında indir</string>
+    <string name="update_wifi_only_detail">Otomatik indirmeler Wi-Fi bağlantısını bekler. Şimdi güncelle herhangi bir bağlantıyı kullanır.</string>
+    <string name="update_channel">Güncelleme kanalı</string>
+    <string name="update_channel_detail">Nightly her yeni alfa derlemesini alır. Kararlı henüz mevcut değil.</string>
+    <string name="update_channel_stable">Kararlı</string>
+    <string name="update_channel_nightly">Nightly</string>
+    <!-- A newer version as a row's title, with one of the lines below under it. -->
+    <string name="update_name">Aeri %1$s</string>
+    <string name="update_out">Yeni bir sürüm çıktı.</string>
+    <string name="update_to_download">Yeni bir sürüm çıktı (%1$s).</string>
+    <!-- How much is here, of how much. -->
+    <string name="update_downloading">İndiriliyor, %1$s / %2$s</string>
+    <string name="update_downloading_unknown">İndiriliyor, şu ana kadar %1$s</string>
+    <string name="update_progress">Güncelleme indirme</string>
+    <string name="update_ready">Kuruluma hazır. Uygulama kurulum sırasında kapanır.</string>
+    <string name="update_ready_named">Sürüm %1$s kuruluma hazır.</string>
+    <string name="update_installing">Kuruluyor…</string>
+    <string name="update_confirm">Devam etmek için Android penceresinde onaylayın.</string>
+    <string name="update_now">Şimdi güncelle</string>
+    <string name="update_install">Kur</string>
+    <string name="update_install_title">Şimdi kurulsun mu?</string>
+    <string name="update_install_body">Güncelleme kurulduğu sırada müzik durur ve uygulama kapanır.</string>
+    <string name="whats_new">Yenilikler</string>
+    <string name="whats_new_in">%1$s sürümündeki yenilikler</string>
+    <string name="skip_version">Bu sürümü atla</string>
+    <string name="toast_version_skipped">Sürüm %1$s atlandı</string>
+    <!-- Why an update did not go through. -->
+    <string name="update_problem_offline">İndirme durdu. Bağlantınızı kontrol edin ve tekrar deneyin.</string>
+    <string name="update_problem_download">İndirme tamamlanmadı. Tekrar deneyin.</string>
+    <string name="update_problem_gone">Bu sürüm artık GitHub\'da yok.</string>
+    <string name="update_problem_elsewhere">İndirme GitHub dışına yönlendirildi, bu yüzden durduruldu.</string>
+    <string name="update_problem_space">Bu güncelleme için yeterli boş alan yok.</string>
+    <string name="update_problem_no_checksum">Bu sürümde sağlama toplamı yok, bu yüzden uygulama doğrulayamıyor ve kurmuyor.</string>
+    <string name="update_problem_checksum">İndirme, sürümün sağlama toplamıyla eşleşmiyor, bu yüzden kurulmayacak. Tekrar deneyin.</string>
+    <string name="update_problem_damaged">Android bu güncelleme paketini okuyamıyor.</string>
+    <string name="update_problem_other_app">Bu güncelleme başka bir uygulama için, bu yüzden kurulmayacak.</string>
+    <string name="update_problem_other_key">Bu güncelleme farklı bir anahtarla imzalanmış, bu yüzden Android bu uygulamanın üzerine kuramıyor.</string>
+    <string name="update_problem_not_newer">Bu güncelleme, mevcut sürümünüzden daha yeni değil.</string>
+    <string name="update_problem_incompatible">Bu güncelleme bu telefonda çalışmıyor.</string>
+    <string name="update_problem_blocked">Bu telefon güncellemeyi yüklemenize izin vermiyor.</string>
+    <string name="update_problem_install">Android güncellemeyi yükleyemedi. Tekrar deneyin.</string>
+</resources>

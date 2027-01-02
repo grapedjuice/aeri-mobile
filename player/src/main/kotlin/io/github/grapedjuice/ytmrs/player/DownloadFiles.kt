@@ -11,8 +11,10 @@ import androidx.media3.datasource.cache.CacheDataSource
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.coverUrls
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,7 +39,7 @@ data class SavedFiles(
 /**
  * A copy of each song the listener downloads, as a file of its own in a folder they picked, for
  * other apps to play: the download itself is in a cache only this app reads. Off until a folder is
- * picked. The files are the listener's: nothing here ever deletes a whole one.
+ * picked; songs downloaded before, or while it is off, are saved by hand ([saveByHand]). The files are the listener's: nothing here ever deletes a whole one.
  *
  * A folder may be slow, or never answer (in the cloud, on a bad card). So songs wait their turn in a list
  * of their own, off the download threads, one at a time for each folder. The list is kept: what the
@@ -65,25 +67,45 @@ class DownloadFiles internal constructor(context: Context, private val services:
         }
     }
 
-    /** Turns it on, into the folder [tree] picked in Android's picker. Songs still waiting go there too: the one before may never have answered. */
+    /** Into the folder [tree], picked in Android's picker. The first one turns it on, a later one leaves it on or off. Songs still waiting go there too: the one before may never have answered. */
     fun saveTo(tree: Uri) {
-        scope.launch {
-            val name = BackupFolder(app, tree).shownName()
-            synchronized(lock) {
-                val old = folder(app)
-                try {
-                    app.contentResolver.takePersistableUriPermission(tree, FOLDER_ACCESS)
-                    prefs.edit { putBoolean(ON, true).putString(FOLDER, tree.toString()).putString(FOLDER_NAME, name).remove(FAILED) }
-                    if (old != tree.toString()) waiting().forEach(::start)
-                    // A song on its way there still needs it, to take back what it wrote: see [save].
-                    if (old != null && turns[old]?.isLocked != true) letGoOfFolder(app, old)
-                } catch (_: SecurityException) {
-                    prefs.edit { putBoolean(FAILED, true) }
+        scope.launch { use(tree, firstTurnsOn = true) }
+    }
+
+    private fun use(tree: Uri, firstTurnsOn: Boolean) {
+        val name = BackupFolder(app, tree).shownName()
+        synchronized(lock) {
+            val old = folder(app)
+            try {
+                app.contentResolver.takePersistableUriPermission(tree, FOLDER_ACCESS)
+                prefs.edit {
+                    putString(FOLDER, tree.toString()).putString(FOLDER_NAME, name).remove(FAILED)
+                    if (firstTurnsOn && old == null) putBoolean(ON, true)
                 }
-                show()
+                if (old != tree.toString()) waiting().forEach(::start)
+                // A song on its way there still needs it, to take back what it wrote: see [save].
+                if (old != null && turns[old]?.isLocked != true) letGoOfFolder(app, old)
+            } catch (_: SecurityException) {
+                prefs.edit { putBoolean(FAILED, true) }
             }
+            show()
         }
     }
+
+    /**
+     * Saves the downloads [ids] as files, whether this is on or not, into the folder picked, or into [tree],
+     * which is the folder from then on. Returns once all had their turn, with how each went: null for one
+     * that is not to be saved any more. The songs are saved even when the caller stops waiting.
+     */
+    suspend fun saveByHand(ids: List<String>, tree: Uri? = null): List<Boolean?> = scope.async {
+        if (tree != null) use(tree, firstTurnsOn = false)
+        synchronized(lock) {
+            if (folder(app) == null) return@async ids.map { false }
+            val here = ids.filter { ready(it) != null }
+            keep(waiting() + here)
+            here.map { start(it) }
+        }.map { it?.await() }
+    }.await()
 
     /** Off, the songs still waiting are not saved any more. */
     fun setOn(on: Boolean) {
@@ -104,7 +126,7 @@ class DownloadFiles internal constructor(context: Context, private val services:
      * by itself and the files would pile up; it is saved once the listener downloads it too ([Offline.own]).
      */
     internal fun add(id: String) {
-        if (ready(id) == null) return
+        if (ready(id)?.auto != false) return
         synchronized(lock) {
             if (folder(app) == null || !prefs.getBoolean(ON, false)) return
             keep(waiting() + id)
@@ -112,20 +134,20 @@ class DownloadFiles internal constructor(context: Context, private val services:
         }
     }
 
-    /** The song [id], when all of it is here and it is the listener's own. */
-    private fun ready(id: String): Downloaded? = services.offline.index[id]?.takeIf { it.size > 0 && !it.auto }
+    /** The song [id], when all of it is here. */
+    private fun ready(id: String): Downloaded? = services.offline.index[id]?.takeIf { it.size > 0 }
 
-    /** Saves the song [id] in the folder picked now, when it is its turn there. */
-    private fun start(id: String) {
-        val tree = folder(app) ?: return
-        scope.launch { turns.getOrPut(tree) { Mutex() }.withLock { save(id, tree) } }
+    /** Saves the song [id] in the folder picked now, when it is its turn there: see [save] for how it went. */
+    private fun start(id: String): Deferred<Boolean?>? {
+        val tree = folder(app) ?: return null
+        return scope.async { turns.getOrPut(tree) { Mutex() }.withLock { save(id, tree) } }
     }
 
     /** Whether the song [id] is still to go in [tree]: not once this was turned off, or another folder picked. */
     private fun wanted(id: String, tree: String) = synchronized(lock) { folder(app) == tree && id in waiting() }
 
-    private fun save(id: String, tree: String) {
-        // Null when there is nothing to say: the song was removed meanwhile, or is not to go here any more.
+    /** Whether it was saved; null when there is nothing to say: the song was removed meanwhile, or is not to go here any more. */
+    private fun save(id: String, tree: String): Boolean? {
         val saved = ready(id)?.takeIf { wanted(id, tree) }?.let {
             try {
                 write(it, BackupFolder(app, Uri.parse(tree))) { wanted(id, tree) }
@@ -136,12 +158,14 @@ class DownloadFiles internal constructor(context: Context, private val services:
             }
         }
         synchronized(lock) {
-            if (wanted(id, tree)) {
+            val still = wanted(id, tree)
+            if (still) {
                 keep(waiting() - id)
                 if (saved != null) prefs.edit { putBoolean(FAILED, !saved) }
                 show()
             }
             if (folder(app) != tree) letGoOfFolder(app, tree)
+            return saved.takeIf { still }
         }
     }
 

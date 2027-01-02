@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_strip">Oynatıcı</string>
+    <string name="widget_strip_detail">Kapaklı şarkı, Oynat ve İleri</string>
+    <string name="widget_card">Oynatıcı, büyük</string>
+    <string name="widget_card_detail">Daha büyük kapak, Beğen, Önceki, Oynat ve İleri</string>
+    <string name="widget_nothing">Henüz oynatılan bir şey yok</string>
+    <string name="widget_nothing_detail">Aeri\'yi açmak için dokunun</string>
+    <!-- What the widget picker shows in a song's place. -->
+    <string name="widget_sample_title">Şarkı adı</string>
+    <string name="widget_sample_artist">Sanatçı</string>
+    <string name="widget_sample_album">Albüm</string>
+    <!-- The Quick Settings tile, as screen readers say it. -->
+    <string name="tile_playing">Oynatılıyor</string>
+    <string name="tile_paused">Duraklatıldı</string>
+</resources>

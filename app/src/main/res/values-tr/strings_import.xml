@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bringing playlists in from other services: Settings > Import playlists -->
+    <string name="import_playlists">Çalma listelerini içe aktar</string>
+    <!-- On the Library's button for it -->
+    <string name="import_short">İçe aktar</string>
+    <string name="import_detail">Spotify hesabınızdan, bir Spotify bağlantısından veya bir dosyadan</string>
+    <!-- A service's name, over what can be done with it -->
+    <string name="import_spotify">Spotify</string>
+    <!-- Also the title of the page it opens -->
+    <string name="import_spotify_sign_in">Spotify\'da oturum açın</string>
+    <string name="import_spotify_sign_in_detail">Kendi çalma listeleriniz ve Beğenilen şarkılar</string>
+    <string name="import_spotify_yours">Spotify çalma listeleriniz</string>
+    <string name="import_spotify_yours_detail">Özel olanlar ve Beğenilen şarkılar da</string>
+    <string name="import_spotify_sign_out">Spotify\'dan çıkış yapın</string>
+    <!-- Over Spotify's sign-in page, once one of the three was tapped there -->
+    <string name="import_spotify_use_email">Google, Facebook veya Apple ile oturum açmak burada işe yaramaz. Spotify hesabınızın e-posta adresini girin, Spotify size bir kod gönderir.</string>
+    <string name="import_files">Dosyalar</string>
+    <string name="import_from_file">Bir dosya seçin</string>
+    <string name="import_from_file_detail">CSV, M3U, bunların zip dosyası veya Apple Music\'in kitaplığı XML olarak</string>
+    <string name="import_from_spotify">Bir Spotify bağlantısı yapıştırın</string>
+    <string name="import_from_spotify_detail">Herhangi bir genel çalma listesi, oturum açmadan</string>
+    <string name="import_files_note">Exportify, TuneMyMusic ve Soundiiz, çalma listelerinizi diğer servislerden CSV dosyaları olarak kaydeder. Bu uygulamadan ve YouTube\'dan dışa aktarılan dosyalar da çalışır.</string>
+    <string name="import_link_title">Spotify çalma listesi</string>
+    <string name="import_link_hint">Çalma listesi bağlantısı</string>
+    <string name="import_link_read">Devam</string>
+    <string name="import_reading">Çalma listeleri okunuyor…</string>
+    <string name="import_reading_spotify">Spotify çalma listeleriniz okunuyor</string>
+    <!-- Which of the playlists on Spotify to read -->
+    <string name="import_pick">Çalma listelerinizi seçin</string>
+    <!-- %1$s is a name -->
+    <string name="import_spotify_as">Spotify\'da %1$s olarak oturum açıldı</string>
+    <string name="import_pick_all">Tümünü seç</string>
+    <string name="import_pick_none">Hiçbirini seçme</string>
+    <string name="import_pick_empty">Bu Spotify hesabında çalma listesi yok.</string>
+    <string name="import_spotify_sign_in_again">Tekrar oturum açın</string>
+    <!-- What to import, and where to -->
+    <string name="import_choose">İçe aktarılacak çalma listeleri</string>
+    <string name="import_whole">Kitaplıktaki her şarkı · %1$s</string>
+    <string name="import_to">Kaydetme yeri</string>
+    <string name="import_to_account">YouTube Music</string>
+    <string name="import_to_account_detail">Hesabınızdaki özel çalma listeleri</string>
+    <string name="import_to_phone_detail">Yalnızca bu uygulamada</string>
+    <string name="import_signed_out">YouTube Music\'te oturum açmadığınız için çalma listeleri bu telefona kaydediliyor.</string>
+    <string name="import_find">Şarkıları bulun</string>
+    <!-- %1$s is "120 songs", %2$d is minutes -->
+    <string name="import_time">%1$s aranacak. Bu yaklaşık %2$d dakika sürebilir. Uygulama açıkken veya müzik çalarken devam eder.</string>
+    <string name="import_unread_some">Spotify %1$s vermedi, bu yüzden bunlar burada yok.</string>
+    <string name="import_unread">Spotify bu çalma listesinin yalnızca ilk 100 şarkısını verdi. Hepsini almak için çalma listesini CSV dosyası olarak kaydedip onu içe aktarın.</string>
+    <plurals name="import_missed">
+        <item quantity="one">Spotify, çalma listelerinden %1$s tanesini vermedi.</item>
+        <item quantity="other">Spotify, çalma listelerinden %1$s tanesini vermedi.</item>
+    </plurals>
+    <plurals name="import_others">
+        <item quantity="one">%1$s podcast bölümü veya kendi dosyanız dışarıda bırakıldı.</item>
+        <item quantity="other">%1$s podcast bölümü veya kendi dosyanız dışarıda bırakıldı.</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">%1$s satırda şarkı yoktu.</item>
+        <item quantity="other">%1$s satırda şarkı yoktu.</item>
+    </plurals>
+    <!-- At work -->
+    <string name="import_searching">YouTube Music\'te şarkılar aranıyor</string>
+    <string name="import_checking">Emin olunmayanlar kontrol ediliyor</string>
+    <string name="import_saving">Çalma listeleriniz kaydediliyor</string>
+    <string name="import_done_of">%1$s / %2$s</string>
+    <string name="import_stop">Durdur</string>
+    <string name="import_go_on">Devam et</string>
+    <string name="import_stopped">Durduruldu. Şimdiye kadar bulunanlar saklandı.</string>
+    <string name="import_drop_title">Bu içe aktarma atılsın mı?</string>
+    <string name="import_drop_body">Bulunanlar kaybolur. Zaten kaydedilmiş çalma listeleri kalır.</string>
+    <string name="import_drop">At</string>
+    <!-- The songs that aren't certain -->
+    <plurals name="import_to_check">
+        <item quantity="one">Kontrol edilecek %1$s şarkı</item>
+        <item quantity="other">Kontrol edilecek %1$s şarkı</item>
+    </plurals>
+    <string name="import_check_detail">Bu şarkılar aynı olmayabilir. Başka birini seçmek için dokunun. Karar vermedikleriniz dışarıda bırakılır.</string>
+    <string name="import_use_all">Tüm önerileri kullan</string>
+    <string name="import_maybe">Belki: %1$s</string>
+    <string name="import_left_out">Dışarıda bırakıldı</string>
+    <string name="import_nothing_close">Yakın bir sonuç bulunamadı</string>
+    <string name="import_leave_out">Bunu dışarıda bırak</string>
+    <string name="import_video">Video</string>
+    <plurals name="import_save_songs">
+        <item quantity="one">%1$s şarkıyı kaydet</item>
+        <item quantity="other">%1$s şarkıyı kaydet</item>
+    </plurals>
+    <!-- Done -->
+    <string name="import_done">İçe aktarma tamamlandı</string>
+    <!-- %1$s and %2$s are numbers -->
+    <plurals name="import_found_of">
+        <item quantity="one">%1$s / %2$s şarkı</item>
+        <item quantity="other">%1$s / %2$s şarkı</item>
+    </plurals>
+    <string name="import_none_found">Hiçbir şarkısı bulunamadı</string>
+    <string name="import_not_in">İçe aktarılmadı</string>
+    <string name="import_another">Başka aktar</string>
+    <string name="import_unnamed">İçe aktarılan çalma listesi</string>
+    <!-- What went wrong -->
+    <string name="import_error_empty">Dosya boş.</string>
+    <string name="import_error_not_text">Bu uygulama o dosya türünü okuyamıyor. CSV, M3U veya XML dosyası ya da bunların zip arşivini seçin.</string>
+    <string name="import_error_no_titles">Dosyada şarkı başlığı yok.</string>
+    <string name="import_error_not_songs">Dosya albüm veya sanatçı listesi. Şarkı içeren birini seçin.</string>
+    <string name="import_error_no_songs">Bu listede şarkı yok.</string>
+    <string name="import_error_backup">Bu bir yedek. Ayarlar › Yedek › Yedeği geri yükle seçeneğini kullanın.</string>
+    <string name="import_error_too_big">Bu dosya çok büyük.</string>
+    <string name="import_error_unreadable">Bu dosya açılamadı.</string>
+    <string name="import_error_not_a_link">Bu bir Spotify çalma listesi bağlantısı değil.</string>
+    <string name="import_error_not_public">Spotify bu çalma listesini başkalarına göstermiyor. Sizinse Spotify\'da oturum açın ve çalma listelerinizden seçin. Ya da herkese açık yapın, sonra tekrar deneyin.</string>
+    <string name="import_error_offline">Yanıt alınamadı. Bağlantınızı kontrol edin, sonra tekrar deneyin.</string>
+    <string name="import_error_refused">YouTube Music şu an aramaları reddediyor. Biraz sonra tekrar deneyin.</string>
+    <string name="import_error_spotify_signed_out">Spotify oturumunuzu kapattı. Devam etmek için tekrar oturum açın.</string>
+    <string name="import_error_spotify_refused">Spotify şu an beklendiği gibi yanıt vermiyor. Biraz sonra tekrar deneyin.</string>
+    <string name="import_error_account">YouTube Music\'ten çıkış yaptınız ya da içe aktarma başladığında kullanılan hesaptan farklı bir hesapta oturum açtınız.</string>
+    <string name="import_error_not_saved">YouTube Music çalma listesini kaydetmedi. Devam etmeden önce kitaplığınıza bakın: zaten orada olabilir.</string>
+    <!-- One of the messages above, and a short code to pass on to whoever makes this app, like "library 403": words of its own that stay as they are -->
+    <string name="import_error_code">%1$s (%2$s)</string>
+    <!-- Toasts while another page is open -->
+    <plurals name="toast_import_done">
+        <item quantity="one">İçe aktarma tamamlandı: %2$s şarkıdan %1$s tanesi</item>
+        <item quantity="other">İçe aktarma tamamlandı: %2$s şarkıdan %1$s tanesi</item>
+    </plurals>
+    <string name="toast_import_stopped">İçe aktarma durdu. %1$s</string>
+    <plurals name="toast_import_check">
+        <item quantity="one">İçe aktarmanızda kontrol edilecek %1$s şarkı var (Ayarlar › Çalma listelerini içe aktar)</item>
+        <item quantity="other">İçe aktarmanızda kontrol edilecek %1$s şarkı var (Ayarlar › Çalma listelerini içe aktar)</item>
+    </plurals>
+    <!-- In the Library of someone who is signed in: a playlist that is not on the account. %1$s is "12 songs" -->
+    <string name="phone_playlist_count">Bu telefon · %1$s</string>
+</resources>

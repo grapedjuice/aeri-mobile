@@ -118,6 +118,9 @@ class JamSession(
     val state: StateFlow<JamState> = _state.asStateFlow()
     private val _notes = MutableSharedFlow<JamNote>(extraBufferCapacity = 16)
     val notes: SharedFlow<JamNote> = _notes.asSharedFlow()
+    private val _skips = MutableStateFlow(0)
+    /** Counts up when a guest asks to leave the current song (skip, previous, jump, or play now). */
+    val skips: StateFlow<Int> = _skips.asStateFlow()
 
     /** The playback service's player, while it runs. */
     private var player: Player? = null
@@ -848,6 +851,7 @@ class JamSession(
             is Cmd.Next -> note(if (cmd.now) JamNote.PlayingNow else JamNote.Next)
             else -> {}
         }
+        if (cmd is Cmd.Skip || cmd is Cmd.Prev || cmd is Cmd.Jump || now) _skips.value++
         conn?.send(JamWire.request(cmd))
     }
 

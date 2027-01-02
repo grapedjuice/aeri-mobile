@@ -112,6 +112,8 @@ internal fun AppEffects(model: AppModel, player: PlayerController, ui: Ui) {
 
     // Many songs joined a playlist kept downloaded: asked about first.
     LaunchedEffect(Unit) { ui.askJoined() }
+    // Songs to save as files need a folder first.
+    FilesFolder(ui)
 
     // Something was played in place of a queue with songs the person had added: it can come back.
     LaunchedEffect(Unit) {

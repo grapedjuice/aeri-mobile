@@ -134,6 +134,9 @@ class Ui(
 ) {
     val np = OpenAmount(scope)
 
+    /** Downloads to save as files once a folder is picked for them: [FilesFolder] asks for it. */
+    internal var filesToSave: List<String>? by mutableStateOf(null)
+
     /** Any of Now Playing shows: what it keeps going (its clocks, the lyrics) runs only then. */
     internal val npAwake: Boolean by derivedStateOf { np.value > 0f }
 

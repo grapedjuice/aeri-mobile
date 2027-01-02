@@ -261,6 +261,8 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
     ) {
         if (glass) GlassMini(ui, geo)
         val swipe = if (there) remember { CoverSwipe(ui.player, scope, state.artworkUri) } else null
+        val seekHold = if (there) remember { SeekHold() } else null
+        val coverSeek = if (there && seekHold != null) remember { CoverSeekState(ui.player, seekHold) } else null
         // It goes with the swipe, so a player that is put away for want of memory keeps none of its pictures.
         val full = if (swipe != null) rememberFullCover(geo, state.artworkUri) else null
         if (swipe == null) SideEffect { geo.full = null }
@@ -269,15 +271,16 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
         val queueNow by rememberUpdatedState(queue)
         val awakeNow by rememberUpdatedState(awake)
         val fullNow by rememberUpdatedState(full)
+        val coverSeekNow by rememberUpdatedState(coverSeek)
         val stage = swipe?.let {
-            remember(it) { movableContentOf { CoverStage(ui, stateNow, queueNow, geo, it, awakeNow, ui.coverClip, fullNow) } }
+            remember(it) { movableContentOf { CoverStage(ui, stateNow, queueNow, geo, it, awakeNow, ui.coverClip, fullNow, coverSeekNow) } }
         }
-        if (swipe != null) {
+        if (swipe != null && seekHold != null && coverSeek != null) {
             SideEffect { swipe.full = full }
             if (full != null) {
                 FullCoverFaces(full, swipe, queue, geo, state.artworkUri, open = { ui.np.value > 0f }, awake = awake)
             }
-            PlacedWhile({ npThere }) { NowPlayingLayer(ui, state, queue, geo, swipe, awake, full, if (full != null) stage else null) }
+            PlacedWhile({ npThere }) { NowPlayingLayer(ui, state, queue, geo, swipe, awake, full, if (full != null) stage else null, seekHold, coverSeek) }
         }
         // The mini player's place, over the tabs and the gap between them: never wider than 480.
         Box(

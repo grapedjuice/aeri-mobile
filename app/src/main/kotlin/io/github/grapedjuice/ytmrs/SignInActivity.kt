@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.StrictMode
 import android.view.ViewGroup.LayoutParams
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebStorage
@@ -52,17 +53,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.lifecycleScope
+import io.github.grapedjuice.ytmrs.innertube.ApiError
+import io.github.grapedjuice.ytmrs.innertube.NotSignedIn
+import io.github.grapedjuice.ytmrs.innertube.Session
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.IconButton
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.Palette
+import io.github.grapedjuice.ytmrs.ui.SheetButton
 import io.github.grapedjuice.ytmrs.ui.SystemBarIcons
 import io.github.grapedjuice.ytmrs.ui.WithLook
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.YtmTheme
 import io.github.grapedjuice.ytmrs.ui.openInBrowser
 import io.github.grapedjuice.ytmrs.ui.tight
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLEncoder
@@ -117,6 +132,83 @@ internal fun spotifyWay(url: String): SpotifyWay {
 internal fun cookieValue(line: String?, name: String): String? =
     line?.split(';')?.map { it.trim() }?.firstOrNull { it.startsWith("$name=") && it.length > name.length + 1 }?.substring(name.length + 1)
 
+/** Match the actual Music origin, including its root with no trailing slash. */
+private val musicOrigin = Regex("""^https://music\.youtube\.com(?::443)?(?:[/?#]|$)""", RegexOption.IGNORE_CASE)
+internal fun onMusic(url: String?): Boolean = url != null && musicOrigin.containsMatchIn(url)
+
+/** Re-read the live top-level URL on every attempt. A stale page callback is not permission to sign in. */
+internal enum class MusicCheck { Wait, ShowInstructions, Start }
+
+internal fun musicCheck(url: String?, manual: Boolean, running: Boolean): MusicCheck = when {
+    running -> MusicCheck.Wait
+    !onMusic(url) -> if (manual) MusicCheck.ShowInstructions else MusicCheck.Wait
+    else -> MusicCheck.Start
+}
+
+/** The page can become visible before its session cookies arrive. */
+internal suspend fun awaitMusicCookie(read: () -> String?): String? {
+    repeat(21) { attempt ->
+        if (attempt > 0) delay(500)
+        val line = read()
+        if (line != null && Session(line).hasSigningCookie()) return line
+    }
+    return null
+}
+
+// SIDCC and its secure variants can rotate during an otherwise successful sign-in.
+private val loginCookies = listOf(
+    "SAPISID", "__Secure-1PAPISID", "__Secure-3PAPISID",
+    "SID", "__Secure-1PSID", "__Secure-3PSID", "LOGIN_INFO",
+    "__Secure-1PSIDTS", "__Secure-3PSIDTS",
+)
+
+private fun sameLogin(before: String, after: String?): Boolean {
+    if (after == null) return false
+    if (before == after) return true
+    val old = Session(before)
+    val fresh = Session(after)
+    return loginCookies.all { old.cookieValue(it) == fresh.cookieValue(it) }
+}
+
+/**
+ * The page may finish while the first request is in flight. Check again without needing another
+ * navigation event. Never save a verification result if the login cookies have changed.
+ */
+internal suspend fun verifyMusicSession(
+    read: () -> String?,
+    verify: suspend (String) -> Session,
+    pause: suspend (Long) -> Unit = { delay(it) },
+): Session? {
+    val first = awaitMusicCookie(read) ?: return null
+    var failure: IOException = NotSignedIn()
+    suspend fun attempt(line: String): Session? {
+        val verified = try {
+            verify(line)
+        } catch (e: IOException) {
+            // A signed-out response or a redirect can be temporary during the Google handoff.
+            if (e !is NotSignedIn && !(e is ApiError && e.status in 300..399)) throw e
+            failure = e
+            return null
+        }
+        currentCoroutineContext().ensureActive()
+        // Keep Set-Cookie updates from the verified response even if unrelated cookies changed.
+        if (sameLogin(line, read())) return verified
+        failure = NotSignedIn()
+        return null
+    }
+
+    attempt(first)?.let { return it }
+    return withTimeoutOrNull(6_000) {
+        for (wait in listOf(500L, 1_000L, 1_500L)) {
+            pause(wait)
+            val fresh = read() ?: continue
+            if (!Session(fresh).hasSigningCookie()) continue
+            attempt(fresh)?.let { return@withTimeoutOrNull it }
+        }
+        null
+    } ?: throw failure
+}
+
 /**
  * Google's own sign-in page, in a WebView that exists only while this screen is open. Once
  * it lands on YouTube Music signed in, the cookies it left are handed to the app (which
@@ -128,8 +220,12 @@ internal fun cookieValue(line: String?, name: String): String? =
  */
 class SignInActivity : ComponentActivity() {
     private var web by mutableStateOf<WebView?>(null)
+    private var rendererLost by mutableStateOf(false)
     private var done = false
     private var page by mutableStateOf("")
+    private var verification: Job? = null
+    private var checking by mutableStateOf(false)
+    private var problem by mutableStateOf<Int?>(null)
 
     /** Google, Facebook or Apple was picked on Spotify's page: what to do instead is said above it. */
     private var otherAccount by mutableStateOf(false)
@@ -170,6 +266,29 @@ class SignInActivity : ComponentActivity() {
                             )
                         }
                     }
+                    if (rendererLost) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(stringResource(R.string.sign_in_page_closed), color = Ytm.text, modifier = Modifier.padding(bottom = 12.dp))
+                            SheetButton(stringResource(R.string.retry), filled = true, enabled = true) {
+                                if (rendererLost && !done && !isFinishing && !isDestroyed) {
+                                    rendererLost = false
+                                    makeWeb()
+                                }
+                            }
+                        }
+                    } else if (site == SignInSite.YouTube) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                            problem?.let {
+                                Text(
+                                    stringResource(it), color = Ytm.text, fontSize = 14.sp,
+                                    modifier = Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
+                            SheetButton(stringResource(if (checking) R.string.sign_in_checking else R.string.sign_in_finish), filled = true, enabled = web != null && !checking) {
+                                web?.let { checkMusic(it, manual = true) }
+                            }
+                        }
+                    }
                     if (otherAccount) {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
                             Text(
@@ -187,12 +306,12 @@ class SignInActivity : ComponentActivity() {
         // The first WebView of the process loads its engine, which can take seconds: the screen
         // shows first (one frame drawn), then the WebView is made.
         android.view.Choreographer.getInstance().postFrameCallback {
-            window.decorView.post { if (!isFinishing && !isDestroyed) makeWeb(savedInstanceState) }
+            window.decorView.post { if (!isFinishing && !isDestroyed) makeWeb() }
         }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun makeWeb(savedInstanceState: Bundle?) {
+    private fun makeWeb() {
         // The system WebView reads its own files as it starts; that is its business, not the app's.
         val policy = StrictMode.allowThreadDiskReads()
         val view = try {
@@ -204,8 +323,6 @@ class SignInActivity : ComponentActivity() {
         // then lays pages out with no height, so one that fills the screen (100vh) shows nothing.
         view.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         val cookies = CookieManager.getInstance()
-        // Start clean: no one else's session is picked up.
-        cookies.removeAllCookies(null)
         cookies.setAcceptCookie(true)
         cookies.setAcceptThirdPartyCookies(view, true)
         view.settings.apply {
@@ -218,6 +335,22 @@ class SignInActivity : ComponentActivity() {
             if (site == SignInSite.YouTube) userAgentString = userAgentString.replace("; wv", "").replace(Regex("Version/\\d+(\\.\\d+)* "), "")
         }
         view.webViewClient = object : WebViewClient() {
+            /** Android can reclaim the renderer while the user is approving a prompt in another app. */
+            override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (web === v) {
+                    verification?.cancel()
+                    verification = null
+                    checking = false
+                    problem = null
+                    page = ""
+                    otherAccount = false
+                    wipe(rendererGone = true)
+                    // Restart only on request, so a crashing page cannot start a reload loop.
+                    rendererLost = true
+                }
+                return true
+            }
+
             /** Asked about redirects too. Frames in a page are left alone: Spotify's check that a person signs in is one. */
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 if (site != SignInSite.Spotify || !request.isForMainFrame) return false
@@ -233,6 +366,17 @@ class SignInActivity : ComponentActivity() {
 
             /** The few ways to a page that aren't asked about above (a form sent there) end here. */
             override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) {
+                if (web !== v || done) return
+                if (site == SignInSite.YouTube) {
+                    verification?.cancel()
+                    verification = null
+                    checking = false
+                    problem = null
+                    page = url
+                    // v.url may still refer to the previous page. Check again when navigation commits.
+                    if (onMusic(url)) v.post { checkMusic(v) }
+                    return
+                }
                 if (site != SignInSite.Spotify || spotifyWay(url) != SpotifyWay.OtherAccount) return
                 otherAccount = true
                 v.stopLoading()
@@ -243,57 +387,109 @@ class SignInActivity : ComponentActivity() {
                 }
             }
 
-            /** Only for a page that did come, never for one that was stopped on its way. */
+            // Same-document navigation may update the URL without finishing another load.
+            override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) {
+                if (site == SignInSite.YouTube && onMusic(url)) checkMusic(v)
+            }
+
             override fun onPageCommitVisible(v: WebView, url: String) {
+                if (site == SignInSite.YouTube) {
+                    checkMusic(v)
+                    return
+                }
                 if (site != SignInSite.Spotify || spotifyWay(url) != SpotifyWay.Here) return
                 if (turning) turning = false else otherAccount = false
             }
 
             override fun onPageFinished(v: WebView, url: String) {
+                if (web !== v || done) return
                 // A page that was stopped ends up here too, with its address: Spotify's is still the one that shows.
-                val at = if (site == SignInSite.Spotify) v.url ?: url else url
-                page = at
-                if (!at.startsWith(site.done)) return
-                val cookie = cookies.getCookie(site.done)
-                when (site) {
-                    SignInSite.YouTube -> if (cookie != null && cookie.split(';').any { it.trim().startsWith("SAPISID=") }) finishWith(cookie)
-                    SignInSite.Spotify -> cookieValue(cookie, "sp_dc")?.let { finishWith(it) }
+                page = v.url ?: url
+                if (site == SignInSite.YouTube) {
+                    checkMusic(v)
+                    return
                 }
+                if (page.startsWith(site.done)) cookieValue(cookies.getCookie(site.done), "sp_dc")?.let { finishWith(it) }
             }
         }
-        // Spotify's later steps need the cookies that were just cleared, so its page begins again.
-        if (savedInstanceState == null || site == SignInSite.Spotify) view.loadUrl(site.startFor(intent.getStringExtra(EMAIL))) else view.restoreState(savedInstanceState)
         web = view
         pages++
+        // A restored history without its cookies cannot resume an in-progress sign-in.
+        cookies.removeAllCookies {
+            if (web === view && !done && !isFinishing && !isDestroyed) {
+                view.loadUrl(site.startFor(intent.getStringExtra(EMAIL)))
+            }
+        }
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        // Spotify's page begins again, and what it keeps can hold the email that was typed.
-        if (site == SignInSite.YouTube) web?.saveState(outState)
+    override fun onResume() {
+        super.onResume()
+        // A Google prompt can temporarily take the user out of the activity.
+        if (site == SignInSite.YouTube) web?.let { checkMusic(it) }
     }
 
-    /** Hands [cookie] over (null: closed without signing in) and closes. Of Spotify's it is the value alone. */
+    private fun checkMusic(view: WebView, manual: Boolean = false) {
+        if (done || web !== view || isFinishing || isDestroyed) return
+        val url = view.url
+        when (musicCheck(url, manual, verification?.isActive == true)) {
+            MusicCheck.Wait -> return
+            MusicCheck.ShowInstructions -> {
+                problem = R.string.sign_in_continue
+                return
+            }
+            MusicCheck.Start -> Unit
+        }
+        page = url.orEmpty()
+        problem = null
+        verification = lifecycleScope.launch {
+            fun current() = !done && web === view && !isFinishing && !isDestroyed && onMusic(view.url)
+            fun read() = if (current()) CookieManager.getInstance().getCookie(site.done) else null
+            try {
+                // A manual retry also waits for pending cookies. Show progress immediately.
+                checking = true
+                val account = AppModel.get(this@SignInActivity).account
+                val session = verifyMusicSession(::read, account::verifySignIn)
+                if (!current()) return@launch
+                if (session == null) {
+                    problem = R.string.sign_in_missing_session
+                    return@launch
+                }
+                account.completeSignIn(session)
+                finishWith(null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (current()) problem = when {
+                    e is NotSignedIn -> R.string.sign_in_retry
+                    e is ApiError && e.status in 300..399 -> R.string.sign_in_redirected
+                    else -> AppModel.messageFor(e)
+                }
+            } finally {
+                // A cancelled check may already have been replaced by the next navigation.
+                if (isActive) checking = false
+            }
+        }
+    }
+
+    /** Google is verified before closing. Spotify takes its one cookie here. */
     private fun finishWith(cookie: String?) {
         if (done) return
         done = true
-        val model = AppModel.get(this)
-        when (site) {
-            SignInSite.YouTube -> model.account.completeSignIn(cookie)
-            SignInSite.Spotify -> model.spotify.completeSignIn(cookie)
-        }
+        verification?.cancel()
+        if (site == SignInSite.Spotify) AppModel.get(this).spotify.completeSignIn(cookie)
         // At once: Android may take its time to get to [onDestroy].
         if (web != null) clearCookies()
         finish()
     }
 
     override fun onDestroy() {
+        verification?.cancel()
         wipe()
         super.onDestroy()
     }
 
     /** Nothing of the sign-in stays in the WebView: cookies, storage, cache, history, form data. */
-    private fun wipe() {
+    private fun wipe(rendererGone: Boolean = false) {
         val view = web ?: return
         web = null
         pages--
@@ -302,10 +498,12 @@ class SignInActivity : ComponentActivity() {
             clearCookies()
             WebStorage.getInstance().deleteAllData()
         }
-        view.stopLoading()
-        view.clearCache(true)
-        view.clearHistory()
-        view.clearFormData()
+        if (!rendererGone) {
+            view.stopLoading()
+            view.clearCache(true)
+            view.clearHistory()
+            view.clearFormData()
+        }
         (view.parent as? android.view.ViewGroup)?.removeView(view)
         view.destroy()
     }

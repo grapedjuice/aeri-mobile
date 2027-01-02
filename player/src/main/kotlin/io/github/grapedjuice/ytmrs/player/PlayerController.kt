@@ -67,6 +67,11 @@ data class PlayerState(
      * headset): the player does not push its position, so what shows it reads it again on this.
      */
     val jumps: Int = 0,
+    /**
+     * Counts up when the current song changes, restarts by Repeat One, or runs out: lets UI notice
+     * a new play or song end even when [mediaId] stays the same.
+     */
+    val turns: Int = 0,
     /** All this is of the player on this computer, and not of the phone's own. */
     val computer: ShownComputer? = null,
 )
@@ -306,6 +311,7 @@ class PlayerController(context: Context) {
             services.hidden.playing(list, null)
             QueueStarts.next()
             // Paused at its start, not prepared: nothing loads until Play, as a queue put back at launch.
+            services.queueSettings.pickedUp = true
             c.setMediaItems(list.map { it.toMediaItem() }, start, 0)
             if (c.shuffleModeEnabled) {
                 c.shuffleModeEnabled = false
@@ -351,11 +357,20 @@ class PlayerController(context: Context) {
     private fun guestJump(index: Int) = services.jam.guestJump(index)
 
     private var jumps = 0
+    private var turns = 0
 
     private val listener = object : Player.Listener {
         // Comes before the onEvents that publishes it.
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             if (isJump(reason)) jumps++
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            turns++
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) turns++
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
@@ -425,6 +440,7 @@ class PlayerController(context: Context) {
         if (guest) return services.jam.guestPlay(item.toTrack())
         val number = QueueStarts.next()
         val c = controller ?: return
+        services.queueSettings.pickedUp = false
         services.jam.queueReplaced()
         c.setMediaItem(item.withStart(number), startMs.coerceAtLeast(0))
         c.prepare()
@@ -523,6 +539,7 @@ class PlayerController(context: Context) {
         val c = controller ?: return
         val (list, start) = QueuePlan.withoutExplicit(tracks, index, services.playbackPrefs.hideExplicit.value)
         if (list.isEmpty()) return
+        services.queueSettings.pickedUp = false
         // Hosting a jam, the songs people queued that have not played yet stay next, after the
         // song that starts; a radio replaces them.
         val queued = if (source?.kind == SourceKind.Radio) emptyList() else services.jam.toCome(c)
@@ -876,6 +893,7 @@ class PlayerController(context: Context) {
             shuffle = player.shuffleModeEnabled,
             repeatMode = player.repeatMode,
             jumps = jumps,
+            turns = turns,
         )
     }
 

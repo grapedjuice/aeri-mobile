@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The daily look for new releases from the artists the account follows. The notification's own words are in the player module. -->
+    <string name="followed_releases">Takip ettiğiniz sanatçılardan yeni yayınlar</string>
+    <string name="tell_releases">Yeni yayınları bildir</string>
+    <string name="tell_releases_detail">Günde bir kez takip ettiğiniz sanatçılara bakar ve bir bildirim gönderir</string>
+    <string name="tell_releases_signed_out">Bu özelliği, takip ettiğiniz sanatçılarla kullanmak için oturum açın</string>
+    <string name="found_lately">Son zamanlarda bulunanlar</string>
+    <string name="found_lately_none">Henüz bir şey yok</string>
+    <plurals name="found_releases">
+        <item quantity="one">%d çıkış</item>
+        <item quantity="other">%d çıkış</item>
+    </plurals>
+    <string name="releases_notices_off">Android ayarlarında Aeri bildirimleri kapalı</string>
+    <string name="followed_releases_empty">Takip ettiğiniz sanatçılardan yeni albümler, single\'lar ve EP\'ler burada gösterilir.</string>
+</resources>

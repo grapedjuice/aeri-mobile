@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Recognizing the song around the phone: the sheet, the button in Search and the Quick Settings tile. -->
+    <string name="recognize">Şarkı tanı</string>
+    <string name="recognize_why">Aeri, çevrenizdeki müziği tanımak için mikrofonla en fazla 12 saniye dinler. Hiçbir şey kaydedilmez ve ses telefonunuzdan hiç çıkmaz. Shazam\'a yalnızca bir parmak izi gider: sese dönüştürülemeyen birkaç kilobayt.</string>
+    <string name="recognize_allow">Mikrofona izin ver</string>
+    <string name="recognize_hint">Telefonunuzu müziğin yanına getirin.</string>
+    <string name="recognize_listen">Dinle</string>
+    <string name="recognize_listening">Dinleniyor…</string>
+    <string name="recognize_asking">Shazam\'a soruluyor…</string>
+    <string name="recognize_stop">Durdur</string>
+    <string name="recognize_found">Bulundu</string>
+    <string name="recognize_unsure">YouTube Music\'te kesin bir eşleşme bulunamadı.</string>
+    <string name="recognize_again">Tekrar dinle</string>
+    <string name="recognize_no_match">Shazam bunu tanımıyor.</string>
+    <string name="recognize_no_microphone">Mikrofon kullanılamıyor. Başka bir uygulama kullanıyor olabilir.</string>
+    <string name="recognize_silent">Mikrofon ses almıyor. Hızlı Ayarlar\'dan açık olduğundan ve bir arama tarafından kullanılmadığından emin olun.</string>
+    <string name="recognize_too_quiet">Çok sessiz, anlaşılamıyor. Telefonunuzu müziğe daha yakın tutun.</string>
+    <string name="recognize_offline">Shazam\'a ulaşılamadı. Bağlantınızı kontrol edin.</string>
+    <string name="recognize_no_answer">Shazam cevap vermedi.</string>
+    <string name="recognize_resting">Shazam mola veriyor.</string>
+    <string name="recognize_retry_in">%1$d sn sonra tekrar dene</string>
+    <string name="recognize_before">Daha önce bulundu</string>
+</resources>

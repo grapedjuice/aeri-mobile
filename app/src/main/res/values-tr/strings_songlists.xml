@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Over the songs of a playlist, album or Liked songs: finding, sorting, picking several. -->
+    <string name="find_in_playlist">Bu çalma listesinde ara</string>
+    <string name="find_in_album">Bu albümde ara</string>
+    <string name="find_in_podcast">Bu podcast\'te ara</string>
+    <!-- What was typed there matches none of its songs or episodes. -->
+    <string name="no_match_playlist">Bu çalma listesinde eşleşen bir şey yok.</string>
+    <string name="no_match_album">Bu albümde eşleşen bir şey yok.</string>
+    <string name="no_match_podcast">Bu podcast\'te eşleşen bir şey yok.</string>
+    <string name="sort_added">Eklenme tarihi</string>
+    <string name="sort_album_order">Albüm sırası</string>
+    <string name="sort_list_order">Liste sırası</string>
+    <string name="sort_reversed">Ters sıralama</string>
+    <string name="sort_title">Başlık</string>
+    <string name="sort_artist">Sanatçı</string>
+    <string name="sort_album">Albüm</string>
+    <string name="sort_length">Süre</string>
+    <string name="go_to_playing">Çalan şarkıya git</string>
+    <string name="select_songs">Şarkıları seç</string>
+    <string name="select">Seç</string>
+    <string name="select_all">Hepsi</string>
+    <string name="select_none">Hiçbiri</string>
+    <string name="pick_queue">Sıra</string>
+    <string name="stop_selecting">Seçimi bitir</string>
+    <plurals name="n_selected">
+        <item quantity="one">%1$d seçili</item>
+        <item quantity="other">%1$d seçili</item>
+    </plurals>
+    <plurals name="toast_n_removed">
+        <item quantity="one">%1$d şarkı %2$s listesinden kaldırıldı</item>
+        <item quantity="other">%1$d şarkı %2$s listesinden kaldırıldı</item>
+    </plurals>
+    <plurals name="remove_n_downloads_body">
+        <item quantity="one">%1$d şarkı bu telefondan kaldırılacak. Çevrimiçi olarak çalmaya devam eder.</item>
+        <item quantity="other">%1$d şarkı bu telefondan kaldırılacak. Çevrimiçi olarak çalmaya devam eder.</item>
+    </plurals>
+    <plurals name="remove_all_downloads_body">
+        <item quantity="one">İndirilen tek şarkınız bu telefondan kaldırılacak. Çevrimiçi olarak çalmaya devam eder.</item>
+        <item quantity="other">İndirilen tüm şarkılarınız (%1$d) bu telefondan kaldırılacak. Çevrimiçi olarak çalmaya devam eder.</item>
+    </plurals>
+    <!-- Adding songs to playlists. -->
+    <plurals name="add_n_songs_title">
+        <item quantity="one">%1$d şarkıyı çalma listesine ekle</item>
+        <item quantity="other">%1$d şarkıyı çalma listesine ekle</item>
+    </plurals>
+    <plurals name="add_to_n_playlists">
+        <item quantity="one">%1$d çalma listesine ekle</item>
+        <item quantity="other">%1$d çalma listesine ekle</item>
+    </plurals>
+    <string name="pick_playlist">%1$s listesini de seçin</string>
+    <plurals name="toast_n_added">
+        <item quantity="one">%1$d şarkı %2$s listesine eklendi</item>
+        <item quantity="other">%1$d şarkı %2$s listesine eklendi</item>
+    </plurals>
+    <plurals name="toast_added_to_playlists">
+        <item quantity="one">%1$d çalma listesine eklendi</item>
+        <item quantity="other">%1$d çalma listesine eklendi</item>
+    </plurals>
+    <string name="toast_all_in_playlists">Zaten bu çalma listelerinde</string>
+    <string name="save_queue">Çalma listesi olarak kaydet</string>
+    <string name="save_queue_title">Sırayı çalma listesi olarak kaydet</string>
+</resources>

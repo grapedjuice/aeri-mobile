@@ -34,4 +34,13 @@ class SongJumpTest {
         assertNull(jumpFrom(30_000, -1, 0))
         assertNull(jumpFrom(0, 1, 800))
     }
+
+    @Test
+    fun goesByChosenSeconds() {
+        assertEquals(35_000L, jumpFrom(30_000, 1, song, secs = 5))
+        assertEquals(15_000L, jumpFrom(30_000, -1, song, secs = 15))
+        assertEquals(199_000L, jumpFrom(180_000, 1, song, secs = 30))
+        assertEquals(0L, jumpFrom(20_000, -1, song, secs = 30))
+        assertNull(jumpFrom(30_000, 1, song, secs = 0))
+    }
 }

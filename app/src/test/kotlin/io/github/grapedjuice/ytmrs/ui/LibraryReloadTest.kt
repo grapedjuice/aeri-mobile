@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import io.github.grapedjuice.ytmrs.innertube.ApiError
 import io.github.grapedjuice.ytmrs.innertube.Card
+import io.github.grapedjuice.ytmrs.innertube.HistoryShelf
 import io.github.grapedjuice.ytmrs.innertube.InnerTube
 import io.github.grapedjuice.ytmrs.innertube.NotSignedIn
 import io.github.grapedjuice.ytmrs.innertube.OtherAccount
@@ -19,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -329,6 +331,105 @@ class LibraryReloadTest {
         loaded("uploadsJob")
         assertEquals(listOf("one second show"), titles(remote.podcasts))
         assertEquals(listOf("one-second-upload"), ids(uploads))
+    }
+
+    // ------------------------------------------------------------------ the history again
+
+    /** A list that tells itself apart from the server's, which has no history. */
+    private val played: Load<List<HistoryShelf>> = Load.Ready(listOf(HistoryShelf("Earlier", listOf(Track("old", "Old")))))
+
+    private val none: Load<List<HistoryShelf>> = Load.Ready(emptyList())
+
+    private fun showPlayed() = flow<RemoteLibrary>(library, "_remote").update { it.copy(history = played) }
+
+    @Test
+    fun theHistoryIsReplacedOnceTheNewOneIsThereAndAskedForOnce() {
+        openLoaded()
+        showPlayed()
+        server.hold("history/one")
+        library.refreshHistory()
+        until("The history was not asked for") { server.times("history/one") == 2 }
+        library.refreshHistory()
+        assertEquals(played, remote.history)
+        server.release("history/one")
+        loaded("historyJob")
+        assertEquals(none, remote.history)
+        assertEquals(2, server.times("history/one"))
+        // The rest of the library is not asked for.
+        for (part in listOf("liked", "playlists", "albums", "artists")) assertEquals(part, 1, server.times("$part/one"))
+    }
+
+    @Test
+    fun aHistoryThatCannotBeReadAgainStays() {
+        openLoaded()
+        showPlayed()
+        server.refused += "history"
+        library.refreshHistory()
+        loaded("historyJob")
+        assertEquals(played, remote.history)
+    }
+
+    @Test
+    fun aHistoryThatIsNotThereShowsTheLoadingAndHowItWent() {
+        server.refused += "history"
+        openLoaded()
+        assertTrue(remote.history is Load.Failed)
+
+        server.hold("history/one")
+        library.refreshHistory()
+        assertEquals(Load.Loading, remote.history)
+        server.release("history/one")
+        loaded("historyJob")
+        assertTrue(remote.history is Load.Failed)
+
+        // A retry of the library meanwhile waits for the one on its way.
+        server.refused.clear()
+        server.hold("history/one")
+        library.refreshHistory()
+        until("The history was not asked for") { server.times("history/one") == 3 }
+        library.loadRemote()
+        server.release("history/one")
+        loaded("historyJob", "remoteJob")
+        assertEquals(none, remote.history)
+        assertEquals(3, server.times("history/one"))
+    }
+
+    @Test
+    fun theHistoryIsNotAskedForTwiceDuringTheFirstLoad() {
+        server.hold("history/one")
+        open()
+        until("The history was not asked for") { server.times("history/one") == 1 }
+        library.refreshHistory()
+        assertNull(job("historyJob"))
+        server.release("history/one")
+        loaded("remoteJob")
+        assertEquals(1, server.times("history/one"))
+    }
+
+    /** Asks for the history again and holds the answer back while [meanwhile] changes who is signed in. */
+    private fun lateHistory(meanwhile: () -> Unit) {
+        openLoaded()
+        server.hold("history/one")
+        library.refreshHistory()
+        until("The history was not asked for") { server.times("history/one") == 2 }
+        val late = job("historyJob")!!
+        meanwhile()
+        showPlayed()
+        server.release("history/one")
+        ended(listOf(late))
+        assertEquals(played, remote.history)
+    }
+
+    @Test
+    fun aHistoryThatComesAfterAnotherChannelIsDropped() = lateHistory {
+        switchChannel()
+        loaded("remoteJob")
+    }
+
+    @Test
+    fun aHistoryThatComesAfterSigningOutIsDropped() = lateHistory {
+        model.account.signOut()
+        until("The library was not cleared") { remote == RemoteLibrary() }
     }
 
     // ------------------------------------------------------------------ deleting uploads

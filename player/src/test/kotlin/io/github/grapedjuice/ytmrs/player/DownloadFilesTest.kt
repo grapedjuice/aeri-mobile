@@ -122,6 +122,46 @@ class DownloadFilesTest {
         assertEquals(listOf("Singer - Song.m4a"), saved())
     }
 
+    /** Songs downloaded before it was on, or with it off: only the folder is needed, and it stays off. */
+    @Test
+    fun byHandASongIsSavedWithItOff() {
+        downloaded(SONG, AAC)
+        downloaded(LATER, AAC, auto = true)
+        assertEquals(listOf(false), runBlocking { files.saveByHand(listOf(SONG.id)) })
+        assertEquals(listOf(true, true), runBlocking { files.saveByHand(listOf(SONG.id, LATER.id), tree) })
+        assertEquals(listOf("Singer - Later.m4a", "Singer - Song.m4a"), saved())
+        assertFalse(files.state.value.on)
+        assertEquals("Music", files.state.value.folder)
+        // Again, and now without a folder given: nothing is there twice.
+        assertEquals(listOf(true), runBlocking { files.saveByHand(listOf(SONG.id)) })
+        assertEquals(2, saved().size)
+        downloaded(SONG.copy(id = "ddddddddddd", title = "Last"), AAC)
+        save("ddddddddddd")
+        assertEquals(2, saved().size)
+    }
+
+    @Test
+    fun anotherFolderLeavesItOff() {
+        turnOn()
+        files.setOn(false)
+        until { !files.state.value.on }
+        files.saveTo(other)
+        until { files.state.value.folder == "other" }
+        assertFalse(files.state.value.on)
+    }
+
+    @Test
+    fun byHandAFolderThatFailsIsSaidForEachSong() {
+        turnOn()
+        downloaded(SONG, AAC)
+        Folder.root = null
+        assertEquals(listOf(false), runBlocking { files.saveByHand(listOf(SONG.id)) })
+        Folder.root = folder.root
+        assertEquals(listOf(true), runBlocking { files.saveByHand(listOf(SONG.id), other) })
+        assertEquals(listOf("Singer - Song.m4a"), saved("other"))
+        assertTrue(files.state.value.on)
+    }
+
     @Test
     fun aSongSavedAgainIsNotThereTwice() {
         turnOn()

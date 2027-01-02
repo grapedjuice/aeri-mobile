@@ -23,13 +23,13 @@ private const val JUMP_EVERY_MS = 450L
 /** The last place a jump goes to is this long before the song's end, so letting go there doesn't skip the song. */
 private const val BEFORE_END_MS = 1_000L
 
-/** Where a jump from [at] goes in a song [durationMs] long, ahead or back by [dir]; null when there is nowhere left to go. */
-internal fun jumpFrom(at: Long, dir: Int, durationMs: Long): Long? {
-    if (durationMs <= 0) return null
+/** Where a jump from [at] goes in a song [durationMs] long, ahead or back by [dir] ([secs] seconds); null when there is nowhere left to go. */
+internal fun jumpFrom(at: Long, dir: Int, durationMs: Long, secs: Int = JUMP_SECS): Long? {
+    if (durationMs <= 0 || secs <= 0) return null
     val last = (durationMs - BEFORE_END_MS).coerceAtLeast(0)
     val there = if (dir > 0) at >= last else at <= 0
     if (there) return null
-    return (at + dir * JUMP_SECS * 1000L).coerceIn(0, last)
+    return (at + dir * secs * 1000L).coerceIn(0, last)
 }
 
 /** Seeks here do something: not those of a jam's guest who may not control it, who is told so. */
@@ -40,8 +40,7 @@ internal val PlayerController.takesSeeks: Boolean get() = jam.state.value.let { 
  * seek bar shows the place it has got to ([bar]) and how far it has gone ([secs]).
  */
 @Stable
-internal class SongJump(private val player: PlayerController) {
-    val bar = SeekHold()
+internal class SongJump(private val player: PlayerController, val bar: SeekHold = SeekHold()) {
 
     /** The button held: 1 for Next, -1 for Previous, 0 for none. */
     var held by mutableIntStateOf(0)
@@ -109,9 +108,9 @@ internal class SongJump(private val player: PlayerController) {
 
 /** The [SongJump] of Now Playing's buttons, going while one is held. */
 @Composable
-internal fun rememberSongJump(player: PlayerController, state: PlayerState): SongJump {
+internal fun rememberSongJump(player: PlayerController, state: PlayerState, bar: SeekHold = remember { SeekHold() }): SongJump {
     val now by rememberUpdatedState(state)
-    val jump = remember(player) { SongJump(player) }
+    val jump = remember(player, bar) { SongJump(player, bar) }
     LaunchedEffect(jump, jump.held) {
         val dir = jump.held
         if (dir != 0) jump.go(dir) { now }

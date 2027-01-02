@@ -62,6 +62,7 @@ internal class LastQueuePart(
 
     /** Where the queue's songs were played from: whoever plays something else has set the new place already. */
     private var source: PlaySource? = null
+    private var pickedUp = false
 
     override fun attach(player: SwapPlayer, scope: CoroutineScope) {
         this.player = player
@@ -76,11 +77,14 @@ internal class LastQueuePart(
     }
 
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-        if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) source = services.queueSettings.source.value
+        if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+            source = services.queueSettings.source.value
+            pickedUp = services.queueSettings.pickedUp
+        }
     }
 
     /** Other songs are about to take the queue's place. In a jam it is everyone's, and has its own rules. */
     fun replacing() {
-        services.lastQueue.replaced(if (services.jam.active) null else queueNow()?.copy(source = source), player.playWhenReady)
+        services.lastQueue.replaced(if (services.jam.active) null else queueNow()?.copy(source = source, pickedUp = pickedUp), player.playWhenReady)
     }
 }

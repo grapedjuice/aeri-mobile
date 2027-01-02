@@ -76,14 +76,24 @@ import kotlin.math.roundToInt
  * the song ([jump]).
  */
 @Composable
-internal fun Transport(state: PlayerState, ui: Ui, empty: Boolean, jump: SongJump, thrown: Thrown, onStep: (Int) -> Unit = {}) {
+internal fun Transport(
+    state: PlayerState,
+    ui: Ui,
+    empty: Boolean,
+    jump: SongJump,
+    thrown: Thrown,
+    onSkipStart: () -> Unit = {},
+    onStep: (Int) -> Unit = {},
+) {
     val player = ui.player
     val scope = rememberCoroutineScope()
     var pending by remember { mutableIntStateOf(0) }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     // Told of a single step, forward (1) or back (-1), as it is taken.
+    val skipStart by rememberUpdatedState(onSkipStart)
     val step by rememberUpdatedState(onStep)
     fun skip(d: Int) {
+        skipStart()
         pending += d
         job?.cancel()
         job = scope.launch {

@@ -257,7 +257,7 @@ class PlaybackService : MediaLibraryService() {
         val callback = Callback(car)
         val spoken = car.command { found, index -> callback.newQueue(found, index, 0) }
         controls = Controls(player)
-        buttons = SessionButtons(sessionButtons(this, services, controls) + spoken, main) { isSystemApp(this, it) }
+        buttons = SessionButtons(sessionButtons(this, services, controls) + spoken, main, { controlsMedia(this, it) }) { isSystemApp(this, it) }
         val forSession = sessionPlayer(player)
         // Tapping the notification opens the app's launcher activity.
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let { intent ->
@@ -558,6 +558,7 @@ class PlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class)
     private fun readyFor(player: SwapPlayer, queue: SavedQueue) {
         services.queueSettings.source.value = queue.source
+        services.queueSettings.pickedUp = queue.pickedUp
         services.hidden.playing(queue.items.filter { it.origin == Origin.Context }.map { it.track }, queue.source)
         queue.shuffleOrder()?.let { player.setShuffleOrder(QueueShuffleOrder.restoring(it)) }
         player.shuffleModeEnabled = queue.shuffle
@@ -593,6 +594,7 @@ class PlaybackService : MediaLibraryService() {
             items, p.currentMediaItemIndex.coerceAtLeast(0), p.currentPosition.coerceAtLeast(0),
             p.shuffleModeEnabled, p.repeatMode, services.queueSettings.source.value,
             order = if (p.shuffleModeEnabled) QueuePlan.playOrder(PlayerQueue(p)) else null,
+            pickedUp = services.queueSettings.pickedUp,
         )
     }
 

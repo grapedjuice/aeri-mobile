@@ -49,6 +49,11 @@
     <string name="repeat_part_end">End here</string>
     <string name="repeat_part_stop">Stop</string>
 
+    <!-- Settings > Playback: double-tapping the cover in Now Playing -->
+    <string name="cover_seek">Double-tap cover to seek</string>
+    <string name="cover_seek_detail">Double-tap the left or right side of the cover in Now Playing to go back or ahead.</string>
+    <string name="cover_seek_secs">%1$d s</string>
+
     <!-- A queue with songs the person added was replaced by something else -->
     <string name="toast_queue_replaced">Your queue was replaced</string>
 </resources>

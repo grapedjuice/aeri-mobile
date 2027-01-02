@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first steps: five hints for someone who has just installed the app, each pointing at the real thing. -->
+<resources>
+    <!-- Which hint it is, "2 of 5". -->
+    <string name="step_of">%1$d / %2$d</string>
+    <string name="steps_skip">Atla</string>
+    <!-- For screen readers: the next hint, without doing this one. -->
+    <string name="step_next">Sonraki</string>
+    <string name="steps_skipped">İlk adımları Ayarlar’da yeniden başlatabilirsiniz.</string>
+    <string name="step_play">Bir şey çalın</string>
+    <string name="step_play_words">Buraya dokunun, müzik başlar.</string>
+    <string name="step_swipe_player">Mini oynatıcıyı kaydırın</string>
+    <string name="step_swipe_player_words">Sola kaydırarak sonraki şarkıya, sağa kaydırarak önceki şarkıya geçin.</string>
+    <string name="step_swipe_song">Şarkıyı sağa kaydırın</string>
+    <string name="step_swipe_song_words">Sırada çalar.</string>
+    <string name="step_hold">Bir şarkıyı basılı tutun</string>
+    <string name="step_hold_words">Menüsünde çalma listeleri, indirmeler, paylaşım ve daha fazlası bulunur.</string>
+    <string name="step_lyrics">Şarkı sözlerini açın</string>
+    <string name="step_lyrics_words">Mini oynatıcıya dokunun, ardından Şarkı sözleri seçeneğine dokunun.</string>
+    <!-- The same hint once Now Playing is open. -->
+    <string name="step_lyrics_words_open">Şarkı sözlerine dokunarak eşlik edin.</string>
+    <!-- Settings › About. -->
+    <string name="steps_again">İlk adımlar</string>
+    <string name="steps_again_detail">Beş kısa ipucu: çalma, kaydırmalar, bir şarkıyı basılı tutma ve şarkı sözleri</string>
+</resources>

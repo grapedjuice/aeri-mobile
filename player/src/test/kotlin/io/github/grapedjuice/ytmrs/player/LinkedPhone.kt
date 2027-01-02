@@ -56,6 +56,8 @@ internal class LinkedPhone(context: Context) {
         })
         forget()
         services = YtmServices.get(context)
+        // The machine's own interfaces are no phone's.
+        link.sharedReader = { emptyList() }
         @Suppress("UNCHECKED_CAST")
         now = field(link, "_now").get(link) as MutableStateFlow<LinkNow>
         val computer = Computer(ID, "Desk", emptyList())

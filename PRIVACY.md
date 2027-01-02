@@ -33,7 +33,7 @@ My two servers run on Cloudflare, which may log requests. For Listen together, t
 - Sign-ins are encrypted. History, settings and downloads stay in the app and are left out of Android's cloud backup.
 - The app keeps a small log on the phone of errors, crashes, playback and connection events, and the YouTube IDs of songs you play or download. It also notes your phone model and Android version, how the app last closed, and whether you're signed in and have Premium. It is never sent anywhere by itself, and leaves only when you share or save it from **Settings › About**. Web addresses and sign-ins are removed before it is written, and names aren't put in it.
 - Backups you make are unencrypted files. Sign-ins are left out unless you include them; if you do, anyone with the file can use your accounts.
-- Songs saved as files, if you turn that on, go in the folder you choose. Any app allowed to read that folder can read them.
+- Songs saved as files, if you turn that on or save them yourself, go in the folder you choose. Any app allowed to read that folder can read them.
 - Uninstalling the app removes everything except backup files, saved logs and songs you saved as files.
 
 Questions or problems: [open an issue](https://github.com/grapedjuice/aeri-mobile/issues).

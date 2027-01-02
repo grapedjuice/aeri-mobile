@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="stats">Dinleme istatistikleri</string>
+    <string name="stats_detail">Dinleme süreniz, en çok dinlediğiniz şarkılar ve alışkanlıklarınız</string>
+    <string name="stats_week">Hafta</string>
+    <string name="stats_month">Ay</string>
+    <string name="stats_year">Yıl</string>
+    <string name="stats_all">Tüm zamanlar</string>
+    <string name="stats_empty">Müzik dinlemeye başlayın, istatistikleriniz burada görünür.</string>
+    <string name="stats_none_now">Bu süre boyunca hiçbir şey çalınmadı</string>
+    <string name="stats_under_minute">Bir dakikadan az</string>
+    <string name="stats_hours">%1$s saat</string>
+    <string name="stats_hours_minutes">%1$s saat %2$d dakika</string>
+    <string name="stats_a_day">Günde %1$s</string>
+    <string name="stats_more_week">Önceki haftaya göre %%%1$d daha fazla</string>
+    <string name="stats_less_week">Önceki haftaya göre %%%1$d daha az</string>
+    <string name="stats_more_month">Önceki aya göre %%%1$d daha fazla</string>
+    <string name="stats_less_month">Önceki aya göre %%%1$d daha az</string>
+    <string name="stats_more_year">Önceki yıla göre %%%1$d daha fazla</string>
+    <string name="stats_less_year">Önceki yıla göre %%%1$d daha az</string>
+    <!-- Under a large number -->
+    <plurals name="stats_plays" tools:ignore="ImpliedQuantity">
+        <item quantity="one">dinleme</item>
+        <item quantity="other">dinleme</item>
+    </plurals>
+    <plurals name="stats_songs" tools:ignore="ImpliedQuantity">
+        <item quantity="one">şarkı</item>
+        <item quantity="other">şarkı</item>
+    </plurals>
+    <plurals name="stats_artists" tools:ignore="ImpliedQuantity">
+        <item quantity="one">sanatçı</item>
+        <item quantity="other">sanatçı</item>
+    </plurals>
+    <plurals name="stats_streak" tools:ignore="ImpliedQuantity">
+        <item quantity="one">gün üst üste</item>
+        <item quantity="other">gün üst üste</item>
+    </plurals>
+    <string name="stats_longest">En uzun seri</string>
+    <string name="stats_by_day">Günlere göre</string>
+    <string name="stats_by_month">Aylara göre</string>
+    <string name="stats_by_year">Yıllara göre</string>
+    <string name="stats_by_hour">Saatlere göre</string>
+    <string name="stats_by_weekday">Haftanın günlerine göre</string>
+    <string name="stats_top_songs">En çok dinlenen şarkılar</string>
+    <string name="stats_top_artists">En çok dinlenen sanatçılar</string>
+    <string name="stats_top_albums">En çok dinlenen albümler</string>
+    <string name="stats_show_all">Tümünü göster</string>
+    <string name="stats_show_less">Daha az göster</string>
+    <string name="stats_insights">Öne çıkanlar</string>
+    <string name="stats_note">Bir dinleme, şarkının yarısını veya 4 dakikasını dinlediğinizde sayılır.</string>
+    <string name="ins_song_day">Tekrarlanan</string>
+    <string name="ins_song_day_body">%1$s şarkısı, %3$s tarihinde %2$d kez</string>
+    <string name="ins_song_day_row">%1$s şarkısı, %3$s tarihinde %2$d kez, bunların %4$d tanesi art arda</string>
+    <string name="ins_comeback">Tekrar geri</string>
+    <string name="ins_comeback_body">%1$s, %2$d gün aradan sonra. O zamandan beri %3$d kez çalındı.</string>
+    <string name="ins_found">En çok dinlediğiniz şarkı</string>
+    <string name="ins_found_body">%1$s şarkısını ilk kez %2$s tarihinde çaldınız. O zamandan beri %3$d kez çaldınız.</string>
+    <string name="ins_song_streak">Her gün</string>
+    <string name="ins_song_streak_body">%1$s şarkısı, %2$d gün art arda</string>
+    <string name="ins_love_hate">Karar veremiyor</string>
+    <string name="ins_love_hate_body">%1$s şarkısı: %2$d kez atlandı, %3$d kez çalındı</string>
+    <string name="ins_finish">Sona kadar</string>
+    <string name="ins_finish_body">%1$s sanatçısından başlattığınız şarkıların %%%2$d kadarını sonuna kadar dinliyorsunuz</string>
+    <string name="ins_weekends">Hafta sonları</string>
+    <string name="ins_weekends_body">Hafta içi gününe göre %1$s kat daha fazla müzik</string>
+    <string name="ins_weekdays">Hafta içi</string>
+    <string name="ins_weekdays_body">Hafta sonu gününe göre %1$s kat daha fazla müzik</string>
+    <string name="ins_big_day">En çok dinlenen gün</string>
+    <string name="ins_big_day_body">%1$s, %2$s tarihinde</string>
+    <string name="ins_session">En uzun oturum</string>
+    <string name="ins_session_body">%2$s tarihinde uzun ara vermeden %1$s</string>
+    <string name="ins_late">Geç saatlere kadar</string>
+    <string name="ins_late_body">%1$d gece gece yarısından sonra müzik, bir kez saat %2$s</string>
+    <string name="ins_night">Gece</string>
+    <string name="ins_night_body">%1$s çalmalarınızın %%%2$d kadarı gece gerçekleşiyor</string>
+    <string name="ins_new">Sizin için yeni</string>
+    <string name="ins_new_body">Dinleme sürenizin %%%1$d kadarı daha önce çalmadığınız şarkılara gitti</string>
+    <plurals name="ins_new_artists">
+        <item quantity="one">%1$d yeni sanatçı daha</item>
+        <item quantity="other">%1$d yeni sanatçı daha</item>
+    </plurals>
+    <string name="ins_find">En iyi keşif</string>
+    <string name="ins_find_body">%1$s şarkısı, ilk kez %2$s tarihinde çalındı. O zamandan beri %3$d kez çalındı.</string>
+    <!-- The year recap -->
+    <string name="recap_title">%1$d yılınız</string>
+    <string name="recap_open">%1$d özetiniz</string>
+    <string name="recap_open_detail">Yılın şarkıları, sanatçıları ve albümleri</string>
+    <plurals name="recap_minutes" tools:ignore="ImpliedQuantity">
+        <item quantity="one">dakika müzik</item>
+        <item quantity="other">dakika müzik</item>
+    </plurals>
+    <string name="recap_top_artist">Yılın sanatçısı</string>
+    <string name="recap_top_song">Yılın şarkısı</string>
+    <string name="recap_save">Çalma listesi olarak kaydet</string>
+    <string name="recap_playlist">%1$d yılının en iyi şarkıları</string>
+    <string name="recap_not_yet">Henüz %1$d için yeterli içerik yok.</string>
+</resources>

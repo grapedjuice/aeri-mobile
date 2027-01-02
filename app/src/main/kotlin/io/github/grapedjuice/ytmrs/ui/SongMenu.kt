@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -74,6 +75,9 @@ internal val songMenuItems: List<SongMenuItem> = listOf(
     hideArtistItem,
     selectSongItem,
     SongMenuItem(100) { ui, track, _ -> DownloadMenuItem(ui, track) },
+    SongMenuItem(102, show = { ui, track, _ -> ui.offline.states.value[ui.kept(track).id]?.status == DownloadStatus.Done }) { ui, track, _ ->
+        MenuItem(Icons.FileDown, stringResource(R.string.save_as_file)) { ui.closeSheet(); ui.saveAsFiles(listOf(ui.kept(track).id)) }
+    },
     pinSongItem,
     SongMenuItem(110, MenuPart.Away, show = { ui, track, _ -> track.uploadEntity != null && ui.library.signedIn }) { ui, track, _ ->
         MenuItem(Icons.Trash, stringResource(R.string.delete_upload)) { ui.closeSheet(); ui.deleteUpload(track) }
@@ -134,13 +138,16 @@ private fun LikeRow(ui: Ui, track: Track) {
     }
 }
 
+/** [track] as it is downloaded: a music video kept as its song is under the video's id, and the song is what plays. */
+private fun Ui.kept(track: Track): Track =
+    if (track.id in offline.states.value) track else offline.index.entries.value.firstOrNull { it.song?.id == track.id }?.track ?: track
+
 /** Download, its progress while it runs, or Remove download. */
 @Composable
 private fun DownloadMenuItem(ui: Ui, track: Track) {
     val downloads by ui.offline.states.collectAsState()
     val entries by ui.offline.index.entries.collectAsState()
-    // A music video kept as its song is downloaded under the video's id, and the song is what plays.
-    val kept = if (track.id in downloads) track else entries.firstOrNull { it.song?.id == track.id }?.track ?: track
+    val kept = remember(track, downloads, entries) { ui.kept(track) }
     val dl = downloads[kept.id]
     when {
         dl == null -> MenuItem(Icons.Download, stringResource(R.string.download)) { ui.closeSheet(); ui.download(listOf(kept)) }

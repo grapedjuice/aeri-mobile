@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Sources: audio sources of the user's own. Only a source's name and host are ever shown, never its address. -->
+    <string name="sources">Kaynaklar</string>
+    <string name="sources_none">Kendi ses kaynağınızı ekleyin; şarkı orada bulunduğunda buradan çalar. Aeri kaynak sağlamaz.</string>
+    <string name="sources_row_none">Kendi ses kaynaklarınızdan şarkı çalın</string>
+    <string name="sources_row_off">Hepsi kapalı</string>
+    <!-- Sources a backup brought back without their address. In the first, %1$s is their names. -->
+    <string name="sources_row_waiting">Adres gerekli: %1$s</string>
+    <string name="sources_waiting">Adres gerekli</string>
+    <string name="sources_waiting_note">Yedek bu adresleri çıkarmış, çünkü özel anahtar içerebilirler. Tekrar yazın o kaynak ayarlarıyla geri gelsin.</string>
+    <string name="sources_address_of">%1$s kaynağının adresi</string>
+    <string name="sources_remove_name">%1$s kaynağını kaldır</string>
+    <string name="sources_order">Bu sırayla, YouTube Music\'ten önce sorulur. Değişiklikler sonraki şarkıdan itibaren geçerlidir.</string>
+    <string name="sources_use">İndirilenler ve mobil veri</string>
+    <string name="sources_download">Kaynaklardan indir</string>
+    <string name="sources_download_detail">Şarkıları indirdiğinizde, kaynaklarınızda varsa oradan alınır. Orijinal dosya korunur. Kayıpsız dosyalar on kat veya daha fazla yer kaplayabilir.</string>
+    <string name="sources_mobile">Mobil veride kaynakları kullan</string>
+    <string name="sources_mobile_detail">Kapalıyken, veri sayılan her bağlantıda şarkılar YouTube Music\'ten gelir.</string>
+    <string name="sources_add">Kaynak ekle</string>
+    <string name="sources_address">Kaynak adresi</string>
+    <string name="sources_add_button">Ekle</string>
+    <string name="sources_add_note">Adres bu telefonda, Android Anahtar Deposu\'ndan gelen anahtarla şifrelenerek saklanır.</string>
+    <string name="sources_checking">Kontrol ediliyor…</string>
+    <string name="sources_confirm">Bu kaynak eklensin mi?</string>
+    <string name="sources_confirm_body">%1$s (%2$s) adresine, çaldığınız ve sırada olan şarkıların başlığı ve sanatçısı, indirme açıkken indirilenler de gönderilir; IP adresiniz de görülebilir. Aeri kaynak sağlamaz veya denetlemez. Yalnızca güvendiğiniz ve kullanma hakkınız olan kaynakları ekleyin.</string>
+    <string name="sources_confirm_do">Kaynak ekle</string>
+    <string name="sources_added">%1$s (%2$s) eklendi.</string>
+    <string name="sources_removed">%1$s kaldırıldı.</string>
+    <string name="sources_not_saved">Kaynaklarınız kaydedilemedi. Tekrar deneyin.</string>
+    <string name="sources_bad_address">Bir kaynak için geçerli bir adres değil.</string>
+    <string name="sources_insecure">https:// adresi kullanın. Düz http:// sadece bu telefonda veya ev ağınızda çalışır.</string>
+    <string name="sources_unreachable">O adrese bağlanılamıyor. Kapalı olabilir ya da ağınız veya internet sağlayıcınız engelliyor olabilir.</string>
+    <string name="sources_not_one">Bu adres bir kaynak gibi yanıt vermedi.</string>
+    <string name="sources_no_search">Bu kaynak şarkı arayamıyor, bu yüzden kullanılamaz.</string>
+    <string name="sources_declined">Bu kaynak Aeri isteklerini kabul etmiyor.</string>
+    <string name="sources_already">Bu kaynak zaten listenizde.</string>
+    <string name="sources_needs_network">Bu kaynak ev ağınızda. Kullanabilmek için yerel ağ erişimine izin verin.</string>
+    <string name="sources_allow_network">Yerel ağ erişimine izin ver</string>
+    <string name="sources_allow_network_detail">Android, ev ağındaki bir kaynağı kullanmadan önce bunu ister.</string>
+    <string name="sources_up">Yukarı taşı</string>
+    <string name="sources_down">Aşağı taşı</string>
+    <string name="sources_options">%1$s için seçenekler</string>
+    <string name="sources_allow_downloads">İndirmeye izin ver</string>
+    <string name="sources_allow_downloads_detail">İndirdiğiniz şarkılar, kaynak izin veriyorsa ve Kaynaklardan indir açıksa buradan gelebilir.</string>
+    <!-- The quality of a source that didn't say which one it gives by itself. -->
+    <string name="sources_quality_default">Kaynağın seçimi</string>
+    <string name="sources_test">Test et</string>
+    <string name="sources_test_detail">Bir şarkı ister, bir şarkıyı oynatırken olduğu gibi.</string>
+    <string name="sources_answered">Bu kaynak yanıt verdi.</string>
+    <!-- A song's info while it plays: what its audio is and where it comes from. -->
+    <string name="sound_label">Ses</string>
+    <string name="sound_bits">%1$d-bit</string>
+    <string name="sound_kbps">%1$d kbps</string>
+    <string name="sound_khz">%1$s kHz</string>
+    <string name="sound_from">%1$s kaynağından</string>
+    <string name="sound_stream">YouTube Music akışı</string>
+    <string name="sound_premium">Premium akış</string>
+    <string name="sound_downloaded">İndirildi</string>
+</resources>

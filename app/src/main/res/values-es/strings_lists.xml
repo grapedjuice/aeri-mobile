@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Filters and language › Lists. -->
+    <string name="grp_lists">Listas</string>
+    <string name="play_songs">Reproducir canciones, no videoclips</string>
+    <string name="play_songs_detail">Un videoclip se reproduce como la grabación del álbum cuando existe, sin introducciones ni gags.</string>
+    <string name="hide_videos">Ocultar videoclips</string>
+    <string name="hide_videos_detail">Las listas, la búsqueda y la radio solo tienen canciones. Tu biblioteca y tus propias listas conservan los suyos.</string>
+    <string name="hide_shorts">Ocultar \"Escuchados en Shorts\"</string>
+    <string name="hide_shorts_detail">Quita esa fila de Inicio.</string>
+    <string name="dim_disliked">Atenuar canciones con «No me gusta»</string>
+    <string name="dim_disliked_detail">Muestra las canciones que marcaste con «No me gusta» en colores apagados.</string>
+    <!-- An album or playlist whose every song is left out by those switches. -->
+    <string name="all_left_out">Ajustes › Filtros e idioma deja fuera todas las canciones de aquí.</string>
+</resources>

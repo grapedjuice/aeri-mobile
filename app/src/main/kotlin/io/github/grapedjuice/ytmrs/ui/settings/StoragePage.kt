@@ -110,12 +110,19 @@ private fun StoragePage(model: AppModel) {
             Toggle(stringResource(R.string.download_files), stringResource(R.string.download_files_detail), files.on) { on ->
                 if (on && files.folder == null) pick(ui, folder, null) else model.services.downloadFiles.setOn(on)
             }
-            if (files.on) {
+            // Songs saved by hand go there too, with this off.
+            if (files.folder != null) {
                 Divider()
                 val name = files.folder?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.download_files_folder)
                 Service(
                     name,
-                    stringResource(if (files.failed) R.string.download_files_failed else R.string.download_files_status),
+                    stringResource(
+                        when {
+                            files.failed -> R.string.download_files_failed
+                            files.on -> R.string.download_files_status
+                            else -> R.string.download_files_by_hand
+                        },
+                    ),
                 ) { SheetButton(stringResource(R.string.backup_change_folder), filled = false, enabled = true) { pick(ui, folder, null) } }
             }
         }

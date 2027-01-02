@@ -399,6 +399,7 @@ private fun pairTrouble(e: LinkException, name: String): String = when (e.why) {
     LinkFail.WrongCode -> stringResource(R.string.link_wrong_code)
     LinkFail.Busy -> stringResource(R.string.link_busy, name)
     LinkFail.NotSaved -> stringResource(R.string.link_not_saved)
+    LinkFail.NoNetwork -> stringResource(R.string.link_no_network, name)
     LinkFail.Unpaired, LinkFail.NotProven, LinkFail.Lost -> stringResource(R.string.link_not_paired, name)
 }
 

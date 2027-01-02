@@ -87,6 +87,17 @@ internal suspend fun loadRemoteParts(
     if (there.history !is Load.Ready) launch { val l = history(); into.update { it.copy(history = l) } }
 }
 
+/** Asks for the account's history again. A list that is there stays until the new one is, and when that fails. */
+internal suspend fun reloadHistoryPart(
+    into: MutableStateFlow<RemoteLibrary>,
+    history: suspend () -> Load<List<HistoryShelf>>,
+    stillWanted: () -> Boolean,
+) {
+    into.update { it.copy(history = it.history.retrying()) }
+    val l = history()
+    if (stillWanted()) into.update { if (l is Load.Ready || it.history !is Load.Ready) it.copy(history = l) else it }
+}
+
 /** The waits before each look for songs that were uploaded, in ms. */
 private val ARRIVAL_WAITS = listOf(10_000L, 20_000L, 40_000L, 60_000L)
 
@@ -139,6 +150,7 @@ class LibraryModel(
     private var remoteJob: Job? = null
     private var remoteLoaded = false
     private var podcastsJob: Job? = null
+    private var historyJob: Job? = null
 
     val signedIn: Boolean get() = account.signedIn
 
@@ -240,6 +252,7 @@ class LibraryModel(
     private fun clearRemote() {
         remoteJob?.cancel()
         podcastsJob?.cancel()
+        historyJob?.cancel()
         likedPages = LikedPages()
         remoteLoaded = false
         _remote.value = RemoteLibrary()
@@ -287,8 +300,24 @@ class LibraryModel(
                 playlists = { loadOf { noted(api.savedPlaylists()) } },
                 albums = { loadOf { noted(api.savedAlbums()) } },
                 artists = { loadOf { api.subscribedArtists() } },
-                history = { loadOf { api.history() } },
+                history = {
+                    // One that is being asked for already is waited for, not asked for twice.
+                    val running = historyJob?.takeIf { it.isActive }
+                    if (running == null) loadOf { api.history() } else { running.join(); _remote.value.history }
+                },
             )
+        }
+    }
+
+    /** Asks for the account's history alone again: songs have been played since, here or elsewhere. */
+    fun refreshHistory() {
+        if (!account.signedIn || historyJob?.isActive == true) return
+        // The library's own load has not brought it yet.
+        if (remoteJob?.isActive == true && _remote.value.history is Load.Loading) return
+        val asked = askedAs()
+        historyJob = scope.launch {
+            content.loaded.await()
+            reloadHistoryPart(_remote, { loadOf { api.history() } }) { askedAs() == asked }
         }
     }
 

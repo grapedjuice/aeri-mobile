@@ -142,6 +142,7 @@ private fun startRadioInPlace(player: Player, services: YtmServices, controls: S
     QueueStarts.next()
     services.jam.queueReplaced()
     services.queueSettings.source.value = PlaySource(SourceKind.Radio, item.toTrack().title)
+    services.queueSettings.pickedUp = false
     val origins = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).origin }
     for (i in leftBehindByRadio(origins, player.currentMediaItemIndex).asReversed()) player.removeMediaItem(i)
     controls.radioAfter(item.mediaId)

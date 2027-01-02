@@ -13,7 +13,7 @@ data class LinkAddress(val host: String, val port: Int = PORT) {
     }
 
     /** Whether it is one that only home and office networks give out. */
-    private val home: Boolean get() = within("10.0.0.0", 8) || within("172.16.0.0", 12) || within("192.168.0.0", 16)
+    val home: Boolean get() = within("10.0.0.0", 8) || within("172.16.0.0", 12) || within("192.168.0.0", 16)
 
     companion object {
         /** The desktop's port, unless something else has it (it advertises the one it got). */

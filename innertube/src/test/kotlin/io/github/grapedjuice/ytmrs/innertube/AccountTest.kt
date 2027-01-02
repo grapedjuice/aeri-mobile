@@ -121,6 +121,76 @@ class AccountTest {
     }.build()
 
     @Test
+    fun onlyNonEmptySigningCookiesCountAndDifferentSessionsStaySeparate() {
+        for (line in listOf("SAPISID=", "SID=x", "XSAPISID=x", "__Secure-3PAPISID= ; SAPISID=")) {
+            assertFalse(Session(line).hasSigningCookie())
+            assertNull(Session(line).authorization(origin, 1))
+        }
+        for (name in listOf("SAPISID", "__Secure-1PAPISID", "__Secure-3PAPISID")) {
+            val s = Session("$name=; $name=a")
+            assertTrue(s.hasSigningCookie())
+            assertEquals("a", s.cookieValue(name))
+            assertFalse(s.who == Session("$name=b").who)
+        }
+    }
+
+    @Test
+    fun anEmptySessionIdOrAnAnonymousPageCannotConfirmSignIn() {
+        for (page in listOf("""{"USER_SESSION_ID":""}""", """{"LOGGED_IN":false,"USER_SESSION_ID":"old"}""",
+            """{"LOGGED_IN":true}""", """{"DATASYNC_ID":"111||"}""")) {
+            assertNull(Session.fromPage("SAPISID=k", page))
+        }
+    }
+
+    @Test
+    fun musicCanConfirmTheSessionWhenResultsRedirects() = runBlocking {
+        val hosts = mutableListOf<String>()
+        val api = InnerTube(OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            hosts += request.url.host
+            val response = Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("")
+            if (request.url.host == "www.youtube.com") {
+                response.code(302).header("Location", "https://other.example/").body("".toResponseBody()).build()
+            } else {
+                response.code(200).header("Set-Cookie", "SID=fresh; Domain=.youtube.com; Secure")
+                    .body("""{"LOGGED_IN":true,"DATASYNC_ID":"111||","SESSION_INDEX":"1"}""".toResponseBody()).build()
+            }
+        }.build())
+        val session = api.sessionFromCookie("__Secure-1PAPISID=k; SID=old")
+        assertEquals(listOf("www.youtube.com", "music.youtube.com"), hosts)
+        assertEquals("111", session.user)
+        assertEquals(1, session.sessionIndex)
+        assertEquals("fresh", session.cookieValue("SID"))
+    }
+
+    @Test
+    fun anUnconfirmedSessionWithAnyRedirectIsNotAConfirmedSignOut() = runBlocking {
+        for ((results, music) in listOf(302 to 302, 307 to 200, 200 to 303)) {
+            val hosts = mutableListOf<String>()
+            val api = InnerTube(OkHttpClient.Builder().addInterceptor { chain ->
+                val request = chain.request()
+                hosts += request.url.host
+                val code = if (request.url.host == "www.youtube.com") results else music
+                Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("").code(code)
+                    .apply { if (code != 200) header("Location", "https://other.example/") }
+                    .body("""{"LOGGED_IN":false}""".toResponseBody()).build()
+            }.build())
+            val failure = assertFailsWith<ApiError> { api.sessionFromCookie("SAPISID=maybe") }
+            assertEquals(if (results != 200) results else music, failure.status)
+            assertEquals(listOf("www.youtube.com", "music.youtube.com"), hosts)
+        }
+    }
+
+    @Test
+    fun twoSignedOutPagesStillRejectSignIn() = runBlocking {
+        val cookies = mutableListOf<String?>()
+        val api = InnerTube(answering("""{"LOGGED_IN":false}""", cookies))
+        assertFailsWith<NotSignedIn> { api.sessionFromCookie("SAPISID=maybe") }
+        assertEquals(2, cookies.size)
+        assertNull(api.account)
+    }
+
+    @Test
     fun aCookieThatCantBeSentIsLeftOutWhenSigningIn() = runBlocking {
         val cookies = ArrayList<String?>()
         val api = InnerTube(answering("""x"USER_SESSION_ID":"9","datasyncId":"111||"y""", cookies))

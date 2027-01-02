@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Links from other music services, shared to the app or pasted into Search: what they name is found on YouTube Music. -->
+    <string name="elsewhere_song">Bu şarkıyı YouTube Music\'te bul</string>
+    <string name="elsewhere_album">Bu albümü YouTube Music\'te bul</string>
+    <string name="elsewhere_playlist">Bu çalma listesini içe aktar</string>
+    <string name="elsewhere_looking">YouTube Music\'te aranıyor…</string>
+    <string name="elsewhere_unsure">Kesin eşleşme yok. Arama şunları buldu:</string>
+    <string name="elsewhere_nothing">Bu bağlantıda şarkı bulunamadı</string>
+</resources>

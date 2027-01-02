@@ -260,6 +260,13 @@
     <string name="sign_in">Sign in</string>
     <string name="sign_in_title">Sign in to YouTube Music</string>
     <string name="sign_in_loading">Loading…</string>
+    <string name="sign_in_page_closed">The sign-in page closed unexpectedly. Try again to open a new page.</string>
+    <string name="sign_in_checking">Checking your account…</string>
+    <string name="sign_in_finish">Finish sign-in</string>
+    <string name="sign_in_continue">Complete the Google prompts first. Aeri can check your account when YouTube Music opens here.</string>
+    <string name="sign_in_missing_session">YouTube Music opened, but no sign-in session was available. Check that your profile appears on the page, then try again.</string>
+    <string name="sign_in_redirected">YouTube redirected the account check. Complete any prompts on the page, then try again.</string>
+    <string name="sign_in_retry">Aeri could not confirm your account. Make sure you are signed in to YouTube Music, then try again here.</string>
     <string name="sign_in_with_google">Sign in with Google</string>
     <string name="sign_in_phone_account">Use an account on this phone</string>
     <string name="sign_in_phone_account_detail">Pick it from the list, and its address is filled in on Google\'s page.</string>
@@ -445,6 +452,22 @@
     </plurals>
     <string name="toast_download_removed">Download removed</string>
     <string name="toast_download_canceled">Download canceled</string>
+    <string name="save_as_file">Save as file</string>
+    <string name="save_as_files">Save as files</string>
+    <!-- Save as files, with only songs picked that are still downloading or failed -->
+    <string name="toast_no_files">These songs aren\'t downloaded yet</string>
+    <plurals name="toast_saving_files">
+        <item quantity="one">Saving %d song as a file</item>
+        <item quantity="other">Saving %d songs as files</item>
+    </plurals>
+    <plurals name="toast_files_saved">
+        <item quantity="one">%d song saved as a file</item>
+        <item quantity="other">%d songs saved as files</item>
+    </plurals>
+    <plurals name="toast_files_failed">
+        <item quantity="one">Couldn\'t save %d song in the folder</item>
+        <item quantity="other">Couldn\'t save %d songs in the folder</item>
+    </plurals>
     <string name="cancel_download">Cancel download</string>
     <string name="no_downloads">Songs you download play without a connection.</string>
     <string name="offline_notice">Can\'t reach YouTube Music. Songs on this phone still play.</string>
@@ -560,6 +583,7 @@
     <string name="download_files_detail">Songs you download from now on are also saved in a folder you choose, for other apps to play. That takes up twice the space, and the files stay when you remove a download. AAC works best: Opus files have no title or cover in them, and many music apps don\'t list them. Smart downloads aren\'t saved.</string>
     <string name="download_files_folder">Folder for files</string>
     <string name="download_files_status">New downloads are saved here.</string>
+    <string name="download_files_by_hand">Songs you save as files go here.</string>
     <string name="download_files_failed">The last song couldn\'t be saved here. Check that the folder is still there and there is room.</string>
     <string name="smart_downloads_off_title">Delete the songs too?</string>
     <plurals name="smart_downloads_off_body">

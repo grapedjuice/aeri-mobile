@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing on speakers and TVs, and the sheet that says where the music plays. -->
+<resources>
+    <string name="play_on">Şurada çal</string>
+    <string name="play_on_bluetooth">Kulaklık ve Bluetooth</string>
+    <string name="cast_devices">Hoparlörler ve TV\'ler</string>
+    <string name="cast_looking">Wi-Fi ağınızdaki hoparlörler ve TV\'ler aranıyor.</string>
+    <string name="cast_none">Hoparlör veya TV bulunamadı. Açık olmalı ve bu telefonla aynı Wi-Fi ağında olmalılar.</string>
+    <string name="cast_allow">Yerel ağ erişimine izin ver</string>
+    <string name="cast_allow_detail">Wi-Fi ağınızdaki hoparlörler ve TV\'ler bulunmadan önce Android bunu ister.</string>
+    <string name="cast_connecting">Bağlanıyor</string>
+    <string name="cast_volume">Hoparlör sesi</string>
+    <string name="cast_volume_percent">%%%1$d</string>
+    <string name="cast_no_wifi">Hoparlörde veya TV\'de çalmak için Wi-Fi ağına bağlanın.</string>
+    <string name="cast_in_jam">Birlikte dinle açık, bu yüzden müzik bu telefonda kalıyor. Hoparlörde veya TV\'de çalmak için oturumdan ayrılın.</string>
+    <string name="cast_unreachable">%1$s cihazı yanıt vermedi. Açık olduğunu ve bu telefonla aynı Wi-Fi ağında olduğunu kontrol edin.</string>
+    <string name="cast_not_a_receiver">%1$s cihazı bu telefondan müzik çalamaz.</string>
+    <string name="cast_failed">%1$s cihazına bağlanılamadı.</string>
+    <string name="cast_lost">%1$s cihazının bağlantısı kesildi. Müzik bu telefonda duraklatıldı.</string>
+    <string name="cast_idle">%1$s cihazında bir süre hiçbir şey çalmadığı için müzik tekrar bu telefonda.</string>
+    <string name="cast_no_jam">Birlikte dinle için müzik bu telefonda çalmalı. Önce hoparlörde veya TV\'de çalmayı durdurun.</string>
+</resources>

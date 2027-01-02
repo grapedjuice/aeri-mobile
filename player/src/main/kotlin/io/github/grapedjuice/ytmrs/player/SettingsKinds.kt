@@ -63,7 +63,7 @@ internal object SettingsKinds {
             Kind.Text to "eqGains",
         ),
         "playing" to keys(
-            Kind.Number to "song_cache_mb fade_secs",
+            Kind.Number to "song_cache_mb fade_secs cover_seek_secs",
             Kind.Switch to "skip_parts fade_skips gapless pause_unplugged resume_plugged time_left",
             Kind.Text to "between_songs fade_style",
         ),

@@ -88,4 +88,13 @@ class QueueStoreTest {
         assertEquals("s1150", end.items[end.index].track.id)
         assertEquals("s1199", end.items.last().track.id)
     }
+
+    @Test
+    fun pickedUpSurvivesSaveAndLoad() {
+        val items = listOf(SavedItem(t("s1"), Origin.Context))
+        val saved = QueueJson.decode(QueueJson.encode(SavedQueue(items, index = 0, positionMs = 0, pickedUp = true)))!!
+        assertEquals(true, saved.pickedUp)
+        val plain = QueueJson.decode(QueueJson.encode(SavedQueue(items, index = 0, positionMs = 0)))!!
+        assertEquals(false, plain.pickedUp)
+    }
 }

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Choosing lyrics by hand -->
+    <string name="lyrics_search">Şarkı sözü ara</string>
+    <string name="lyrics_search_title">Başlık</string>
+    <string name="lyrics_search_artist">Sanatçı</string>
+    <string name="lyrics_search_album">Albüm (isteğe bağlı)</string>
+    <string name="lyrics_search_length">Süre, 3:45</string>
+    <string name="lyrics_search_go">Ara</string>
+    <string name="lyrics_searching">Aranıyor…</string>
+    <string name="lyrics_search_none">Şarkı sözü bulunamadı. Başlığı veya sanatçıyı farklı bir yazımla deneyin ya da bir dosya açın.</string>
+    <string name="lyrics_search_failed">Şarkı sözü kaynaklarına ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="lyrics_use">Bu şarkı sözlerini kullan</string>
+    <string name="lyrics_saved">Bu şarkı için şarkı sözleri kaydedildi</string>
+    <string name="lyrics_not_saved">Bu şarkı sözlerini tutmak için yeterli depolama alanı yok</string>
+    <string name="lyrics_open_file">Dosya aç</string>
+    <string name="lyrics_use_sources">Kaynaklara dön</string>
+    <string name="lyrics_back_to_sources">Tekrar şarkı sözü kaynakları kullanılıyor</string>
+    <string name="lyrics_file_unreadable">Dosya açılamadı</string>
+    <string name="lyrics_file_too_large">Bu dosya şarkı sözü için çok büyük (2 MB üzeri)</string>
+    <string name="lyrics_file_not_text">Bu dosya metin değil, bu yüzden şarkı sözü olarak okunamaz</string>
+    <string name="lyrics_file_empty">Bu dosyada şarkı sözü yok</string>
+    <string name="lyrics_no_file_picker">Bu telefonda dosya seçmek için bir uygulama yok</string>
+    <string name="lyrics_offset_reset">Zamanlamayı sıfırla</string>
+    <plurals name="lyrics_lines">
+        <item quantity="one">%1$d satır</item>
+        <item quantity="other">%1$d satır</item>
+    </plurals>
+    <string name="source_netease">NetEase Cloud Music</string>
+    <string name="source_file">Bir dosyadan</string>
+    <string name="lyrics_from_file">Bu telefondaki bir dosyadan şarkı sözleri</string>
+    <!-- Copying and sharing -->
+    <string name="lyrics_copy">Kopyala</string>
+    <string name="lyrics_copy_all">Hepsini kopyala</string>
+    <string name="lyrics_copied">Şarkı sözleri kopyalandı</string>
+    <string name="lyrics_pick">Kopyalamak veya paylaşmak için seçin</string>
+    <string name="lyrics_pick_note">Şarkı sözleri ekranında bir satıra basılı tutarak kopyalayın ya da en fazla beş satırı resim olarak paylaşın.</string>
+    <string name="lyrics_picked">%1$d / %2$d satır</string>
+    <string name="lyrics_pick_full">Bir resim en fazla %1$d satır alır</string>
+    <string name="lyrics_pick_cancel">Satır seçmeyi bitir</string>
+    <string name="lyrics_share_picture">Resim olarak paylaş</string>
+    <string name="lyrics_share_failed">Resim paylaşılamadı</string>
+    <string name="lyrics_sideways">Tam ekran, yan yatık</string>
+    <string name="lyrics_upright">Dik konuma geri dön</string>
+    <!-- The look -->
+    <string name="grp_lyrics_look">Görünüm</string>
+    <string name="lyrics_look">Görünüm</string>
+    <string name="align_right">Sağ</string>
+    <string name="lyrics_weight">Metin kalınlığı</string>
+    <string name="lyrics_weight_medium">Orta</string>
+    <string name="lyrics_weight_bold">Kalın</string>
+    <string name="lyrics_weight_heavy">Çok kalın</string>
+    <string name="lyrics_spacing">Satır aralığı</string>
+    <string name="lyrics_spacing_tight">Sık</string>
+    <string name="lyrics_spacing_normal">Normal</string>
+    <string name="lyrics_spacing_wide">Geniş</string>
+    <string name="lyrics_motion">Hareket</string>
+    <string name="lyrics_motion_glide">Kayma</string>
+    <string name="lyrics_motion_fade">Solma</string>
+    <string name="lyrics_motion_detail">Kayma, harfleri ve satırları şarkı söylenirken hareket ettirir. Solma ise sadece aydınlatır.</string>
+    <string name="lyrics_dim_far">Uzak satırları karart</string>
+    <string name="lyrics_dim_far_detail">Şu anda söylenen satıra daha uzakta olan satırlar daha karanlık olur.</string>
+    <string name="lyrics_hide_controls">Kontrolleri gizle</string>
+    <string name="lyrics_hide_controls_detail">Şarkı çalarken 8 saniye dokunulmadığında kaybolurlar. Bir dokunuşla geri gelirler.</string>
+    <string name="lyrics_np_line">Şimdi oynatılıyor satırı</string>
+    <string name="lyrics_np_line_detail">Şu anda söylenen satır, ilerleme çubuğunun üzerinde. Üzerine dokunduğunuzda şarkı sözleri açılır.</string>
+    <!-- Translation -->
+    <string name="grp_lyrics_translation">Çeviri ve Latin harfleriyle yazım</string>
+    <string name="lyrics_fallback_lang">Yedek dil</string>
+    <string name="lyrics_fallback_detail">%1$s. Şarkı zaten ana dilde ise kullanılır.</string>
+    <string name="lyrics_fallback_none">Hiçbiri</string>
+    <string name="lyrics_leave_langs">Çevirme</string>
+    <string name="lyrics_leave_none">Dil yok</string>
+    <string name="lyrics_leave_note">Kaynak, şarkı sözlerinin hangi dilde olduğunu belirttiğinde, bu dillerdeki şarkı sözleri olduğu gibi kalır. Latin harfli yazım hâlâ çalışır.</string>
+    <string name="lyrics_romanized_only">Yalnızca Latin harfli şarkı sözleri</string>
+    <string name="lyrics_romanized_only_detail">Her satırın altında yerine, satırın yerinde gösterilir. Latin harfli yazımı olmayan bir satır olduğu gibi kalır.</string>
+    <!-- Settings > Lyrics > Lyrics sources -->
+    <string name="grp_lyrics_from">Geldiği yer</string>
+    <string name="lyrics_sources">Şarkı sözü kaynakları</string>
+    <string name="lyrics_sources_detail">Sıraları ve kullanılanlar</string>
+    <string name="grp_lyrics_order">Bu sırada denenir</string>
+    <string name="lyrics_sources_note">Bir kaynağı sürükleyerek taşıyın ya da atlamak için kapatın. Şarkı sözleri seçenekleri tek bir şarkı için farklı bir kaynak seçer.</string>
+    <string name="lyrics_netease_note">NetEase, şarkıyı başlığı, sanatçısı ve süresiyle bulur. Çince şarkılarda güçlüdür ve genellikle Çince çeviri ve Latin harfleriyle yazımı bulunur. Yalnızca kaynaklarından biri açıkken sorgulanır.</string>
+    <string name="lyrics_sources_reset">Varsayılan sıraya sıfırla</string>
+    <string name="lyrics_source_up">Yukarı taşı</string>
+    <string name="lyrics_source_down">Aşağı taşı</string>
+</resources>

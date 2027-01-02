@@ -259,6 +259,7 @@ internal class CarBrowser(
                 return
             }
             services.queueSettings.source.value = found.source
+            services.queueSettings.pickedUp = false
             services.hidden.playing(emptyList(), null)
             services.hidden.picked = picked.id
             QueueStarts.next()
@@ -275,6 +276,7 @@ internal class CarBrowser(
         QueueStarts.next()
         jam.queueReplaced()
         services.queueSettings.source.value = found.source
+        services.queueSettings.pickedUp = false
         services.hidden.playing(found.tracks, found.source)
         val at = if (found.whole) list.indexOfFirst { !services.hidden.skips(it, Origin.Context) }.coerceAtLeast(0) else from
         val first = list[at].id

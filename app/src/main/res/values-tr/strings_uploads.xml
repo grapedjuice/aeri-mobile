@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library › Uploads: songs from this phone to the account. The button, and what a screen reader says for it. -->
+    <string name="upload_short">Yükle</string>
+    <string name="upload_songs">Şarkıları yükle</string>
+    <plurals name="toast_uploading">
+        <item quantity="one">%d şarkı yükleniyor</item>
+        <item quantity="other">%d şarkı yükleniyor</item>
+    </plurals>
+    <string name="upload_metered_title">Mobil veriyle yüklensin mi?</string>
+    <!-- How many songs, and their size together ("12 MB"). -->
+    <plurals name="upload_metered_body">
+        <item quantity="one">Bu %1$d şarkı, %2$s.</item>
+        <item quantity="other">Bu %1$d şarkı, toplamda %2$s.</item>
+    </plurals>
+    <!-- While songs are uploaded: the 2nd of 5. -->
+    <string name="uploading_of">%1$d / %2$d yükleniyor</string>
+    <string name="upload_progress">Yükleme ilerlemesi</string>
+    <string name="upload_cancel_all">Tümünü iptal et</string>
+    <string name="upload_cancel_song">%1$s yüklemesini iptal et</string>
+    <plurals name="uploads_more">
+        <item quantity="one">ve %d tane daha</item>
+        <item quantity="other">ve %d tane daha</item>
+    </plurals>
+    <!-- Songs that couldn't be uploaded, each with one of the reasons under it. -->
+    <string name="uploads_failed">Yüklenmedi</string>
+    <!-- What a screen reader says for Try again. -->
+    <string name="upload_retry_song">%1$s şarkısını tekrar yükle</string>
+    <string name="upload_dismiss_song">%1$s öğesini kapat</string>
+    <string name="upload_error_signed_out">Şarkı yüklemek için oturum açın. Ayarlar’da, Hesap altında bulunur.</string>
+    <string name="upload_error_other_account">Şu anda başka bir hesap oturum açmış</string>
+    <string name="upload_error_already_there">Zaten yüklemelerinizde</string>
+    <string name="upload_error_type">YouTube Music yalnızca MP3, M4A, FLAC, OGG ve WMA dosyalarını kabul eder</string>
+    <string name="upload_error_too_large">300 MB\'den büyük</string>
+    <string name="upload_error_unreadable">Bu dosya okunamadı</string>
+    <string name="upload_error_offline">Bağlantı yok</string>
+    <string name="upload_error_not_allowed">Bu hesap şarkı yükleyemez. Bir marka hesabının kanalları da yükleyemez: Ayarlar’da, Hesap altında kendi kanalınıza geçin.</string>
+    <string name="upload_error_refused">YouTube Music bu dosyayı kabul etmedi</string>
+    <string name="upload_error_time_limit">Android yüklemeyi durdurdu. Uygulamayı açın ve tekrar deneyin.</string>
+    <!-- Uploaded, but not in the list yet. -->
+    <plurals name="uploads_arriving">
+        <item quantity="one">%d şarkı yüklendi. YouTube Music\'in işlemesi birkaç dakika sürebilir, ardından burada görünür.</item>
+        <item quantity="other">%d şarkı yüklendi. YouTube Music\'in işlemesi birkaç dakika sürebilir, ardından burada görünür.</item>
+    </plurals>
+    <string name="upload_dismiss_note">Kapat</string>
+</resources>

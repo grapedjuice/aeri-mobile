@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A song's comments, from Now Playing. -->
+    <string name="comments">Yorumlar</string>
+    <string name="comments_top">En iyi</string>
+    <string name="comments_newest">En yeni</string>
+    <string name="comments_failed">Yorumlar yüklenemedi.</string>
+    <string name="comments_off">YouTube burada yorumlara izin vermiyor</string>
+    <string name="comments_none">Henüz yorum yok</string>
+    <string name="comments_of_video">Şarkının müzik videosundan</string>
+    <string name="comments_read_more">Daha fazla oku</string>
+    <string name="comments_more_replies">Daha fazla yanıt göster</string>
+    <string name="comments_replies">Yanıtlar</string>
+    <string name="comments_reply">Yanıtla</string>
+    <!-- Writing one. -->
+    <string name="comments_add">Bir yorum ekleyin…</string>
+    <string name="comments_add_reply">Bir yanıt ekleyin…</string>
+    <string name="comments_replying_to">%s kullanıcısına yanıt veriliyor</string>
+    <string name="comments_reply_cancel">Yanıtı iptal et</string>
+    <string name="comments_send">Yorum gönder</string>
+    <string name="comments_send_reply">Yanıt gönder</string>
+    <string name="comments_sign_in">Yorum yapmak için oturum açın</string>
+    <string name="comments_cant">Burada yorum yapamazsınız</string>
+    <string name="comments_again">YouTube bunu hesabınızla yükleyemedi. Tekrar deneyin</string>
+    <string name="comments_posted">Yorum gönderildi</string>
+    <string name="comments_reply_posted">Yanıt gönderildi</string>
+    <string name="comments_held">YouTube yorumunuzu aldı ama henüz göstermiyor.</string>
+    <string name="comments_post_failed">Yorumunuz gönderilemedi. Metniniz hâlâ burada.</string>
+    <string name="comments_reply_failed">Yanıtınız gönderilemedi. Metniniz hâlâ burada.</string>
+    <string name="comments_unsure">YouTube yanıt vermedi. Tekrar göndermeden önce gönderilip gönderilmediğini kontrol edin.</string>
+    <string name="comments_like">Beğen</string>
+    <string name="comments_like_failed">Beğeni değiştirilemedi.</string>
+    <string name="comments_sign_in_like">Yorum beğenmek için oturum açın</string>
+    <plurals name="n_replies">
+        <item quantity="one">%s yanıt</item>
+        <item quantity="other">%s yanıt</item>
+    </plurals>
+    <plurals name="comments_likes">
+        <item quantity="one">%s beğeni</item>
+        <item quantity="other">%s beğeni</item>
+    </plurals>
+    <string name="comments_hearted">Kanal tarafından beğenildi</string>
+    <string name="comments_by_channel">Kanal</string>
+</resources>

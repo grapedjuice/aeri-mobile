@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Choosing lyrics by hand -->
+    <string name="lyrics_search">Buscar letra</string>
+    <string name="lyrics_search_title">Título</string>
+    <string name="lyrics_search_artist">Artista</string>
+    <string name="lyrics_search_album">Álbum (opcional)</string>
+    <string name="lyrics_search_length">Duración, 3:45</string>
+    <string name="lyrics_search_go">Buscar</string>
+    <string name="lyrics_searching">Buscando…</string>
+    <string name="lyrics_search_none">No se encontró letra. Prueba con otra ortografía del título o del artista, o abre un archivo.</string>
+    <string name="lyrics_search_failed">No se pudo conectar con las fuentes de letras. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="lyrics_use">Usar esta letra</string>
+    <string name="lyrics_saved">Letra guardada para esta canción</string>
+    <string name="lyrics_not_saved">No hay suficiente espacio para guardar esta letra</string>
+    <string name="lyrics_open_file">Abrir un archivo</string>
+    <string name="lyrics_use_sources">Volver a las fuentes</string>
+    <string name="lyrics_back_to_sources">Volviendo a usar las fuentes de letras</string>
+    <string name="lyrics_file_unreadable">No se pudo abrir ese archivo</string>
+    <string name="lyrics_file_too_large">Ese archivo es demasiado grande para ser letra (más de 2 MB)</string>
+    <string name="lyrics_file_not_text">Ese archivo no es texto, así que no se puede leer como letra</string>
+    <string name="lyrics_file_empty">Ese archivo no contiene letra</string>
+    <string name="lyrics_no_file_picker">Este teléfono no tiene ninguna app para elegir un archivo</string>
+    <string name="lyrics_offset_reset">Restablecer tiempos</string>
+    <plurals name="lyrics_lines">
+        <item quantity="one">%1$d línea</item>
+        <item quantity="many">%1$d líneas</item>
+        <item quantity="other">%1$d líneas</item>
+    </plurals>
+    <string name="source_netease">NetEase Cloud Music</string>
+    <string name="source_file">De un archivo</string>
+    <string name="lyrics_from_file">Letra de un archivo de este teléfono</string>
+
+    <!-- Copying and sharing -->
+    <string name="lyrics_copy">Copiar</string>
+    <string name="lyrics_copy_all">Copiar todo</string>
+    <string name="lyrics_copied">Letra copiada</string>
+    <string name="lyrics_pick">Elegir para copiar o compartir</string>
+    <string name="lyrics_pick_note">Mantén pulsada una línea en la pantalla de letra para copiarla, o para compartir hasta cinco líneas como imagen.</string>
+    <string name="lyrics_picked">%1$d de %2$d líneas</string>
+    <string name="lyrics_pick_full">Una imagen admite hasta %1$d líneas</string>
+    <string name="lyrics_pick_cancel">Dejar de elegir líneas</string>
+    <string name="lyrics_share_picture">Compartir como imagen</string>
+    <string name="lyrics_share_failed">No se pudo compartir la imagen</string>
+
+    <string name="lyrics_sideways">Pantalla completa, en horizontal</string>
+    <string name="lyrics_upright">Volver a vertical</string>
+
+    <!-- The look -->
+    <string name="grp_lyrics_look">Aspecto</string>
+    <string name="lyrics_look">Aspecto</string>
+    <string name="align_right">Derecha</string>
+    <string name="lyrics_weight">Grosor del texto</string>
+    <string name="lyrics_weight_medium">Media</string>
+    <string name="lyrics_weight_bold">Negrita</string>
+    <string name="lyrics_weight_heavy">Extra negrita</string>
+    <string name="lyrics_spacing">Interlineado</string>
+    <string name="lyrics_spacing_tight">Estrecho</string>
+    <string name="lyrics_spacing_normal">Normal</string>
+    <string name="lyrics_spacing_wide">Amplio</string>
+    <string name="lyrics_motion">Movimiento</string>
+    <string name="lyrics_motion_glide">Deslizamiento</string>
+    <string name="lyrics_motion_fade">Fundido</string>
+    <string name="lyrics_motion_detail">El deslizamiento mueve las letras y las líneas mientras se cantan. El fundido solo las ilumina.</string>
+    <string name="lyrics_dim_far">Atenuar líneas lejanas</string>
+    <string name="lyrics_dim_far_detail">Las líneas más alejadas de la que se está cantando son más oscuras.</string>
+    <string name="lyrics_hide_controls">Ocultar los controles</string>
+    <string name="lyrics_hide_controls_detail">Desaparecen a los 8 segundos sin tocar la pantalla mientras suena una canción. Un toque los hace volver.</string>
+
+    <string name="lyrics_np_line">Línea en Reproduciendo</string>
+    <string name="lyrics_np_line_detail">La línea que se está cantando, encima de la barra de progreso. Un toque en ella abre la letra.</string>
+
+    <!-- Translation -->
+    <string name="grp_lyrics_translation">Traducción y romanización</string>
+    <string name="lyrics_fallback_lang">Idioma alternativo</string>
+    <string name="lyrics_fallback_detail">%1$s. Se usa cuando una canción ya está en el idioma principal.</string>
+    <string name="lyrics_fallback_none">Ninguno</string>
+    <string name="lyrics_leave_langs">No traducir</string>
+    <string name="lyrics_leave_none">Ningún idioma</string>
+    <string name="lyrics_leave_note">La letra en estos idiomas se queda tal cual cuando su fuente indica en qué idioma está. La romanización sigue funcionando.</string>
+    <string name="lyrics_romanized_only">Solo letra romanizada</string>
+    <string name="lyrics_romanized_only_detail">En lugar de cada línea, en vez de debajo. Una línea sin romanización se queda tal cual.</string>
+
+    <!-- Settings > Lyrics > Lyrics sources -->
+    <string name="grp_lyrics_from">De dónde vienen</string>
+    <string name="lyrics_sources">Fuentes de letra</string>
+    <string name="lyrics_sources_detail">Su orden y cuáles se usan</string>
+    <string name="grp_lyrics_order">Se prueban en este orden</string>
+    <string name="lyrics_sources_note">Arrastra una fuente para moverla o desactívala para omitirla. Las opciones de letra eligen otra para una sola canción.</string>
+    <string name="lyrics_netease_note">NetEase encuentra la canción por su título, artista y duración. Destaca en canciones chinas y a menudo tiene traducción al chino y romanización. Solo se consulta mientras una de sus fuentes está activada.</string>
+    <string name="lyrics_sources_reset">Volver al orden habitual</string>
+    <string name="lyrics_source_up">Subir</string>
+    <string name="lyrics_source_down">Bajar</string>
+</resources>

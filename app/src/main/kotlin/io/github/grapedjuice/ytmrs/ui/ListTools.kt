@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -263,7 +264,8 @@ internal fun PickMark(on: Boolean) {
 
 /**
  * What to do with the picked songs, in a bar where the mini player and the nav were: stop, how
- * many there are and All of them, then Play next, Queue, Playlist, Download (when [download]) and
+ * many there are and All of them, then Play next, Queue, Playlist, Download (Save as files, once all of
+ * them are downloaded, and in a list of downloads, not [download]) and
  * Remove (when the list has a way, [remove]). [tracks] are the ones picked, [shown] the keys of
  * every row, for All. [here] is false while another page covers this one. Back stops picking.
  */
@@ -299,6 +301,9 @@ internal fun PickBar(
     if (!on && seen == 0f) return
     val n = count[0]
     val any = on && tracks.isNotEmpty()
+    // What Smart downloads fetched can still be made the listener's own: that is Download too.
+    val entries by ui.offline.index.entries.collectAsState()
+    val own = remember(tracks, entries) { tracks.isNotEmpty() && tracks.all { t -> ui.offline.index[t.id].let { it != null && it.size > 0 && !it.auto } } }
     val name = pluralString(R.plurals.songs_count, n, n)
     fun last(act: () -> Unit): () -> Unit = {
         act()
@@ -342,7 +347,11 @@ internal fun PickBar(
                 PickAction(Icons.ListStart, R.string.play_next, R.string.play_next, any, last { ui.queueTracks(tracks, source, name, next = true) })
                 PickAction(Icons.ListPlus, R.string.pick_queue, R.string.add_to_queue, any, last { ui.queueTracks(tracks, source, name, next = false) })
                 PickAction(Icons.PlaylistAdd, R.string.kind_playlist, R.string.add_to_playlist, any) { ui.addToPlaylist(tracks, picks::stop) }
-                if (download) PickAction(Icons.Download, R.string.download, R.string.download, any, last { ui.download(tracks) })
+                if (download && !own) {
+                    PickAction(Icons.Download, R.string.download, R.string.download, any, last { ui.download(tracks) })
+                } else {
+                    PickAction(Icons.FileDown, R.string.save, R.string.save_as_files, any, last { ui.saveAsFiles(tracks.map { it.id }) })
+                }
                 if (remove != null) PickAction(Icons.Trash, R.string.remove, R.string.remove, any, last { remove(tracks) })
             }
         }

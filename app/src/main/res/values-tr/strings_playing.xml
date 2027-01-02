@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Playback: songs kept because they were played -->
+    <string name="grp_played_songs">Çalınan şarkılar</string>
+    <string name="played_songs">Çalınan şarkıları tut</string>
+    <string name="played_songs_detail">Çaldığınız şarkılar telefonda tutulur, böylece tekrar çalınca tekrar indirilmez. İndirilenler yine önce gelir. Şu an tutulan: %1$s</string>
+    <string name="played_songs_space">Çalınan şarkılar için alan</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="size_gb">%1$d GB</string>
+    <!-- Settings > Playback: how one song runs into the next -->
+    <string name="grp_between_songs">Şarkılar arasında</string>
+    <string name="between_songs">Şarkılar arasında geçiş</string>
+    <string name="between_off_detail">Şarkılar yapıldığı gibi çalar.</string>
+    <string name="between_fade">Geçiş</string>
+    <string name="between_fade_detail">Her şarkının sonu kısılır, bir sonrakinin başı yükselir. Sırayla çalınan albümler olduğu gibi devam eder.</string>
+    <string name="between_crossfade">Çapraz geçiş</string>
+    <string name="between_crossfade_detail">Her şarkının sonu bir sonrakinin başıyla harmanlanır. Sırayla çalınan albümler olduğu gibi devam eder. Birlikte dinlerken kapalı kalır.</string>
+    <string name="fade_length">Uzunluk</string>
+    <string name="fade_secs">%1$d sn</string>
+    <string name="fade_style">Tarz</string>
+    <string name="fade_style_detail">Yumuşak tarz başlangıç ve bitişte daha yumuşaktır.</string>
+    <string name="fade_linear">Doğrusal</string>
+    <string name="fade_smooth">Yumuşak</string>
+    <string name="crossfade_skips">Atlarken çapraz geçiş</string>
+    <string name="crossfade_skips_detail">İleri atladığınızda da bir sonraki şarkıya çapraz geçiş yapar. Geri gittiğinizde veya şarkı seçtiğinizde hemen geçer.</string>
+    <string name="gapless">Arasız oynatma</string>
+    <string name="gapless_detail">Ardışık şarkılar arada duraksama olmadan çalar, böylece albümler ve canlı setler bir bütün gibi akar.</string>
+    <!-- Settings > Playback: parts of music videos that are not music -->
+    <string name="grp_music_videos">Müzik videoları</string>
+    <string name="skip_parts">Müzik dışı kısımları atla</string>
+    <string name="skip_parts_detail">Müzik videolarındaki konuşmalar, skeçler ve sponsor araları SponsorBlock topluluğu işaretlediği için atlanır. Albüm şarkılarında böyle kısımlar yoktur.</string>
+    <string name="toast_part_skipped">Müzik olmayan bir kısım atlandı</string>
+    <!-- Settings > Playback: headphones coming and going -->
+    <string name="grp_unplug">Kulaklıklar ve hoparlörler</string>
+    <string name="pause_unplugged">Çıkarılınca duraklat</string>
+    <string name="pause_unplugged_detail">Kulaklık çıkarıldığında veya Bluetooth cihazı gittiğinde müzik sesli çalmaya devam etmek yerine durur.</string>
+    <string name="resume_plugged">Takıldığında devam et</string>
+    <string name="resume_plugged_detail">Böyle durdurulan müzik, kulaklık, hoparlör veya araba yarım saat içinde tekrar bağlandığında tekrar çalar. Siz duraklattığınız müzik duraklatılmış kalır.</string>
+    <!-- Song menu > Repeat a part -->
+    <string name="repeat_part">Bir kısmı tekrarla</string>
+    <string name="repeat_part_note">Kısım başladığında Buradan başlat, bittiğinde Burada bitir\'e dokunun. Durdurana veya başka şarkı çalana kadar tekrar eder.</string>
+    <string name="repeat_part_from">%1$s itibarıyla. Kısım bittiğinde Burada bitir\'e dokunun.</string>
+    <string name="repeat_part_from_to">%1$s ile %2$s arasında tekrarlıyor</string>
+    <string name="repeat_part_start">Buradan başlat</string>
+    <string name="repeat_part_end">Burada bitir</string>
+    <string name="repeat_part_stop">Durdur</string>
+    <!-- A queue with songs the person added was replaced by something else -->
+    <string name="toast_queue_replaced">Sıranız değiştirildi</string>
+</resources>

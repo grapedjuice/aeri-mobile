@@ -68,7 +68,7 @@ Aeri isn't the YouTube Music website in a wrapper. Every page is drawn by the ap
 - **Songs, not music videos:** an official music video plays as its album recording when there is one. For the videos that are left, you can turn on skipping of the parts without music, as marked by SponsorBlock.
 - **Recognize a song:** the button in the search box listens for up to 12 seconds and finds what is playing around you.
 - **Explicit songs:** marked with an E. Hide explicit leaves them out of lists and autoplay, and YouTube's Restricted mode can be turned on as well. You can also hide any song or artist.
-- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days. Smart downloads, off at first, keeps the songs you play most on the phone. Keep a playlist downloaded, and songs added to it later download too. Songs you download can also be saved as files in a folder you choose.
+- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days. Smart downloads, off at first, keeps the songs you play most on the phone. Keep a playlist downloaded, and songs added to it later download too. Songs you download can also be saved as files in a folder you choose, by themselves or with **Save as file** in a song's menu.
 - **Comments:** read a song's comments and replies from Now Playing. Signed in, you can comment, reply and like.
 
 **Lyrics and looks**
@@ -283,7 +283,7 @@ Running the workflow by hand from the Actions tab does a dry run: it builds and 
 - YouTube sometimes asks for a sign-in before it plays a song. Signing in under **Settings** usually gets it playing.
 - The 256 kbps streams, and picking up the queue from your other devices, need YouTube Premium.
 - Lyrics come from other services, so availability depends on the song. Machine translations and romanization can be rough.
-- Downloads stay inside the app. They are removed if you uninstall it. With **Save downloads as files** on, new ones are also saved in a folder you choose, and those files stay.
+- Downloads stay inside the app. They are removed if you uninstall it. With **Save downloads as files** on, new ones are also saved in a folder you choose, and so are those you **Save as file** yourself. Those files stay.
 - No audio goes through the Listen together relay. It only passes along what's playing and where; everyone streams the song themselves. Music on a speaker, TV or computer has to come back to the phone before you start or join a jam.
 - Real glass in the Liquid Glass look needs Android 12 or later. Before that, its bars and sheets are nearly solid.
 - The app's own text is written in English and [can be translated](TRANSLATING.md). On Android 13 or later you can pick its language in **Settings › Filters and language**, once there is a translation; older versions follow the phone's language. The language and country of what YouTube Music shows are set there too.

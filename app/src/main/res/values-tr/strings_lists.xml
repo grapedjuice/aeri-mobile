@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Filters and language › Lists. -->
+    <string name="grp_lists">Listeler</string>
+    <string name="play_songs">Müzik videolarını değil şarkıları çal</string>
+    <string name="play_songs_detail">Müzik videoları, albüm kaydı varsa giriş ve ara parçalar olmadan o kayıt olarak çalınır.</string>
+    <string name="hide_videos">Müzik videolarını gizle</string>
+    <string name="hide_videos_detail">Listeler, arama ve radyoda sadece şarkılar listelenir. Kitaplığınız ve kendi çalma listeleriniz videolarını korur.</string>
+    <string name="hide_shorts">Shorts\'ta duyulanları gizle</string>
+    <string name="hide_shorts_detail">Ana sayfadan o satırı kaldırır.</string>
+    <string name="dim_disliked">Beğenilmeyen şarkıları soluklaştır</string>
+    <string name="dim_disliked_detail">Beğenmediğiniz şarkıları soluk renklerle gösterir.</string>
+    <!-- An album or playlist whose every song is left out by those switches. -->
+    <string name="all_left_out">Ayarlar › Filtreler ve dil buradaki her şarkıyı hariç tutar.</string>
+</resources>
