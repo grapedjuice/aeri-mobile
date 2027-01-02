@@ -59,6 +59,16 @@ fun Sheets(ui: Ui, state: PlayerState, queue: QueueView) {
     BottomSheet(open = ui.sheet == Sheet.Notes, onDismiss = ui::closeSheet) { _ ->
         ui.notes?.let { NotesSheet(ui, it) }
     }
+    BottomSheet(open = ui.sheet == Sheet.CustomColor || ui.over == Sheet.CustomColor, onDismiss = ui::closeSheet) { _ ->
+        io.github.grapedjuice.ytmrs.ui.settings.CustomAccentSheetContent(
+            initialRgb = ui.customColorInitial,
+            onDismiss = ui::closeSheet,
+            onApply = { rgb ->
+                ui.onCustomColor?.invoke(rgb)
+                ui.closeSheet()
+            },
+        )
+    }
     CustomSheets(ui)
 }
 

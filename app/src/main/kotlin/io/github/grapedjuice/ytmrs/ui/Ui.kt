@@ -32,7 +32,7 @@ import kotlin.math.sqrt
 /** A song's cover flying from its row ([from], in the root) into the queue badge. */
 class Fly(val id: Long, val url: String?, val from: Rect)
 
-enum class Sheet { None, Queue, Menu, Sleep, LyricsOptions, Actions, AddTo, Name, Choice, Confirm, Jam, SongInfo, Related, EditPlaylist, Notes, Custom }
+enum class Sheet { None, Queue, Menu, Sleep, LyricsOptions, Actions, AddTo, Name, Choice, Confirm, Jam, SongInfo, Related, EditPlaylist, Notes, Custom, CustomColor }
 
 /** One option of a [ChoiceMenu]. */
 class Choice(val label: String, val detail: String? = null, val on: Boolean = false)
@@ -198,6 +198,17 @@ class Ui(
         private set
     var notes by mutableStateOf<NotesPage?>(null)
         private set
+
+    var customColorInitial by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+    var onCustomColor: ((Int) -> Unit)? by mutableStateOf(null)
+        private set
+
+    fun openCustomColor(initialRgb: Int, onApply: (Int) -> Unit) {
+        customColorInitial = initialRgb
+        onCustomColor = onApply
+        sheet = Sheet.CustomColor
+    }
 
     /** The sheets [openSheet] opened: the last one, and the one before it, which may still be on its way out. */
     internal var customs by mutableStateOf<List<CustomSheet>>(emptyList())
