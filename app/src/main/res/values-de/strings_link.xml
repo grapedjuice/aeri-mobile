@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aeri on the computers this phone is paired with. -->
+<resources>
+    <!-- In the "Play on" sheet: the paired computers, and what each plays. -->
+    <string name="link_computers">Computer</string>
+    <string name="link_connecting">Verbindung wird hergestellt</string>
+    <string name="link_off">Nicht verbunden</string>
+    <!-- A song and who it is by, or who it is by and the computer it plays on. -->
+    <string name="link_song">%1$s · %2$s</string>
+    <string name="link_paused">Pausiert: %1$s</string>
+    <string name="play_here">Hier abspielen</string>
+    <string name="link_leave">Dort weiterspielen lassen</string>
+    <!-- Plays the song that is paused on the phone on the computer. -->
+    <string name="link_send">„%1$s“ dort abspielen</string>
+    <string name="link_volume_label">Lautstärke auf %1$s</string>
+    <!-- After a volume key: the computer, and how loud it is now. -->
+    <string name="link_volume">%1$s: Lautstärke %2$d %%</string>
+
+    <!-- In Now Playing, the mini player and Up next while a computer's player is shown. -->
+    <string name="playing_on">Wiedergabe auf</string>
+    <string name="playing_on_name">Wiedergabe auf %1$s</string>
+    <string name="link_nothing_on">Keine Wiedergabe auf %1$s</string>
+    <string name="link_reconnecting">Verbindung zu %1$s wird wiederhergestellt…</string>
+    <string name="link_coming_up">Danach</string>
+
+    <string name="link_unreachable">%1$s ist nicht erreichbar. Der Computer ist vielleicht aus, in einem anderen Netzwerk oder wird von seiner Firewall blockiert.</string>
+    <!-- After link_unreachable: a VPN is on, and the addresses that were tried. -->
+    <string name="link_vpn">Vielleicht ist das VPN auf diesem Handy im Weg.</string>
+    <string name="link_tried">Versucht: %1$s.</string>
+    <string name="link_unpaired">%1$s kennt dieses Handy nicht mehr. Neu koppeln?</string>
+    <string name="link_not_there">Wiedergabe auf %1$s fehlgeschlagen. Es spielt weiter hier.</string>
+    <string name="link_not_here">Wiedergabe hier fehlgeschlagen. Es spielt weiter auf %1$s.</string>
+    <string name="link_not_played">Das konnte auf %1$s nicht abgespielt werden.</string>
+    <string name="link_in_jam">%1$s ist in einer Hörsession.</string>
+    <string name="link_lost">Verbindung zu %1$s verloren. Zurück zu diesem Handy.</string>
+    <!-- Audio sources that came from a computer: how many, and its name. -->
+    <plurals name="link_sources_added">
+        <item quantity="one">%1$d Quelle von %2$s hinzugefügt. Sie ist an, wird aber nicht für Downloads verwendet.</item>
+        <item quantity="other">%1$d Quellen von %2$s hinzugefügt. Sie sind an, werden aber nicht für Downloads verwendet.</item>
+    </plurals>
+
+    <!-- Settings › Computer: the row and its page. -->
+    <string name="link_page">Computer</string>
+    <!-- What the search in Settings calls the switch "Same settings as (computer)". -->
+    <string name="find_share_settings">Gleiche Einstellungen wie ein Computer</string>
+    <!-- What the search in Settings calls the switch "Share my sources with (computer)". -->
+    <string name="find_share_sources">Meine Quellen mit einem Computer teilen</string>
+    <!-- What the search in Settings calls the switch "Share my listening history with (computer)". -->
+    <string name="find_share_plays">Meinen Hörverlauf mit einem Computer teilen</string>
+    <string name="link_row">Steuere Aeri auf deinem Computer und halte beide synchron</string>
+    <string name="link_page_note">Steuere Aeri auf deinem Computer, wechsle mit der Musik zwischen beiden und halte sie synchron. Beide müssen im selben Netzwerk sein.</string>
+    <string name="link_connected">Verbunden</string>
+    <string name="link_try_again">Erneut versuchen</string>
+    <string name="link_in_sync">Synchron</string>
+    <!-- What is in sync, in one line with commas between: lowercase. -->
+    <string name="link_kind_sound">Equalizer und Normalisierung</string>
+    <string name="link_kind_hidden">ausgeblendete Titel und Interpreten</string>
+    <string name="link_kind_sources">Quellen</string>
+    <string name="link_kind_plays">Hörverlauf</string>
+    <string name="link_kind_settings">Einstellungen für Wiedergabe und Listen</string>
+    <string name="link_sync_now">Jetzt synchronisieren</string>
+    <string name="link_synced">Alles, was mit %1$s synchronisiert wird, wurde abgeglichen</string>
+    <string name="link_syncs_note">Equalizer, Normalisierung sowie ausgeblendete Titel und Interpreten bleiben auf beiden gleich, solange sie verbunden sind: Es zählt die letzte Änderung. Das gilt auch für den Hörverlauf, sobald das Teilen hier und auf dem Computer eingeschaltet ist.</string>
+    <string name="link_share_settings">Gleiche Einstellungen wie %1$s</string>
+    <string name="link_share_settings_detail">Automatische und lückenlose Wiedergabe, Crossfade, Stille überspringen, Explizites ausblenden und Ähnliches: Änderst du etwas auf einem Gerät, ändert es sich auch auf dem anderen. Computer, bei denen das an ist, teilen sie sich über dieses Handy.</string>
+    <string name="link_share_settings_off">Beim Einschalten übernimmt dieses Handy die Einstellungen von %1$s.</string>
+    <string name="link_share_settings_there">Aeri auf %1$s ist dafür zu alt: Aktualisiere es.</string>
+    <string name="link_share_sources">Meine Quellen mit %1$s teilen</string>
+    <string name="link_share_sources_detail">Sendet die Adressen deiner Quellen, samt enthaltener Schlüssel, über die verschlüsselte Verbindung an %1$s.</string>
+    <string name="link_share_sources_off">Das ist aus, bis du es hier und auf %1$s einschaltest, denn wer eine Adresse hat, kann diese Quelle benutzen.</string>
+    <string name="link_share_sources_there">Schalte es auch in Aeri auf %1$s ein.</string>
+    <string name="link_share_plays">Meinen Hörverlauf mit %1$s teilen</string>
+    <string name="link_share_plays_detail">Sendet die Wiedergaben aus deinem Verlauf über die verschlüsselte Verbindung an %1$s und übernimmt die von dort.</string>
+    <string name="link_share_plays_off">Das ist aus, bis du es hier und auf %1$s einschaltest, denn zwei zusammengeführte Verläufe lassen sich kaum wieder trennen.</string>
+    <string name="link_share_plays_there">Schalte es auch in Aeri auf %1$s ein.</string>
+    <string name="link_share_plays_keep_off">„Hörverlauf behalten“ ist aus, deshalb wird hier nichts gemerkt und es kommt nichts dazu.</string>
+    <plurals name="link_share_sources_left_out">
+        <item quantity="one">%1$d Quelle auf diesem Handy selbst wird ausgelassen.</item>
+        <item quantity="other">%1$d Quellen auf diesem Handy selbst werden ausgelassen.</item>
+    </plurals>
+    <string name="link_forget">Entfernen</string>
+    <string name="link_not_forgotten">%1$s konnte nicht dauerhaft entfernt werden und ist beim nächsten Start von Aeri wieder da.</string>
+    <string name="link_forget_ask">%1$s entfernen?</string>
+    <string name="link_forget_body">Dieses Handy verbindet sich erst wieder mit %1$s, wenn du beide neu koppelst. Was synchronisiert wurde, bleibt auf beiden. Um das Handy aus der Liste des Computers zu nehmen, wähle auch dort „Entfernen“.</string>
+
+    <!-- Pairing with a computer. -->
+    <string name="link_pair">Computer koppeln</string>
+    <string name="link_pair_do">Koppeln</string>
+    <string name="link_pairing">Wird gekoppelt</string>
+    <string name="link_allow_detail">Aeri sucht deinen Computer in deinem Netzwerk. Android bittet dich, das zu erlauben.</string>
+    <string name="link_looking">Suche nach Computern</string>
+    <string name="link_none_found">Kein Computer gefunden. Schalte in Aeri auf deinem Computer Einstellungen › Verbindungen › Aeri auf deinem Handy ein. Gastnetzwerke trennen Geräte oft voneinander.</string>
+    <string name="link_no_other_found">Kein weiterer Computer gefunden.</string>
+    <string name="link_address">Oder gib seine Adresse ein</string>
+    <string name="link_address_wrong">Das ist keine Adresse. Sie sieht so aus: 192.168.1.20.</string>
+    <string name="link_pair_with">Mit %1$s koppeln</string>
+    <string name="link_type_code">Gib den Code ein, den %1$s anzeigt. Du bekommst ihn dort mit „Code anzeigen“ unter Einstellungen › Verbindungen.</string>
+    <string name="link_type_code_there">Gib den Code ein, den der Computer anzeigt. Du bekommst ihn dort mit „Code anzeigen“ unter Einstellungen › Verbindungen.</string>
+    <string name="link_code">Code</string>
+    <string name="link_paired">Mit %1$s gekoppelt.</string>
+    <string name="link_wrong_code">Das ist nicht der richtige Code.</string>
+    <string name="link_no_code">%1$s zeigt keinen Code an, oder er ist abgelaufen. Wähle dort „Code anzeigen“.</string>
+    <string name="link_tries">Zu viele Versuche. Hol dir auf %1$s einen neuen Code.</string>
+    <string name="link_busy">%1$s hat gerade zu viele Verbindungen. Versuche es gleich noch einmal.</string>
+    <string name="link_not_saved">Das konnte auf diesem Handy nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="link_not_paired">Koppeln mit %1$s fehlgeschlagen. Versuche es erneut.</string>
+    <string name="link_no_jam">Beim gemeinsamen Hören muss die Musik auf diesem Handy laufen. Verlasse die Hörsession, um auf einem Computer abzuspielen.</string>
+</resources>

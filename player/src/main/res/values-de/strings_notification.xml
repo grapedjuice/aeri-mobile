@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The media notification's buttons, read aloud by a screen reader: what a press does. -->
+    <string name="ctl_like">Gefällt mir</string>
+    <string name="ctl_unlike">Like entfernen</string>
+    <string name="ctl_shuffle_on">Zufallswiedergabe einschalten</string>
+    <string name="ctl_shuffle_off">Zufallswiedergabe ausschalten</string>
+    <string name="ctl_repeat_all">Alles wiederholen</string>
+    <string name="ctl_repeat_one">Titel wiederholen</string>
+    <string name="ctl_repeat_off">Wiederholen ausschalten</string>
+    <string name="ctl_radio">Radio starten</string>
+    <string name="ctl_close">Schließen</string>
+</resources>

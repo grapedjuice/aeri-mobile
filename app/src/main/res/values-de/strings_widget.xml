@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_strip">Player</string>
+    <string name="widget_strip_detail">Der Titel mit Cover, „Abspielen“ und „Weiter“</string>
+    <string name="widget_card">Player, groß</string>
+    <string name="widget_card_detail">Ein größeres Cover, mit „Gefällt mir“, „Zurück“, „Abspielen“ und „Weiter“</string>
+    <string name="widget_nothing">Noch keine Wiedergabe</string>
+    <string name="widget_nothing_detail">Tippe, um Aeri zu öffnen</string>
+    <!-- What the widget picker shows in a song's place. -->
+    <string name="widget_sample_title">Titelname</string>
+    <string name="widget_sample_artist">Interpret</string>
+    <string name="widget_sample_album">Album</string>
+    <!-- The Quick Settings tile, as screen readers say it. -->
+    <string name="tile_playing">Läuft</string>
+    <string name="tile_paused">Pausiert</string>
+</resources>

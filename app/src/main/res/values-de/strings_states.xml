@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pages and lists with nothing in them: what there is none of, a line about it, and what their one button does. -->
+    <string name="find_songs">Titel finden</string>
+    <string name="find_albums">Alben finden</string>
+    <string name="find_artists">Künstler finden</string>
+    <string name="find_podcasts">Podcasts finden</string>
+    <string name="check_again">Erneut prüfen</string>
+    <string name="no_matches">Keine Treffer</string>
+    <string name="page_empty">Hier ist gerade nichts</string>
+    <string name="page_empty_line">Auf dieser Seite gibt es im Moment nichts anzuzeigen.</string>
+    <string name="home_empty">Auf der Startseite ist im Moment nichts.</string>
+    <string name="no_downloads_yet">Noch keine Downloads</string>
+    <string name="no_liked_yet">Noch keine Titel mit „Gefällt mir“</string>
+    <string name="no_albums_yet">Noch keine Alben</string>
+    <string name="no_artists_yet">Noch keine Künstler</string>
+    <string name="no_podcasts_yet">Noch keine Podcasts</string>
+    <string name="no_uploads_yet">Noch keine Uploads</string>
+    <string name="no_history_yet">Noch nichts abgespielt</string>
+    <string name="no_releases_yet">Noch keine Neuerscheinungen</string>
+    <string name="no_stats_yet">Noch keine Statistik</string>
+    <string name="stats_none_line">Für einen längeren Zeitraum gibt es vielleicht etwas zu sehen.</string>
+    <string name="stats_see_all">Gesamte Zeit ansehen</string>
+    <string name="no_recap_yet">Noch kein Rückblick</string>
+    <string name="recap_see_stats">Statistik ansehen</string>
+    <string name="no_songs_yet">Noch keine Titel</string>
+    <string name="no_songs_here">Keine Titel</string>
+    <string name="no_songs_here_line">Diese Liste ist im Moment leer.</string>
+    <string name="all_hidden">Nichts anzuzeigen</string>
+    <string name="change_settings">Einstellungen ändern</string>
+    <string name="artist_empty">Hier ist noch nichts</string>
+    <string name="artist_empty_line">Auf dieser Seite gibt es keine Titel oder Alben.</string>
+    <!-- The Library with no network: what it shows, and when there is nothing of that kind on the phone. -->
+    <string name="offline_downloads">Du bist offline. Das sind deine Downloads.</string>
+    <string name="offline_nothing_title">Hier ist nichts heruntergeladen</string>
+    <string name="offline_nothing_line">Du bist offline. Prüfe deine Verbindung.</string>
+</resources>

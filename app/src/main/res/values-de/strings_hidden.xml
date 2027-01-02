@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hide song and Hide artist, and Settings › Hidden songs and artists. -->
+    <string name="hide_song">Titel ausblenden</string>
+    <string name="unhide_song">Titel wieder einblenden</string>
+    <string name="hide_artist">Interpret ausblenden</string>
+    <string name="unhide_artist">Interpret wieder einblenden</string>
+    <string name="unhide">Einblenden</string>
+    <string name="unhide_name">%1$s wieder einblenden</string>
+    <string name="toast_hidden">%1$s ist ausgeblendet</string>
+    <string name="toast_unhidden">%1$s ist nicht mehr ausgeblendet</string>
+    <string name="set_hidden">Ausgeblendete Titel und Interpreten</string>
+    <string name="set_hidden_detail">Nichts ist ausgeblendet</string>
+    <string name="hidden_artists">Ausgeblendete Interpreten</string>
+    <string name="hidden_artists_none">Keine Interpreten sind ausgeblendet. Zum Ausblenden nutze „Interpret ausblenden“ auf ihrer Seite oder im Menü eines Titels.</string>
+    <string name="hidden_songs">Ausgeblendete Titel</string>
+    <string name="hidden_songs_none">Keine Titel sind ausgeblendet. Zum Ausblenden nutze „Titel ausblenden“ im Menü.</string>
+    <string name="hidden_note">Die Wiedergabe überspringt ausgeblendete Titel, Radio und automatische Wiedergabe lassen sie weg. Titel ausgeblendeter Interpreten fehlen auch in Listen und in der Suche, nicht aber auf deren eigener Seite. Tippst du einen ausgeblendeten Titel an, spielt er trotzdem.</string>
+</resources>

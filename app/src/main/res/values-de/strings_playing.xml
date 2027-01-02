@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Playback: songs kept because they were played -->
+    <string name="grp_played_songs">Abgespielte Titel</string>
+    <string name="played_songs">Abgespielte Titel behalten</string>
+    <string name="played_songs_detail">Titel, die du abspielst, bleiben auf dem Handy, damit sie beim nächsten Mal nicht erneut geladen werden. Downloads haben weiterhin Vorrang. Derzeit gespeichert: %1$s</string>
+    <string name="played_songs_space">Speicherplatz für abgespielte Titel</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="size_gb">%1$d GB</string>
+
+    <!-- Settings > Playback: how one song runs into the next -->
+    <string name="grp_between_songs">Zwischen Titeln</string>
+    <string name="between_songs">Übergang zwischen Titeln</string>
+    <string name="between_off_detail">Titel spielen so, wie sie gemacht wurden.</string>
+    <string name="between_fade">Blende</string>
+    <string name="between_fade_detail">Das Ende jedes Titels wird leiser, der Anfang des nächsten lauter. Der Reihe nach gespielte Alben laufen unverändert durch.</string>
+    <string name="between_crossfade">Crossfade</string>
+    <string name="between_crossfade_detail">Das Ende jedes Titels geht in den Anfang des nächsten über. Der Reihe nach gespielte Alben laufen unverändert durch. Aus, solange du gemeinsam hörst.</string>
+    <string name="fade_length">Länge</string>
+    <string name="fade_secs">%1$d s</string>
+    <string name="fade_style">Art</string>
+    <string name="fade_style_detail">„Sanft“ beginnt und endet weicher.</string>
+    <string name="fade_linear">Linear</string>
+    <string name="fade_smooth">Sanft</string>
+    <string name="crossfade_skips">Beim Überspringen überblenden</string>
+    <string name="crossfade_skips_detail">Blendet auch beim Sprung zum nächsten Titel über. Zurückspringen oder Auswählen eines Titels wechselt sofort.</string>
+    <string name="gapless">Lückenlose Wiedergabe</string>
+    <string name="gapless_detail">Spielt aufeinanderfolgende Titel ohne Pause, für Alben und Live-Aufnahmen, die ineinander übergehen.</string>
+
+    <!-- Settings > Playback: parts of music videos that are not music -->
+    <string name="grp_music_videos">Musikvideos</string>
+    <string name="skip_parts">Passagen ohne Musik überspringen</string>
+    <string name="skip_parts_detail">Überspringt von der SponsorBlock-Community markierte Gespräche, Einlagen und Werbepausen in Musikvideos. Albumaufnahmen enthalten solche Passagen nicht.</string>
+    <string name="toast_part_skipped">Eine Passage ohne Musik wurde übersprungen</string>
+
+    <!-- Settings > Playback: headphones coming and going -->
+    <string name="grp_unplug">Kopfhörer und Lautsprecher</string>
+    <string name="pause_unplugged">Beim Trennen pausieren</string>
+    <string name="pause_unplugged_detail">Die Musik stoppt, wenn du Kopfhörer abziehst oder ein Bluetooth-Gerät weg ist, statt laut weiterzuspielen.</string>
+    <string name="resume_plugged">Beim Verbinden fortsetzen</string>
+    <string name="resume_plugged_detail">So gestoppte Musik spielt weiter, wenn Kopfhörer, Lautsprecher oder das Auto innerhalb einer halben Stunde wieder da sind. Musik, die du pausiert hast, bleibt pausiert.</string>
+
+    <!-- Song menu > Repeat a part -->
+    <string name="repeat_part">Passage wiederholen</string>
+    <string name="repeat_part_note">Tippe auf „Hier beginnen“, wo die Passage anfängt, und auf „Hier enden“, wo sie aufhört. Sie läuft immer wieder, bis du sie stoppst oder ein anderer Titel spielt.</string>
+    <string name="repeat_part_from">Ab %1$s. Tippe auf „Hier enden“, wo die Passage aufhört.</string>
+    <string name="repeat_part_from_to">%1$s bis %2$s wird wiederholt</string>
+    <string name="repeat_part_start">Hier beginnen</string>
+    <string name="repeat_part_end">Hier enden</string>
+    <string name="repeat_part_stop">Stoppen</string>
+
+    <!-- A queue with songs the person added was replaced by something else -->
+    <string name="toast_queue_replaced">Deine Warteschlange wurde ersetzt</string>
+</resources>

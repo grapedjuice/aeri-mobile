@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A song's comments, from Now Playing. -->
+    <string name="comments">Kommentare</string>
+    <string name="comments_top">Top</string>
+    <string name="comments_newest">Neueste</string>
+    <string name="comments_failed">Kommentare konnten nicht geladen werden.</string>
+    <string name="comments_off">YouTube lässt hier keine Kommentare zu</string>
+    <string name="comments_none">Noch keine Kommentare</string>
+    <string name="comments_of_video">Vom Musikvideo des Titels</string>
+    <string name="comments_read_more">Mehr lesen</string>
+    <string name="comments_more_replies">Mehr Antworten anzeigen</string>
+    <string name="comments_replies">Antworten</string>
+    <string name="comments_reply">Antworten</string>
+    <!-- Writing one. -->
+    <string name="comments_add">Kommentar hinzufügen…</string>
+    <string name="comments_add_reply">Antwort hinzufügen…</string>
+    <string name="comments_replying_to">Antwort an %s</string>
+    <string name="comments_reply_cancel">Antwort abbrechen</string>
+    <string name="comments_send">Kommentar senden</string>
+    <string name="comments_send_reply">Antwort senden</string>
+    <string name="comments_sign_in">Zum Kommentieren anmelden</string>
+    <string name="comments_cant">Du kannst hier nicht kommentieren</string>
+    <string name="comments_again">YouTube hat das mit deinem Konto nicht geladen. Erneut versuchen</string>
+    <string name="comments_posted">Kommentar veröffentlicht</string>
+    <string name="comments_reply_posted">Antwort veröffentlicht</string>
+    <string name="comments_held">YouTube hat deinen Kommentar, zeigt ihn aber noch nicht an.</string>
+    <string name="comments_post_failed">Dein Kommentar konnte nicht veröffentlicht werden. Dein Text ist noch da.</string>
+    <string name="comments_reply_failed">Deine Antwort konnte nicht veröffentlicht werden. Dein Text ist noch da.</string>
+    <string name="comments_unsure">YouTube hat nicht geantwortet. Sieh nach, ob der Text schon da ist, bevor du ihn noch einmal sendest.</string>
+    <string name="comments_like">Gefällt mir</string>
+    <string name="comments_like_failed">„Gefällt mir“ konnte nicht geändert werden.</string>
+    <string name="comments_sign_in_like">Melde dich an, um Kommentare mit „Gefällt mir“ zu markieren</string>
+    <plurals name="n_replies">
+        <item quantity="one">%s Antwort</item>
+        <item quantity="other">%s Antworten</item>
+    </plurals>
+    <plurals name="comments_likes">
+        <item quantity="one">%s Like</item>
+        <item quantity="other">%s Likes</item>
+    </plurals>
+    <string name="comments_hearted">Gefällt dem Kanal</string>
+    <string name="comments_by_channel">Der Kanal</string>
+</resources>

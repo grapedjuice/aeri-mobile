@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The big cards at the top of Home. -->
+    <string name="quick_pick">Schnellauswahl</string>
+    <string name="picked_for_you">Für dich ausgewählt</string>
+    <!-- Beside "Quick pick": the part of the day it is. -->
+    <string name="for_morning">Für diesen Morgen</string>
+    <string name="for_afternoon">Für diesen Nachmittag</string>
+    <string name="for_evening">Für diesen Abend</string>
+    <string name="for_night">Für heute Nacht</string>
+    <string name="artists_you_follow">Künstler, denen du folgst</string>
+    <!-- Rows the app makes from the listening history. -->
+    <string name="forgotten_favorites">Vergessene Lieblingstitel</string>
+    <string name="forgotten_favorites_detail">Titel, die du oft gehört hast, aber nicht im letzten Monat.</string>
+    <string name="forgotten_favorites_none">Titel, die du früher oft gehört hast, erscheinen hier, sobald du sie einen Monat lang nicht gespielt hast.</string>
+    <string name="from_your_artists">Mehr von Künstlern, die du hörst</string>
+    <!-- The first three songs of the charts. -->
+    <string name="top_songs_week">Top-Titel der Woche</string>
+    <!-- Pinning to the speed dial. -->
+    <string name="pin_dial">An die Kurzwahl anheften</string>
+    <string name="unpin_dial">Von der Kurzwahl lösen</string>
+    <string name="toast_pinned">%s ist in deiner Kurzwahl</string>
+    <string name="toast_unpinned">%s ist nicht mehr in deiner Kurzwahl</string>
+    <string name="toast_dial_full">Deine Kurzwahl ist voll. Löse zuerst etwas.</string>
+    <!-- What pulling Home down does, as an action for a screen reader. -->
+    <string name="home_refresh">Startseite aktualisieren</string>
+
+    <!-- Hiding and moving Home's sections. -->
+    <string name="home_sections">Bereiche der Startseite</string>
+    <string name="home_sections_detail">Bereiche ausblenden oder ihre Reihenfolge ändern</string>
+    <string name="arrange_home">Startseite anordnen</string>
+    <string name="arrange_hint">Zum Verschieben ziehen. Zum Ausblenden auf das Minus tippen.</string>
+    <!-- The round buttons and the grip, as a screen reader says them: "Hide Speed dial", "Speed dial, 2 of 9". -->
+    <string name="arrange_hide">%s ausblenden</string>
+    <string name="arrange_show">%s einblenden</string>
+    <string name="arrange_place">%1$s, %2$d von %3$d</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <string name="sections_hidden">Ausgeblendet</string>
+    <string name="sections_none">Die Startseite ist noch nicht geladen.</string>
+    <string name="sections_all_hidden">Auf der Startseite ist alles ausgeblendet.</string>
+    <string name="sections_note">Du kannst auch auf der Startseite eine Überschrift gedrückt halten. YouTube Music ändert die Bereiche von Tag zu Tag: Ein ausgeblendeter bleibt ausgeblendet, wenn er wiederkommt.</string>
+    <string name="sections_reset">Startseite zurücksetzen</string>
+    <string name="sections_reset_detail">Zeigt alle Bereiche in der üblichen Reihenfolge. Was du angeheftet hast, bleibt.</string>
+    <string name="toast_sections_reset">Die Startseite ist wieder wie zuvor</string>
+</resources>

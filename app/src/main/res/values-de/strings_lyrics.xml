@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Choosing lyrics by hand -->
+    <string name="lyrics_search">Liedtext suchen</string>
+    <string name="lyrics_search_title">Titel</string>
+    <string name="lyrics_search_artist">Interpret</string>
+    <string name="lyrics_search_album">Album (optional)</string>
+    <string name="lyrics_search_length">Länge, 3:45</string>
+    <string name="lyrics_search_go">Suchen</string>
+    <string name="lyrics_searching">Suche läuft…</string>
+    <string name="lyrics_search_none">Kein Liedtext gefunden. Versuche eine andere Schreibweise von Titel oder Interpret oder öffne eine Datei.</string>
+    <string name="lyrics_search_failed">Die Liedtextquellen sind nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="lyrics_use">Diesen Liedtext verwenden</string>
+    <string name="lyrics_saved">Liedtext für diesen Titel gespeichert</string>
+    <string name="lyrics_not_saved">Nicht genug Speicherplatz für diesen Liedtext</string>
+    <string name="lyrics_open_file">Datei öffnen</string>
+    <string name="lyrics_use_sources">Zurück zu den Quellen</string>
+    <string name="lyrics_back_to_sources">Die Liedtextquellen werden wieder verwendet</string>
+    <string name="lyrics_file_unreadable">Diese Datei konnte nicht geöffnet werden</string>
+    <string name="lyrics_file_too_large">Diese Datei ist zu groß für einen Liedtext (über 2 MB)</string>
+    <string name="lyrics_file_not_text">Diese Datei enthält keinen Text und kann nicht als Liedtext gelesen werden</string>
+    <string name="lyrics_file_empty">In dieser Datei ist kein Liedtext</string>
+    <string name="lyrics_no_file_picker">Auf diesem Handy gibt es keine App zum Auswählen einer Datei</string>
+    <string name="lyrics_offset_reset">Zeitversatz zurücksetzen</string>
+    <plurals name="lyrics_lines">
+        <item quantity="one">%1$d Zeile</item>
+        <item quantity="other">%1$d Zeilen</item>
+    </plurals>
+    <string name="source_netease">NetEase Cloud Music</string>
+    <string name="source_file">Aus einer Datei</string>
+    <string name="lyrics_from_file">Liedtext aus einer Datei auf diesem Handy</string>
+
+    <!-- Copying and sharing -->
+    <string name="lyrics_copy">Kopieren</string>
+    <string name="lyrics_copy_all">Alles kopieren</string>
+    <string name="lyrics_copied">Liedtext kopiert</string>
+    <string name="lyrics_pick">Zum Kopieren oder Teilen auswählen</string>
+    <string name="lyrics_pick_note">Halte auf der Liedtext-Seite eine Zeile gedrückt, um sie zu kopieren oder bis zu fünf Zeilen als Bild zu teilen.</string>
+    <string name="lyrics_picked">%1$d von %2$d Zeilen</string>
+    <string name="lyrics_pick_full">Auf ein Bild passen bis zu %1$d Zeilen</string>
+    <string name="lyrics_pick_cancel">Auswahl von Zeilen beenden</string>
+    <string name="lyrics_share_picture">Als Bild teilen</string>
+    <string name="lyrics_share_failed">Das Bild konnte nicht geteilt werden</string>
+
+    <string name="lyrics_sideways">Vollbild im Querformat</string>
+    <string name="lyrics_upright">Zurück zum Hochformat</string>
+
+    <!-- The look -->
+    <string name="grp_lyrics_look">Aussehen</string>
+    <string name="lyrics_look">Aussehen</string>
+    <string name="align_right">Rechts</string>
+    <string name="lyrics_weight">Schriftstärke</string>
+    <string name="lyrics_weight_medium">Mittel</string>
+    <string name="lyrics_weight_bold">Fett</string>
+    <string name="lyrics_weight_heavy">Extrafett</string>
+    <string name="lyrics_spacing">Zeilenabstand</string>
+    <string name="lyrics_spacing_tight">Eng</string>
+    <string name="lyrics_spacing_normal">Normal</string>
+    <string name="lyrics_spacing_wide">Weit</string>
+    <string name="lyrics_motion">Bewegung</string>
+    <string name="lyrics_motion_glide">Gleiten</string>
+    <string name="lyrics_motion_fade">Aufleuchten</string>
+    <string name="lyrics_motion_detail">„Gleiten“ bewegt Buchstaben und Zeilen, während sie gesungen werden. „Aufleuchten“ hebt sie nur hervor.</string>
+    <string name="lyrics_dim_far">Entfernte Zeilen abdunkeln</string>
+    <string name="lyrics_dim_far_detail">Zeilen, die weiter von der gesungenen entfernt sind, werden dunkler.</string>
+    <string name="lyrics_hide_controls">Bedienelemente ausblenden</string>
+    <string name="lyrics_hide_controls_detail">Sie verschwinden nach 8 Sekunden ohne Berührung, während ein Titel läuft. Ein Tippen holt sie zurück.</string>
+
+    <string name="lyrics_np_line">Zeile in der aktuellen Wiedergabe</string>
+    <string name="lyrics_np_line_detail">Die gerade gesungene Zeile über der Fortschrittsleiste. Ein Tippen darauf öffnet den Liedtext.</string>
+
+    <!-- Translation -->
+    <string name="grp_lyrics_translation">Übersetzung und Umschrift</string>
+    <string name="lyrics_fallback_lang">Ausweichsprache</string>
+    <string name="lyrics_fallback_detail">%1$s. Wird verwendet, wenn ein Titel schon in der Hauptsprache ist.</string>
+    <string name="lyrics_fallback_none">Keine</string>
+    <string name="lyrics_leave_langs">Nicht übersetzen</string>
+    <string name="lyrics_leave_none">Keine Sprachen</string>
+    <string name="lyrics_leave_note">Liedtexte in diesen Sprachen bleiben, wie sie sind, wenn ihre Quelle die Sprache angibt. Die Umschrift funktioniert weiterhin.</string>
+    <string name="lyrics_romanized_only">Nur umgeschriebene Liedtexte</string>
+    <string name="lyrics_romanized_only_detail">Anstelle jeder Zeile statt darunter. Eine Zeile ohne Umschrift bleibt, wie sie ist.</string>
+
+    <!-- Settings > Lyrics > Lyrics sources -->
+    <string name="grp_lyrics_from">Woher sie kommen</string>
+    <string name="lyrics_sources">Liedtextquellen</string>
+    <string name="lyrics_sources_detail">Ihre Reihenfolge und welche verwendet werden</string>
+    <string name="grp_lyrics_order">In dieser Reihenfolge versucht</string>
+    <string name="lyrics_sources_note">Ziehe eine Quelle, um sie zu verschieben, oder schalte sie aus, um sie zu überspringen. In den Liedtext-Optionen wählst du für einen einzelnen Titel eine andere.</string>
+    <string name="lyrics_netease_note">NetEase findet den Titel über Name, Interpret und Länge. Es ist stark bei chinesischen Titeln und hat oft eine chinesische Übersetzung und eine Umschrift. Es wird nur gefragt, solange eine seiner Quellen an ist.</string>
+    <string name="lyrics_sources_reset">Übliche Reihenfolge wiederherstellen</string>
+    <string name="lyrics_source_up">Nach oben</string>
+    <string name="lyrics_source_down">Nach unten</string>
+</resources>

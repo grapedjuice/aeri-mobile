@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first steps: five hints for someone who has just installed the app, each pointing at the real thing. -->
+<resources>
+    <!-- Which hint it is, "2 of 5". -->
+    <string name="step_of">%1$d von %2$d</string>
+    <string name="steps_skip">Überspringen</string>
+    <!-- For screen readers: the next hint, without doing this one. -->
+    <string name="step_next">Weiter</string>
+    <string name="steps_skipped">Du kannst die ersten Schritte in den Einstellungen noch einmal starten</string>
+
+    <string name="step_play">Spiele etwas ab</string>
+    <string name="step_play_words">Tippe hier, und die Musik beginnt.</string>
+    <string name="step_swipe_player">Wische über den Mini-Player</string>
+    <string name="step_swipe_player_words">Nach links zum nächsten Titel, nach rechts zum vorherigen.</string>
+    <string name="step_swipe_song">Wische einen Titel nach rechts</string>
+    <string name="step_swipe_song_words">Er kommt als Nächstes.</string>
+    <string name="step_hold">Halte einen Titel gedrückt</string>
+    <string name="step_hold_words">Im Menü findest du Playlists, Downloads, Teilen und mehr.</string>
+    <string name="step_lyrics">Öffne den Liedtext</string>
+    <string name="step_lyrics_words">Tippe auf den Mini-Player, dann auf „Liedtexte“.</string>
+    <!-- The same hint once Now Playing is open. -->
+    <string name="step_lyrics_words_open">Tippe auf „Liedtexte“, um mitzusingen.</string>
+
+    <!-- Settings › About. -->
+    <string name="steps_again">Erste Schritte</string>
+    <string name="steps_again_detail">Fünf kurze Hinweise: Abspielen, Wischen, Gedrückthalten und Liedtexte</string>
+</resources>

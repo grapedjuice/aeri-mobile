@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The notification while songs are uploaded to the account. -->
+    <string name="uploads_channel">Uploads</string>
+    <plurals name="uploading_songs">
+        <item quantity="one">%d Titel wird hochgeladen</item>
+        <item quantity="other">%d Titel werden hochgeladen</item>
+    </plurals>
+    <!-- Which song is being uploaded: the 2nd of 5. -->
+    <string name="upload_place">%1$d von %2$d</string>
+    <string name="upload_cancel">Abbrechen</string>
+    <!-- The notification when some failed while the app was not in view. -->
+    <plurals name="songs_not_uploaded">
+        <item quantity="one">%d Titel konnte nicht hochgeladen werden</item>
+        <item quantity="other">%d Titel konnten nicht hochgeladen werden</item>
+    </plurals>
+    <string name="songs_not_uploaded_text">Unter Mediathek › Uploads steht, warum</string>
+</resources>

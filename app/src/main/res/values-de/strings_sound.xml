@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Equalizer, and Settings > Speed and effects -->
+    <string name="set_sound">Ton</string>
+    <string name="set_speed_detail">Geschwindigkeit, Transponieren, Hall</string>
+    <string name="reverb">Hall</string>
+    <string name="reverb_detail">Titel klingen, als würden sie in einem Raum oder einer Halle gespielt. Nur du hörst den Hall: In Downloads ist er nicht enthalten.</string>
+    <string name="less_reverb">Weniger Hall</string>
+    <string name="more_reverb">Mehr Hall</string>
+    <string name="less_bass">Weniger Bass</string>
+    <string name="more_bass">Mehr Bass</string>
+    <!-- On that sheet while a computer plays; %1$s is the computer's name -->
+    <string name="computer_effects_detail">Ändert, wie es auf %1$s klingt. Der Klang deines Handys bleibt, wie er ist.</string>
+    <string name="computer_effects_jam">Auf %1$s gilt beim gemeinsamen Hören die normale Einstellung, damit alle dasselbe hören.</string>
+    <string name="room_room">Raum</string>
+    <string name="room_hall">Halle</string>
+    <string name="room_big_hall">Große Halle</string>
+    <string name="percent">%1$d %%</string>
+    <string name="grp_headphones">Kopfhörer</string>
+    <string name="crossfeed">Crossfeed für Kopfhörer</string>
+    <string name="crossfeed_detail">Jedes Ohr hört etwas Bass der anderen Seite, wie bei Lautsprechern vor dir. So sind Titel, die stark auf einer Seite liegen, angenehmer.</string>
+    <string name="crossfeed_light">Leicht</string>
+    <string name="crossfeed_medium">Mittel</string>
+    <string name="crossfeed_strong">Stark</string>
+    <string name="mono_audio">Mono-Audio</string>
+    <string name="mono_audio_detail">Gibt beide Kanäle auf beiden Seiten wieder, etwa für einen einzelnen Ohrhörer oder einseitiges Hören.</string>
+    <string name="balance">Balance</string>
+    <string name="balance_detail">Verschiebt den Klang zum linken oder rechten Ohr. Insgesamt bleibt er gleich laut.</string>
+    <string name="balance_center">Mitte</string>
+    <string name="balance_left">Links %1$d %%</string>
+    <string name="balance_right">Rechts %1$d %%</string>
+    <string name="more_left">Mehr nach links</string>
+    <string name="more_right">Mehr nach rechts</string>
+
+    <!-- Settings > Equalizer > Headphone presets -->
+    <string name="headphone_presets">Kopfhörer-Voreinstellungen</string>
+    <string name="headphone_presets_detail">Stellt die Bänder so ein, dass dein Modell ausgewogen klingt</string>
+    <string name="search_headphones">Kopfhörer suchen</string>
+    <string name="headphones_unreachable">Die Liste konnte nicht geladen werden</string>
+    <string name="headphones_unreachable_line">Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="headphones_count">%1$s Kopfhörer. Suche deinen.</string>
+    <string name="headphones_none">Keine Kopfhörer mit diesem Namen.</string>
+    <string name="connected_now">Jetzt verbunden</string>
+    <string name="measured_by">Gemessen von %1$s</string>
+    <string name="headphones_fetching">Kurve wird geladen…</string>
+    <string name="headphones_no_curve">Die Kurve dafür konnte nicht geladen werden</string>
+    <string name="headphones_set">Equalizer für %1$s eingestellt</string>
+    <string name="headphones_note">Die Kurven stammen von AutoEq, das sie aus veröffentlichten Messungen berechnet. Ein Modell kann mehrfach in der Liste stehen: Jedes Mal ist es eine andere Messung.</string>
+
+    <!-- Settings > Equalizer > Your presets -->
+    <string name="grp_own_presets">Deine Voreinstellungen</string>
+    <string name="save_preset">Als Voreinstellung speichern</string>
+    <string name="save_preset_detail">Speichert die Bänder, wie sie jetzt sind, unter einem Namen</string>
+    <string name="preset_name">Name der Voreinstellung</string>
+    <string name="preset_saved">%1$s gespeichert</string>
+    <string name="rename_preset">Voreinstellung umbenennen</string>
+    <string name="preset_name_taken">Eine andere Voreinstellung heißt schon so</string>
+    <string name="preset_more">Optionen für %1$s</string>
+    <string name="copy_as_text">Als Text kopieren</string>
+    <string name="delete_preset">Löschen</string>
+    <string name="preset_copied">Voreinstellung kopiert</string>
+    <string name="preset_deleted">%1$s gelöscht</string>
+    <string name="paste_preset">Aus der Zwischenablage hinzufügen</string>
+    <string name="paste_preset_detail">Eine als Text kopierte Voreinstellung oder GraphicEQ- und Filterzeilen aus einem anderen Equalizer</string>
+    <string name="paste_preset_none">In dem, was du kopiert hast, ist keine Voreinstellung</string>
+
+    <!-- A song's info: what normalization does to it. %1$s is a number of decibels. -->
+    <string name="turned_up">Um %1$s dB angehoben</string>
+    <string name="turned_down">Um %1$s dB abgesenkt</string>
+    <string name="loudness_level">Schon auf dem richtigen Pegel</string>
+    <string name="loudness_unknown">YouTube gibt keine Lautheit an, deshalb spielt der Titel unverändert</string>
+
+    <!-- Songs remembered with a sound of their own -->
+    <string name="grp_song_sounds">Titel</string>
+    <string name="own_sound">Hat einen eigenen Klang</string>
+    <string name="remember_song">Für diesen Titel merken</string>
+    <string name="remember_song_detail">„%1$s“ behält Geschwindigkeit, Tonhöhe, Hall und Equalizer wie jetzt</string>
+    <string name="remembered_songs">Gemerkte Titel</string>
+    <string name="remembered_songs_detail">Titel mit eigener Geschwindigkeit, eigenem Hall oder Equalizer</string>
+    <string name="remembered_songs_none">Schalte „Für diesen Titel merken“ ein, während einer läuft, bei der Geschwindigkeit oder auf der Equalizer-Seite.</string>
+    <plurals name="songs_remembered">
+        <item quantity="one">%1$d Titel</item>
+        <item quantity="other">%1$d Titel</item>
+    </plurals>
+    <plurals name="song_sounds_forgotten">
+        <item quantity="one">Eigener Klang dieses Titels vergessen</item>
+        <item quantity="other">Klang von %1$d Titeln vergessen</item>
+    </plurals>
+    <string name="forget_song">%1$s vergessen</string>
+    <string name="forget_all">Alle vergessen</string>
+    <string name="forget_all_ask">Alle gemerkten Titel bekommen wieder deinen üblichen Klang.</string>
+    <string name="reverb_amount">Hall %1$d %%</string>
+    <string name="sound_plain">Unverändert</string>
+
+    <!-- One-tap sounds, on the speed sheet -->
+    <string name="slowed_reverb">Slowed + Reverb</string>
+    <string name="sped_up">Sped up</string>
+    <string name="night">Nacht</string>
+    <string name="night_detail">Laute Stellen werden leiser und es gibt weniger Bass, damit du niemanden weckst</string>
+
+    <!-- The equalizer kept for an output: the phone's speaker, wired headphones, a Bluetooth device. %1$s is its name. -->
+    <string name="grp_outputs">Lautsprecher und Kopfhörer</string>
+    <string name="output_speaker">Handylautsprecher</string>
+    <string name="output_wired">Kabelkopfhörer</string>
+    <string name="keep_for_output">Für diese Ausgabe merken</string>
+    <string name="keep_for_output_detail">%1$s: Musik spielt dort immer mit diesem Equalizer</string>
+    <string name="keep_for_output_song">%1$s: alle Titel außer diesem, der einen eigenen Equalizer hat</string>
+    <string name="equalizer_off">Equalizer aus</string>
+    <string name="output_forgotten">Equalizer für %1$s vergessen</string>
+
+    <!-- The sleep timer's sheet: how it ends -->
+    <string name="sleep_finish">Titel zu Ende spielen</string>
+    <string name="sleep_finish_detail">Wenn die Minuten um sind, spielt der Titel noch bis zum Ende</string>
+    <string name="sleep_fade">Ausblenden</string>
+    <string name="sleep_fade_detail">Die Musik wird in den letzten 20 Sekunden leiser</string>
+</resources>

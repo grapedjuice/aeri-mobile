@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Over the songs of a playlist, album or Liked songs: finding, sorting, picking several. -->
+    <string name="find_in_playlist">In dieser Playlist suchen</string>
+    <string name="find_in_album">In diesem Album suchen</string>
+    <string name="find_in_podcast">In diesem Podcast suchen</string>
+    <!-- What was typed there matches none of its songs or episodes. -->
+    <string name="no_match_playlist">Dazu gibt es nichts in dieser Playlist.</string>
+    <string name="no_match_album">Dazu gibt es nichts in diesem Album.</string>
+    <string name="no_match_podcast">Dazu gibt es nichts in diesem Podcast.</string>
+    <string name="sort_added">Hinzugefügt am</string>
+    <string name="sort_album_order">Albumreihenfolge</string>
+    <string name="sort_list_order">Listenreihenfolge</string>
+    <string name="sort_reversed">Umgekehrt</string>
+    <string name="sort_title">Titel</string>
+    <string name="sort_artist">Interpret</string>
+    <string name="sort_album">Album</string>
+    <string name="sort_length">Länge</string>
+    <string name="go_to_playing">Zum laufenden Titel</string>
+    <string name="select_songs">Titel auswählen</string>
+    <string name="select">Auswählen</string>
+    <string name="select_all">Alle</string>
+    <string name="select_none">Keine</string>
+    <string name="pick_queue">Einreihen</string>
+    <string name="stop_selecting">Auswahl beenden</string>
+    <plurals name="n_selected">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+    <plurals name="toast_n_removed">
+        <item quantity="one">%1$d Titel aus %2$s entfernt</item>
+        <item quantity="other">%1$d Titel aus %2$s entfernt</item>
+    </plurals>
+    <plurals name="remove_n_downloads_body">
+        <item quantity="one">%1$d Titel wird von diesem Handy entfernt. Online spielt er weiterhin.</item>
+        <item quantity="other">%1$d Titel werden von diesem Handy entfernt. Online spielen sie weiterhin.</item>
+    </plurals>
+    <plurals name="remove_all_downloads_body">
+        <item quantity="one">Dein einziger heruntergeladener Titel wird von diesem Handy entfernt. Online spielt er weiterhin.</item>
+        <item quantity="other">Alle deine Downloads, %1$d Titel, werden von diesem Handy entfernt. Online spielen sie weiterhin.</item>
+    </plurals>
+
+    <!-- Adding songs to playlists. -->
+    <plurals name="add_n_songs_title">
+        <item quantity="one">%1$d Titel zu Playlist hinzufügen</item>
+        <item quantity="other">%1$d Titel zu Playlist hinzufügen</item>
+    </plurals>
+    <plurals name="add_to_n_playlists">
+        <item quantity="one">Zu %1$d Playlist hinzufügen</item>
+        <item quantity="other">Zu %1$d Playlists hinzufügen</item>
+    </plurals>
+    <string name="pick_playlist">Auch %1$s auswählen</string>
+    <plurals name="toast_n_added">
+        <item quantity="one">%1$d Titel zu %2$s hinzugefügt</item>
+        <item quantity="other">%1$d Titel zu %2$s hinzugefügt</item>
+    </plurals>
+    <plurals name="toast_added_to_playlists">
+        <item quantity="one">Zu %1$d Playlist hinzugefügt</item>
+        <item quantity="other">Zu %1$d Playlists hinzugefügt</item>
+    </plurals>
+    <string name="toast_all_in_playlists">Schon in diesen Playlists</string>
+    <string name="save_queue">Als Playlist speichern</string>
+    <string name="save_queue_title">Warteschlange als Playlist speichern</string>
+</resources>

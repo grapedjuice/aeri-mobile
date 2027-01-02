@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The downloads notification. -->
+    <string name="downloads_channel">Downloads</string>
+    <plurals name="downloading_songs">
+        <item quantity="one">%d Titel wird heruntergeladen</item>
+        <item quantity="other">%d Titel werden heruntergeladen</item>
+    </plurals>
+    <!-- Under "Waiting for Wi-Fi" or "Waiting for network", while nothing downloads. -->
+    <plurals name="songs_to_download">
+        <item quantity="one">%d Titel herunterzuladen</item>
+        <item quantity="other">%d Titel herunterzuladen</item>
+    </plurals>
+    <string name="download_waiting_wifi">Warten auf WLAN</string>
+    <string name="download_waiting_network">Warten auf Netzwerk</string>
+    <string name="download_cancel">Abbrechen</string>
+
+    <!-- The notification once an update is downloaded. -->
+    <string name="updates_channel">App-Updates</string>
+    <string name="update_notice_title">Aeri %1$s ist bereit zur Installation</string>
+    <string name="update_notice_text">Tippe, um die Neuerungen zu sehen und es zu installieren.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Podcasts: a show is a list of episodes. Only there while "Show podcasts" is on. -->
+    <string name="podcasts">Podcasts</string>
+    <string name="episodes">Folgen</string>
+    <string name="kind_podcast">Podcast</string>
+    <string name="kind_episode">Folge</string>
+    <string name="show_podcasts">Podcasts anzeigen</string>
+    <string name="show_podcasts_detail">Auf der Startseite, in der Suche und die gespeicherten Podcasts in deiner Mediathek</string>
+    <string name="no_podcasts">Podcasts, die du speicherst, erscheinen hier.</string>
+    <string name="go_to_podcast">Zum Podcast</string>
+    <string name="remember_podcast">Für diesen Podcast merken</string>
+    <string name="remember_podcast_detail">Alle Folgen von „%1$s“ behalten Geschwindigkeit, Tonhöhe, Hall und Equalizer wie jetzt</string>
+    <plurals name="episodes_count">
+        <item quantity="one">%d Folge</item>
+        <item quantity="other">%d Folgen</item>
+    </plurals>
+</resources>

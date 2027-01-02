@@ -151,11 +151,11 @@ internal fun NavPill(selected: Tab, modifier: Modifier = Modifier, onSelect: (Ta
 /** How the tabs' names fit in the nav: their size, [label], and all the [room] there is where they had to get smaller. */
 internal class NavFit(val label: TextUnit, private val room: Dp?) {
     /**
-     * How wide the nav is when its [longest] name is that wide. 312; wider only when large text makes a name
-     * too long for its third (the selected one and its icon need its width plus 30), and all the room there
-     * is once the names are smaller for it.
+     * How wide the nav is when its [longest] name is that wide. 312; wider only when large text or a longer
+     * word makes a name too long for its third (the pill is its width plus 54), and all the room there is
+     * once the names are smaller for it.
      */
-    fun width(longest: Dp): Dp = room ?: max(312.dp, longest * 3 + 98.dp)
+    fun width(longest: Dp): Dp = room ?: max(312.dp, longest * 3 + 170.dp)
 }
 
 /** The size of the tabs' names here, and what that makes of the nav's width. */

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats">Hörstatistik</string>
+    <string name="stats_detail">Deine Zeit, Top-Titel und Gewohnheiten</string>
+    <string name="stats_week">Woche</string>
+    <string name="stats_month">Monat</string>
+    <string name="stats_year">Jahr</string>
+    <string name="stats_all">Gesamt</string>
+    <string name="stats_empty">Hör etwas Musik, dann erscheint hier deine Statistik.</string>
+    <string name="stats_none_now">In dieser Zeit nichts gespielt</string>
+    <string name="stats_under_minute">Unter einer Minute</string>
+    <string name="stats_hours">%1$s Std.</string>
+    <string name="stats_hours_minutes">%1$s Std. %2$d Min.</string>
+    <string name="stats_a_day">%1$s pro Tag</string>
+    <string name="stats_more_week">%1$d %% mehr als in der Woche davor</string>
+    <string name="stats_less_week">%1$d %% weniger als in der Woche davor</string>
+    <string name="stats_more_month">%1$d %% mehr als im Monat davor</string>
+    <string name="stats_less_month">%1$d %% weniger als im Monat davor</string>
+    <string name="stats_more_year">%1$d %% mehr als im Jahr davor</string>
+    <string name="stats_less_year">%1$d %% weniger als im Jahr davor</string>
+    <!-- Under a large number -->
+    <plurals name="stats_plays">
+        <item quantity="one">Wiedergabe</item>
+        <item quantity="other">Wiedergaben</item>
+    </plurals>
+    <plurals name="stats_songs">
+        <item quantity="one">Titel</item>
+        <item quantity="other">Titel</item>
+    </plurals>
+    <plurals name="stats_artists">
+        <item quantity="one">Interpret</item>
+        <item quantity="other">Interpreten</item>
+    </plurals>
+    <plurals name="stats_streak">
+        <item quantity="one">Tag am Stück</item>
+        <item quantity="other">Tage am Stück</item>
+    </plurals>
+    <string name="stats_longest">Längste Serie</string>
+    <string name="stats_by_day">Nach Tag</string>
+    <string name="stats_by_month">Nach Monat</string>
+    <string name="stats_by_year">Nach Jahr</string>
+    <string name="stats_by_hour">Tageszeit</string>
+    <string name="stats_by_weekday">Wochentag</string>
+    <string name="stats_top_songs">Top-Titel</string>
+    <string name="stats_top_artists">Top-Künstler</string>
+    <string name="stats_top_albums">Top-Alben</string>
+    <string name="stats_show_all">Alle anzeigen</string>
+    <string name="stats_show_less">Weniger anzeigen</string>
+    <string name="stats_insights">Was aufgefallen ist</string>
+    <string name="stats_note">Eine Wiedergabe zählt, sobald du die Hälfte des Titels oder 4 Minuten davon gehört hast.</string>
+
+    <string name="ins_song_day">In Dauerschleife</string>
+    <string name="ins_song_day_body">%1$s, %2$d Mal am %3$s</string>
+    <string name="ins_song_day_row">%1$s, %2$d Mal am %3$s, davon %4$d Mal hintereinander</string>
+    <string name="ins_comeback">Wieder da</string>
+    <string name="ins_comeback_body">%1$s, nach %2$d Tagen Pause. Wiedergaben seitdem: %3$d.</string>
+    <string name="ins_found">Dein Top-Titel</string>
+    <string name="ins_found_body">%1$s hast du zum ersten Mal am %2$s gehört. Wiedergaben seitdem: %3$d.</string>
+    <string name="ins_song_streak">Jeden Tag</string>
+    <string name="ins_song_streak_body">%1$s, %2$d Tage am Stück</string>
+    <string name="ins_love_hate">Unentschlossen</string>
+    <string name="ins_love_hate_body">%1$s: %2$d Mal übersprungen, %3$d Mal gespielt</string>
+    <string name="ins_finish">Bis zum Schluss</string>
+    <string name="ins_finish_body">Du hörst %2$d %% der Titel, die du von %1$s startest, zu Ende</string>
+    <string name="ins_weekends">Wochenenden</string>
+    <string name="ins_weekends_body">%1$s-mal so viel Musik wie an einem Werktag</string>
+    <string name="ins_weekdays">Werktage</string>
+    <string name="ins_weekdays_body">%1$s-mal so viel Musik wie an einem Tag am Wochenende</string>
+    <string name="ins_big_day">Stärkster Tag</string>
+    <string name="ins_big_day_body">%1$s am %2$s</string>
+    <string name="ins_session">Längste Sitzung</string>
+    <string name="ins_session_body">%1$s ohne lange Pause am %2$s</string>
+    <string name="ins_late">Lange wach</string>
+    <string name="ins_late_body">Musik nach Mitternacht in %1$d Nächten, einmal um %2$s</string>
+    <string name="ins_night">Nach Einbruch der Dunkelheit</string>
+    <string name="ins_night_body">%2$d %% deiner Wiedergaben von %1$s sind nachts</string>
+    <string name="ins_new">Neu für dich</string>
+    <string name="ins_new_body">%1$d %% deiner Zeit gingen an Titel, die du noch nie gespielt hattest</string>
+    <plurals name="ins_new_artists">
+        <item quantity="one">Auch %1$d neuer Interpret</item>
+        <item quantity="other">Auch %1$d neue Interpreten</item>
+    </plurals>
+    <string name="ins_find">Beste Entdeckung</string>
+    <string name="ins_find_body">%1$s, zum ersten Mal gehört am %2$s. Wiedergaben seitdem: %3$d.</string>
+
+    <!-- The year recap -->
+    <string name="recap_title">Dein %1$d</string>
+    <string name="recap_open">Dein Rückblick %1$d</string>
+    <string name="recap_open_detail">Das Jahr in Titeln, Künstlern und Alben</string>
+    <plurals name="recap_minutes">
+        <item quantity="one">Minute Musik</item>
+        <item quantity="other">Minuten Musik</item>
+    </plurals>
+    <string name="recap_top_artist">Interpret des Jahres</string>
+    <string name="recap_top_song">Titel des Jahres</string>
+    <string name="recap_save">Als Playlist speichern</string>
+    <string name="recap_playlist">Deine Top-Titel %1$d</string>
+    <string name="recap_not_yet">Für einen Rückblick auf %1$d gibt es hier noch nicht genug.</string>
+</resources>

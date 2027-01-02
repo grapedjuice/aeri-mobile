@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing on speakers and TVs, and the sheet that says where the music plays. -->
+<resources>
+    <string name="play_on">Wiedergabe auf</string>
+    <string name="play_on_bluetooth">Kopfhörer und Bluetooth</string>
+    <string name="cast_devices">Lautsprecher und Fernseher</string>
+    <string name="cast_looking">Suche nach Lautsprechern und Fernsehern in deinem WLAN.</string>
+    <string name="cast_none">Keine Lautsprecher oder Fernseher gefunden. Sie müssen eingeschaltet und im selben WLAN wie dieses Handy sein.</string>
+    <string name="cast_allow">Zugriff auf das lokale Netzwerk erlauben</string>
+    <string name="cast_allow_detail">Android fragt danach, bevor Lautsprecher und Fernseher in deinem WLAN gefunden werden können.</string>
+    <string name="cast_connecting">Verbindung wird hergestellt</string>
+    <string name="cast_volume">Lautstärke des Lautsprechers</string>
+    <string name="cast_volume_percent">%1$d %%</string>
+    <string name="cast_no_wifi">Verbinde dich mit einem WLAN, um auf einem Lautsprecher oder Fernseher abzuspielen.</string>
+    <string name="cast_in_jam">Du bist in einer Hörsession, deshalb bleibt die Musik auf diesem Handy. Verlasse sie, um auf einem Lautsprecher oder Fernseher abzuspielen.</string>
+    <string name="cast_unreachable">%1$s hat nicht geantwortet. Prüfe, ob das Gerät eingeschaltet und im selben WLAN wie dieses Handy ist.</string>
+    <string name="cast_not_a_receiver">%1$s kann keine Musik von diesem Handy abspielen.</string>
+    <string name="cast_failed">Verbindung zu %1$s fehlgeschlagen.</string>
+    <string name="cast_lost">%1$s hat die Verbindung getrennt. Die Musik ist auf diesem Handy pausiert.</string>
+    <string name="cast_idle">Auf %1$s lief eine Weile nichts, deshalb ist die Musik wieder auf diesem Handy.</string>
+    <string name="cast_no_jam">Beim gemeinsamen Hören muss die Musik auf diesem Handy laufen. Beende zuerst die Wiedergabe auf dem Lautsprecher oder Fernseher.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Links from other music services, shared to the app or pasted into Search: what they name is found on YouTube Music. -->
+    <string name="elsewhere_song">Diesen Titel auf YouTube Music suchen</string>
+    <string name="elsewhere_album">Dieses Album auf YouTube Music suchen</string>
+    <string name="elsewhere_playlist">Diese Playlist importieren</string>
+    <string name="elsewhere_looking">Suche auf YouTube Music…</string>
+    <string name="elsewhere_unsure">Kein sicherer Treffer. Das findet eine Suche.</string>
+    <string name="elsewhere_nothing">Hinter diesem Link wurde kein Titel gefunden</string>
+</resources>

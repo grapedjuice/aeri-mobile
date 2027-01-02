@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Updates (more of its text is in strings.xml). -->
+    <string name="update_wifi_only">Nur im WLAN herunterladen</string>
+    <string name="update_wifi_only_detail">Automatische Downloads warten auf WLAN. „Jetzt aktualisieren“ nutzt jede Verbindung.</string>
+    <string name="update_channel">Updatekanal</string>
+    <string name="update_channel_detail">Nightly bekommt jeden neuen Alpha-Build. „Stabil“ gibt es noch nicht.</string>
+    <string name="update_channel_stable">Stabil</string>
+    <string name="update_channel_nightly">Nightly</string>
+    <!-- A newer version as a row's title, with one of the lines below under it. -->
+    <string name="update_name">Aeri %1$s</string>
+    <string name="update_out">Eine neue Version ist da.</string>
+    <string name="update_to_download">Eine neue Version ist da (%1$s).</string>
+    <!-- How much is here, of how much. -->
+    <string name="update_downloading">Wird heruntergeladen, %1$s von %2$s</string>
+    <string name="update_downloading_unknown">Wird heruntergeladen, bisher %1$s</string>
+    <string name="update_progress">Download des Updates</string>
+    <string name="update_ready">Bereit zur Installation. Die App wird dabei geschlossen.</string>
+    <string name="update_ready_named">Version %1$s ist bereit zur Installation.</string>
+    <string name="update_installing">Wird installiert…</string>
+    <string name="update_confirm">Bestätige im Fenster von Android, um fortzufahren.</string>
+    <string name="update_now">Jetzt aktualisieren</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_install_title">Jetzt installieren?</string>
+    <string name="update_install_body">Die Musik stoppt und die App wird geschlossen, während das Update installiert wird.</string>
+    <string name="whats_new">Neuerungen</string>
+    <string name="whats_new_in">Neuerungen in %1$s</string>
+    <string name="skip_version">Diese Version überspringen</string>
+    <string name="toast_version_skipped">Version %1$s wird übersprungen</string>
+
+    <!-- Why an update did not go through. -->
+    <string name="update_problem_offline">Der Download wurde unterbrochen. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="update_problem_download">Der Download wurde nicht fertig. Versuche es erneut.</string>
+    <string name="update_problem_gone">Diese Version gibt es nicht mehr auf GitHub.</string>
+    <string name="update_problem_elsewhere">Der Download führte von GitHub weg und wurde deshalb gestoppt.</string>
+    <string name="update_problem_space">Für dieses Update ist nicht genug Speicherplatz frei.</string>
+    <string name="update_problem_no_checksum">Diese Version hat keine Prüfsumme. Die App kann sie nicht prüfen und installiert sie deshalb nicht.</string>
+    <string name="update_problem_checksum">Der Download passt nicht zur Prüfsumme der Version und wird deshalb nicht installiert. Versuche es erneut.</string>
+    <string name="update_problem_damaged">Android kann das Paket dieses Updates nicht lesen.</string>
+    <string name="update_problem_other_app">Dieses Update gehört zu einer anderen App und wird deshalb nicht installiert.</string>
+    <string name="update_problem_other_key">Dieses Update ist mit einem anderen Schlüssel signiert. Android kann es deshalb nicht über diese App installieren.</string>
+    <string name="update_problem_not_newer">Dieses Update ist nicht neuer als deine Version.</string>
+    <string name="update_problem_incompatible">Dieses Update läuft nicht auf diesem Handy.</string>
+    <string name="update_problem_blocked">Dieses Handy erlaubt die Installation des Updates nicht.</string>
+    <string name="update_problem_install">Android konnte das Update nicht installieren. Versuche es erneut.</string>
+</resources>

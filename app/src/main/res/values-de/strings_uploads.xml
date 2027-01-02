@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library › Uploads: songs from this phone to the account. The button, and what a screen reader says for it. -->
+    <string name="upload_short">Hochladen</string>
+    <string name="upload_songs">Titel hochladen</string>
+    <plurals name="toast_uploading">
+        <item quantity="one">%d Titel wird hochgeladen</item>
+        <item quantity="other">%d Titel werden hochgeladen</item>
+    </plurals>
+    <string name="upload_metered_title">Mit mobilen Daten hochladen?</string>
+    <!-- How many songs, and their size together ("12 MB"). -->
+    <plurals name="upload_metered_body">
+        <item quantity="one">Das ist %1$d Titel, %2$s.</item>
+        <item quantity="other">Das sind %1$d Titel, zusammen %2$s.</item>
+    </plurals>
+
+    <!-- While songs are uploaded: the 2nd of 5. -->
+    <string name="uploading_of">Upload %1$d von %2$d</string>
+    <string name="upload_progress">Fortschritt des Uploads</string>
+    <string name="upload_cancel_all">Alle abbrechen</string>
+    <string name="upload_cancel_song">Hochladen von %1$s abbrechen</string>
+    <plurals name="uploads_more">
+        <item quantity="one">und %d weiterer</item>
+        <item quantity="other">und %d weitere</item>
+    </plurals>
+
+    <!-- Songs that couldn't be uploaded, each with one of the reasons under it. -->
+    <string name="uploads_failed">Nicht hochgeladen</string>
+    <!-- What a screen reader says for Try again. -->
+    <string name="upload_retry_song">%1$s erneut hochladen</string>
+    <string name="upload_dismiss_song">%1$s ausblenden</string>
+    <string name="upload_error_signed_out">Melde dich an, um Titel hochzuladen. Das geht in den Einstellungen unter „Konto“.</string>
+    <string name="upload_error_other_account">Jetzt ist ein anderes Konto angemeldet</string>
+    <string name="upload_error_already_there">Schon in deinen Uploads</string>
+    <string name="upload_error_type">YouTube Music akzeptiert nur MP3, M4A, FLAC, OGG und WMA</string>
+    <string name="upload_error_too_large">Größer als 300 MB</string>
+    <string name="upload_error_unreadable">Diese Datei konnte nicht gelesen werden</string>
+    <string name="upload_error_offline">Keine Verbindung</string>
+    <string name="upload_error_not_allowed">Dieses Konto kann keine Titel hochladen. Auch Kanäle eines Brand-Kontos können das nicht: Wechsle in den Einstellungen unter „Konto“ zu deinem eigenen Kanal.</string>
+    <string name="upload_error_refused">YouTube Music hat diese Datei nicht angenommen</string>
+    <string name="upload_error_time_limit">Android hat den Upload gestoppt. Öffne die App und versuche es erneut.</string>
+
+    <!-- Uploaded, but not in the list yet. -->
+    <plurals name="uploads_arriving">
+        <item quantity="one">%d Titel hochgeladen. YouTube Music braucht vielleicht ein paar Minuten, um ihn zu verarbeiten, dann erscheint er hier.</item>
+        <item quantity="other">%d Titel hochgeladen. YouTube Music braucht vielleicht ein paar Minuten, um sie zu verarbeiten, dann erscheinen sie hier.</item>
+    </plurals>
+    <string name="upload_dismiss_note">Ausblenden</string>
+</resources>

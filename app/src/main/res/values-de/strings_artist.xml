@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="artist_latest">Neueste Veröffentlichung</string>
+    <string name="artist_and_you">Du und dieser Interpret</string>
+    <plurals name="artist_plays">
+        <item quantity="one">Wiedergabe</item>
+        <item quantity="other">Wiedergaben</item>
+    </plurals>
+    <string name="artist_listened">gehört</string>
+    <string name="artist_first_play">erste Wiedergabe</string>
+    <plurals name="artist_most_played">
+        <item quantity="one">Am häufigsten gespielt, %1$s Mal</item>
+        <item quantity="other">Am häufigsten gespielt, %1$s Mal</item>
+    </plurals>
+</resources>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Backup -->
+    <string name="grp_backup">Sicherung</string>
+    <string name="set_backup_detail">Speichern, wiederherstellen oder jede Woche sichern</string>
+    <string name="backup_save">Sicherung speichern</string>
+    <string name="backup_save_detail">Eine Datei mit deinen Einstellungen, Playlists, „Gefällt mir“-Titeln, dem Verlauf und den Quellen</string>
+    <string name="backup_restore">Sicherung wiederherstellen</string>
+    <string name="backup_restore_detail">Du siehst, was in der Datei ist, bevor sich etwas ändert</string>
+    <string name="backup_undo">Letzte Wiederherstellung rückgängig machen</string>
+    <string name="backup_undo_detail">Zurück zum Stand dieses Handys vom %1$s. Was du seitdem geändert hast, geht verloren.</string>
+    <string name="backup_undo_title">Wiederherstellung rückgängig machen?</string>
+    <string name="backup_undo_body">Einstellungen, Playlists, „Gefällt mir“-Titel und Verlauf werden wieder wie am %1$s. Was du seitdem geändert oder gehört hast, geht verloren. Die App startet neu.</string>
+    <string name="backup_auto">Automatische Sicherung</string>
+    <string name="backup_auto_detail">Einmal pro Woche in einen Ordner deiner Wahl. Die letzten fünf bleiben erhalten. Anmeldungen sind nie enthalten.</string>
+    <string name="backup_folder">Sicherungsordner</string>
+    <string name="backup_change_folder">Ordner ändern</string>
+    <string name="backup_now">Jetzt sichern</string>
+    <string name="backup_last">Letzte Sicherung: %1$s</string>
+    <string name="backup_none_yet">Noch keine Sicherung</string>
+    <string name="backup_auto_failed">Die letzte Sicherung hat nicht geklappt. %1$s</string>
+
+    <!-- The sheet before a backup is saved -->
+    <string name="backup_what">Sie enthält deine Einstellungen, Equalizer-Voreinstellungen, die auf diesem Handy gespeicherten Playlists und „Gefällt mir“-Titel, ausgeblendete Titel und Interpreten, den Hörverlauf und deine Quellen. Downloads und deine YouTube-Music-Mediathek sind nicht dabei.</string>
+    <string name="backup_sign_ins">Anmeldungen und private Adressen einschließen</string>
+    <string name="backup_sign_ins_detail">Deine Anmeldungen bei Google, Last.fm und ListenBrainz und die vollständigen Adressen deiner Quellen</string>
+    <string name="backup_sign_ins_warning">Wer diese Datei bekommt, kann deine Konten benutzen. Sie ist nicht geschützt, bewahre sie also dort auf, wo nur du sie öffnen kannst.</string>
+    <string name="backup_choose_place">Speicherort wählen</string>
+
+    <!-- The sheet before a backup is restored -->
+    <string name="restore_title">Diese Sicherung wiederherstellen?</string>
+    <string name="restore_made">Erstellt am %1$s mit Aeri %2$s</string>
+    <string name="restore_body">Deine Einstellungen, „Gefällt mir“-Titel und Playlists auf diesem Handy werden durch die aus der Sicherung ersetzt. Der Hörverlauf wird zusammengeführt. Die App startet neu, und du kannst das eine Woche lang rückgängig machen.</string>
+    <string name="restore_signs_in">Sie enthält Anmeldungen: Dieses Handy verwendet dann die Konten daraus.</string>
+    <string name="restore_adds_sources">Sie fügt Audioquellen hinzu, von denen Titel dann spielen können: %1$s.</string>
+    <string name="restore_sources">Diese Quellen brauchen ihre Adresse noch einmal, weil sie in der Sicherung fehlt: %1$s. Du kannst sie unter Einstellungen › Quellen eingeben.</string>
+    <string name="restore_do">Wiederherstellen</string>
+    <plurals name="backup_liked">
+        <item quantity="one">%1$s „Gefällt mir“-Titel</item>
+        <item quantity="other">%1$s „Gefällt mir“-Titel</item>
+    </plurals>
+    <plurals name="backup_playlists">
+        <item quantity="one">%1$s Playlist</item>
+        <item quantity="other">%1$s Playlists</item>
+    </plurals>
+
+    <!-- How it went -->
+    <string name="toast_backup_saved">Sicherung gespeichert</string>
+    <string name="toast_restored">Sicherung wiederhergestellt</string>
+    <string name="toast_restored_no_sign_ins">Sicherung wiederhergestellt, aber ohne die Anmeldungen. Melde dich in den Einstellungen wieder an.</string>
+    <string name="toast_restore_undone">Die Wiederherstellung ist rückgängig gemacht</string>
+    <string name="toast_restore_not_undone">Die Wiederherstellung lässt sich gerade nicht rückgängig machen, deshalb wurde nichts geändert. Schaffe etwas Platz und versuche es erneut.</string>
+    <string name="toast_restore_half_back">Noch ist nicht alles wieder wie zuvor. Schaffe etwas Platz und mache die Wiederherstellung noch einmal rückgängig.</string>
+    <string name="toast_restore_failed">Die Sicherung konnte nicht wiederhergestellt werden. Alles ist wie zuvor.</string>
+    <string name="backup_not_one">Diese Datei ist keine Sicherung von Aeri.</string>
+    <string name="backup_newer">Diese Sicherung stammt aus einer neueren Version von Aeri. Aktualisiere die App und versuche es erneut.</string>
+    <string name="backup_damaged">Diese Sicherung ist beschädigt, deshalb wurde nichts geändert.</string>
+    <string name="backup_too_big">Diese Datei ist zu groß für eine Sicherung.</string>
+    <string name="backup_unreachable">Die Datei oder der Ordner ist nicht erreichbar. Prüfe, ob es sie noch gibt und genug Platz frei ist.</string>
+    <string name="backup_no_sign_ins">Deine Anmeldungen konnten gerade nicht gelesen werden. Versuche es erneut oder lass sie weg.</string>
+    <string name="backup_no_picker">Auf diesem Handy gibt es keine App zum Auswählen von Dateien.</string>
+</resources>

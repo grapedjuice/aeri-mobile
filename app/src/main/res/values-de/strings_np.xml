@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The seek bar: what a tap on the time at its right does -->
+    <string name="show_time_left">Restzeit anzeigen</string>
+    <string name="show_length">Länge anzeigen</string>
+
+    <!-- Next and Previous held down: how far it has gone, and what holding does -->
+    <string name="jump_ahead">+%1$d s</string>
+    <string name="jump_back">-%1$d s</string>
+    <string name="go_ahead_secs">%1$d Sekunden vor</string>
+    <string name="go_back_secs">%1$d Sekunden zurück</string>
+
+    <!-- Up next -->
+    <string name="queue_time_left">noch %1$s</string>
+    <string name="queue_played">Gespielt</string>
+
+    <!-- The sound of the song that plays, from the label under the seek bar -->
+    <string name="sound_details">Klangdetails</string>
+    <string name="sound_format">Format</string>
+    <string name="sound_quality">Qualität</string>
+    <string name="sound_origin">Herkunft</string>
+    <string name="sound_loudness">Lautheit</string>
+    <string name="sound_place">Wiedergabe auf</string>
+    <string name="loudness_off">Die Normalisierung ist aus</string>
+    <string name="sound_elsewhere">Format und Lautheit sind nur bekannt, solange die Musik auf diesem Handy spielt.</string>
+</resources>

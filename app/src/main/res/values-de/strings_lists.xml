@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Filters and language › Lists. -->
+    <string name="grp_lists">Listen</string>
+    <string name="play_songs">Titel statt Musikvideos abspielen</string>
+    <string name="play_songs_detail">Ein Musikvideo spielt als Albumaufnahme, wenn es eine gibt, ohne Intros und Einlagen.</string>
+    <string name="hide_videos">Musikvideos ausblenden</string>
+    <string name="hide_videos_detail">Listen, Suche und Radio enthalten nur Titel. In deiner Mediathek und deinen eigenen Playlists bleiben die Videos.</string>
+    <string name="hide_shorts">„In Shorts gehört“ ausblenden</string>
+    <string name="hide_shorts_detail">Lässt diese Reihe auf der Startseite weg.</string>
+    <string name="dim_disliked">Titel mit „Gefällt mir nicht“ abblenden</string>
+    <string name="dim_disliked_detail">Zeigt Titel, die du nicht magst, in gedämpften Farben.</string>
+    <!-- An album or playlist whose every song is left out by those switches. -->
+    <string name="all_left_out">Einstellungen › Filter und Sprache lässt hier alle Titel weg.</string>
+</resources>
