@@ -36,6 +36,7 @@ import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -50,6 +51,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.media3.common.MediaItem
 import androidx.test.core.app.ApplicationProvider
@@ -68,6 +72,7 @@ import io.github.grapedjuice.ytmrs.ui.BottomSheet
 import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.LyricsShare
+import io.github.grapedjuice.ytmrs.ui.NameAsk
 import io.github.grapedjuice.ytmrs.ui.PlayerCover
 import io.github.grapedjuice.ytmrs.ui.Sheet
 import io.github.grapedjuice.ytmrs.ui.Sheets
@@ -434,6 +439,41 @@ class PlayerSidewaysTest : OfflineScreens() {
         settle()
         assertTrue("opened anew it is at the start", top(0).top >= 0f)
     }
+
+    /** A new playlist is named over Up next with the keyboard up, which leaves little of the height: the field and both buttons are all there over it. */
+    private fun namedOverTheKeyboard(name: String, keyboard: Int = 210) {
+        open(queue = songs())
+        change { ui.show(Sheet.Queue) }
+        settle()
+        change { ui.askName(NameAsk(string(R.string.new_playlist), "", string(R.string.create)) {}) }
+        val window = screen.onRoot().fetchSemanticsNode().boundsInRoot
+        val high = with(screen.density) { keyboard.dp.roundToPx() }
+        screen.runOnUiThread {
+            val insets = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, high)).setVisible(WindowInsetsCompat.Type.ime(), true).build()
+            ViewCompat.dispatchApplyWindowInsets(activity.window.decorView, insets)
+        }
+        settle()
+        settle()
+        picture(name)
+        val free = window.height - high
+        for (button in listOf(R.string.cancel, R.string.create).map { string(it) }) {
+            val at = screen.onAllNodes(hasText(button) and hasClickAction()).fetchSemanticsNodes().last()
+            assertTrue("$button is squeezed: ${at.size}", at.size.height >= with(screen.density) { 44.dp.roundToPx() })
+        }
+        for (words in listOf(R.string.new_playlist, R.string.playlist_name, R.string.cancel, R.string.create).map { string(it) }) {
+            val node = screen.onAllNodesWithText(words, useUnmergedTree = true).fetchSemanticsNodes().last()
+            val whole = Rect(node.positionInRoot, node.size.toSize())
+            assertTrue("$words is cut: ${node.boundsInRoot} of $whole", node.boundsInRoot == whole && whole.height > 0f)
+            assertTrue("$words is under the keyboard: $whole, $free", whole.top >= 0f && whole.bottom <= free)
+        }
+    }
+
+    @Test
+    fun aPlaylistIsNamedOverTheKeyboard() = namedOverTheKeyboard("player_sideways_name")
+
+    @Test
+    @Config(qualifiers = LOW_PHONE)
+    fun aPlaylistIsNamedOverTheKeyboardOnALowPhone() = namedOverTheKeyboard("player_sideways_name_low", keyboard = 190)
 
     /** Up next comes up from under the screen each time it is opened, also when it was last closed with the phone held the other way. */
     private fun upNextSlidesInAfterATurn(first: DpSize, then: DpSize) {

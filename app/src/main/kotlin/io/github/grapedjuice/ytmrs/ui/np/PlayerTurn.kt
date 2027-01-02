@@ -33,6 +33,10 @@ internal fun heldSideways(): Boolean {
     return window.width > window.height && window.width >= with(LocalDensity.current) { SIDE_BY_SIDE.toPx() }
 }
 
+/** Whether the window has no height to spare, as a phone's on its side. */
+@Composable
+internal fun lowWindow(): Boolean = LocalWindowInfo.current.containerSize.height < with(LocalDensity.current) { LOW.toPx() }
+
 /** Whether Up next is a panel beside the cover: on its side, and over Now Playing. Over a page it is the sheet it is upright. */
 @Composable
 internal fun queueBeside(ui: Ui): Boolean = heldSideways() && ui.queueOverPlayer
@@ -65,8 +69,7 @@ internal fun PlayerTurns(ui: Ui) {
     LaunchedEffect(activity, free, fits) {
         activity.requestedOrientation = if (free && fits) ActivityInfo.SCREEN_ORIENTATION_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
-    val low = LocalWindowInfo.current.containerSize.height < with(LocalDensity.current) { LOW.toPx() }
-    val hide = free && heldSideways() && low
+    val hide = free && heldSideways() && lowWindow()
     DisposableEffect(activity, hide) {
         val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         if (hide) {

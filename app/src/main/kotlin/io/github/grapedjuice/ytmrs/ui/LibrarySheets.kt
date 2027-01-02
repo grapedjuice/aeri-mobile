@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.ui.np.heldSideways
+import io.github.grapedjuice.ytmrs.ui.np.lowWindow
 
 /**
  * "Add to playlist": New playlist first, then the playlists songs can go into (the phone's, or
@@ -125,30 +127,37 @@ fun NameSheet(ui: Ui, ask: NameAsk) {
             ask.done(PlaylistOps.cleanName(state.text.toString()))
         }
     }
-    Column(Modifier.imePadding().padding(bottom = sheetBottom())) {
+    // With the phone on its side the keyboard leaves no height for the buttons under the field, and there is the width for them beside it.
+    val box = LocalAskBox.current
+    val beside = !box && heldSideways() && lowWindow()
+    val buttons = @Composable {
+        SheetButton(stringResource(R.string.cancel), filled = false, enabled = true) { ui.closeSheet() }
+        SheetButton(ask.confirm, filled = true, enabled = ok) { done() }
+    }
+    // The box scrolls by itself.
+    Column(Modifier.imePadding().then(if (box) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(bottom = sheetBottom())) {
         SheetTitle(ask.title)
-        Box(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().sheetField(Ytm.corners.button(25), high = 50.dp, side = 18.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            if (state.text.isEmpty()) Text(stringResource(ask.hint), color = Ytm.dim, fontSize = 15.sp, maxLines = 1)
-            BasicTextField(
-                state = state,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = TextStyle(fontFamily = uiFont, color = Ytm.text, fontSize = 15.sp),
-                cursorBrush = SolidColor(Ytm.accent),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                onKeyboardAction = { done() },
-                inputTransformation = { if (length > PlaylistOps.MAX_NAME) revertAllChanges() },
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).sheetField(Ytm.corners.button(25), high = 50.dp, side = 18.dp), contentAlignment = Alignment.CenterStart) {
+                if (state.text.isEmpty()) Text(stringResource(ask.hint), color = Ytm.dim, fontSize = 15.sp, maxLines = 1)
+                BasicTextField(
+                    state = state,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    textStyle = TextStyle(fontFamily = uiFont, color = Ytm.text, fontSize = 15.sp),
+                    cursorBrush = SolidColor(Ytm.accent),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    onKeyboardAction = { done() },
+                    inputTransformation = { if (length > PlaylistOps.MAX_NAME) revertAllChanges() },
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+            }
+            if (beside) buttons()
         }
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-        ) {
-            SheetButton(stringResource(R.string.cancel), filled = false, enabled = true) { ui.closeSheet() }
-            SheetButton(ask.confirm, filled = true, enabled = ok) { done() }
+        if (!beside) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+            ) { buttons() }
         }
     }
 }
