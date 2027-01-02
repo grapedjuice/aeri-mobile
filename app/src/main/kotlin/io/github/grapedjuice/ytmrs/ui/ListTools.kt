@@ -238,35 +238,55 @@ internal fun selectAction(ui: Ui, enabled: Boolean, run: () -> Unit): Action {
 private const val LONG_LIST = 500
 
 /**
- * Each song's counted plays from the phone's listening history, for Most played. Null until the
- * first counts are known: a list in that order waits for them instead of showing its own order
- * first. Counts are read only while a list is in that order ([active]), or when those kept by
- * [Listening] are behind the history; once read they are kept there, so the next list starts
- * from them at once.
+ * Each song's counted plays from the phone's listening history, for Most played. Counts are read
+ * only while a list is in that order ([active]); once read they are kept by [Listening], so the
+ * next list starts from them at once. With a [page] the list opens on the newest counts: a kept
+ * one behind the history is not shown but read first (the rows wait as on the first time, and
+ * there is no count to press play with yet), and what is first shown is kept for the page's
+ * life: a song finishing while it is open does not move a row. When the page is on top again
+ * (reopened) the kept ones come back. Without a [page] the counts follow [Listening] as it
+ * changes.
  */
 @Composable
-internal fun rememberPlayCounts(listening: Listening, active: Boolean): PlayCounts? {
-    val changes by listening.changes.collectAsState()
+internal fun rememberPlayCounts(listening: Listening, active: Boolean, page: Any? = null, onTop: Boolean = true): PlayCounts? {
     val kept by listening.playCounts.collectAsState()
+    val changes by listening.changes.collectAsState()
     val at by listening.playCountsAt.collectAsState()
-    LaunchedEffect(active, changes, at) { if (active && at != changes) listening.readCounts() }
-    return kept
+    if (page == null) {
+        LaunchedEffect(active, changes, at) { if (active && at != changes) listening.readCounts() }
+        return kept
+    }
+    // The page's first counts, kept for its life so a song finishing while it is open does not move a row.
+    val held = remember(page) { mutableStateOf<PlayCounts?>(null) }
+    LaunchedEffect(active, page, onTop) {
+        if (!onTop) { held.value = null; return@LaunchedEffect }
+        if (!active || held.value != null) return@LaunchedEffect
+        // readCounts runs on the history's single queue: a read already going on is waited for, and it
+        // publishes before it returns, so the capture below sees completed counts, never an in-flight read.
+        if (listening.playCountsAt.value != listening.changes.value) listening.readCounts()
+        held.value = listening.playCounts.value
+    }
+    // A kept one behind the history is not the order to open on: the rows wait for the read, as on the first time.
+    return if (at != changes) held.value else held.value ?: kept
 }
 
 /**
  * [tracks] in [sort]'s order and what [query] finds of them. A change is worked out off the main
- * thread, and until it is ready the last one stands. The first time a list has its rows at once
- * (all of them, for a long one), so that its scroll position holds. [plays] is each song's
- * counted plays, for Most played: counting plays is quick enough on the main thread even for a
- * long list, and it is what a list opens in, so it doesn't wait for its rows first.
+ * thread, and until it is ready the last one stands: so sorting on a big list (by name, or Most
+ * played) does not go through every song for each letter, and a list loading past [LONG_LIST]
+ * keeps its last order rather than flipping to its own for a moment. The first time a list has its
+ * rows at once (all of them, for a long one), so that its scroll position holds. [plays] is each
+ * song's counted plays, for Most played.
  */
 @Composable
 internal fun rememberListShown(tracks: List<Track>, sort: SongSort, query: String, plays: Map<String, Int> = emptyMap()): ListShown {
     if (sort == SongSort.Default && query.isBlank()) return remember(tracks) { SongList.shown(tracks, SongSort.Default, "") }
-    if (tracks.size <= LONG_LIST || sort == SongSort.MostPlayed) return remember(tracks, sort, query, plays) { SongList.shown(tracks, sort, query, plays) }
-    // The list's own order stands until the sorted one is ready: it is not an order of its own (own = false), so its rows can't be moved in the meantime.
+    // The last order stands until the sorted one is ready, the list's own the first time: it is not the
+    // list's own order (own = false), so its rows can't be moved in the meantime. It shows for the first
+    // frame alone, before any scroll could exist (a page keeps its scroll only while it is buried), and a
+    // key stays with a song, so the sorted result keeps what is on screen.
     val rows = tracks.indices.toList()
-    var shown by remember { mutableStateOf(ListShown(tracks, rows, rows, own = false)) }
+    var shown by remember { mutableStateOf(if (tracks.size <= LONG_LIST) SongList.shown(tracks, sort, query, plays) else ListShown(tracks, rows, rows, own = false)) }
     LaunchedEffect(tracks, sort, query, plays) { shown = withContext(Dispatchers.Default) { SongList.shown(tracks, sort, query, plays) } }
     return shown
 }

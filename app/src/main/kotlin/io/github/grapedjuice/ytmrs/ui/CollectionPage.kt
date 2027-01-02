@@ -390,13 +390,11 @@ fun CollectionScreen(
         val sort = SongSort.of(ListSorts.of(sorts, c?.sortId), kind, inLibrary.offered)
         val query = find.text.toString()
         // The counted plays are kept by Listening: a list opens on the last ones at once, and only the first time waits for them.
-        val counted = rememberPlayCounts(ui.library.listening, sort == SongSort.MostPlayed)
+        // While the page is on top ([entry.key]) they are kept as first read, so a song finishing then does not move its row;
+        // a page left in the background opens again on the newest.
+        val counted = rememberPlayCounts(ui.library.listening, sort == SongSort.MostPlayed, entry.key, onTop = ui.nav.top.key == entry.key)
         val counting = sort == SongSort.MostPlayed && counted == null
         val shown = rememberListShown(c?.tracks.orEmpty(), sort, query, counted?.songs.orEmpty())
-        // A playlist taken out of the library no longer offers Most played: a remembered order it no longer has goes back to its own.
-        LaunchedEffect(c?.sortId, inLibrary, sorts) {
-            if (c?.sortId != null && inLibrary == InLibrary.No && ListSorts.of(sorts, c.sortId) != null && sort == SongSort.Default) ui.library.sorts.set(c.sortId, null)
-        }
         // Sorting can still be showing the last batch when the final page arrives. Waiting for the counts: nothing to play yet.
         val partial = preview || counting || (c?.sortId == "LM" && shown.tracks != c.tracks)
         val playable = !partial && c != null && c.tracks.isNotEmpty()
